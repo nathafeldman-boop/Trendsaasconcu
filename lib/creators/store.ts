@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { earnedCents, normalizeHandle, parisDay, streak } from "@/lib/creators/program";
+import { earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
 import { fetchVideoStats, parseTikTokUrl } from "@/lib/creators/tiktok";
 
 export type Creator = {
@@ -48,6 +48,8 @@ export type CreatorPost = {
   /** The views paid: the best of the active platforms. */
   views: number;
   counted: "tiktok" | "instagram" | null;
+  /** Cents per 1 000 views, from the day it was published (boosted days pay more). */
+  rate: number;
   earnedCents: number;
   postedAt: string;
 };
@@ -89,7 +91,8 @@ export function groupPosts(videos: CreatorVideo[]): CreatorPost[] {
     const best = active.reduce<CreatorVideo | null>((top, r) => (!top || Number(r.views) > Number(top.views) ? r : top), null);
     const views = best ? Number(best.views) : 0;
     const postedAt = rows.map((r) => r.posted_at ?? r.created_at).sort()[0];
-    return { key, tiktok, instagram, views, counted: best?.platform ?? null, earnedCents: best ? earnedCents(views) : 0, postedAt };
+    const rate = rateForDay(parisDay(postedAt));
+    return { key, tiktok, instagram, views, counted: best?.platform ?? null, rate, earnedCents: best ? earnedCents(views, rate) : 0, postedAt };
   });
   return posts.sort((a, b) => b.postedAt.localeCompare(a.postedAt));
 }

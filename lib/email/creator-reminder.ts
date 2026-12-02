@@ -1,4 +1,4 @@
-import { STREAK_BONUS_CENTS, formatEuros } from "@/lib/creators/program";
+import { RATE_CENTS_PER_1000_VIEWS, STREAK_BONUS_CENTS, formatEuros, upcomingBoost } from "@/lib/creators/program";
 import type { CreatorAccount } from "@/lib/creators/store";
 
 // The reminders to post, sent three times a day (app/api/creators/reminders)
@@ -43,7 +43,16 @@ export function reminderEmail(creator: CreatorAccount, slot: ReminderSlot, origi
     },
   };
 
-  const { subject, lines } = copy[slot];
+  const boost = upcomingBoost();
+  let { subject, lines } = copy[slot];
+  if (boost?.today) {
+    subject = `🚀 Jour boosté : ${formatEuros(boost.cents)} les 1 000 vues aujourd'hui`;
+    lines = [
+      ...lines.slice(0, 1),
+      `C'est le jour boosté : toutes les vidéos publiées aujourd'hui sont payées ${formatEuros(boost.cents)} au lieu de ${formatEuros(RATE_CENTS_PER_1000_VIEWS)} les 1 000 vues, sur toutes leurs vues, pour toujours. Poste-en le plus possible avant minuit !`,
+      ...lines.slice(1),
+    ];
+  }
   const text = [...lines, "", `Ta page : ${page}`, "", `Ne plus recevoir ces rappels : ${stop}`].join("\n");
   const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.55;color:#111;max-width:520px">
 ${lines.map((l) => `<p style="margin:0 0 14px">${escapeHtml(l)}</p>`).join("\n")}

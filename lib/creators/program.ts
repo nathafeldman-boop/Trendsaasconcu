@@ -37,8 +37,36 @@ export const BONUSES = [
   { views: 1_000_000, cents: 5000 },
 ] as const;
 
-export function viewCents(views: number) {
-  return Math.floor((Math.max(0, views) * RATE_CENTS_PER_1000_VIEWS) / 1000);
+/**
+ * Boosted days (Paris time): every video published that day earns this rate
+ * on all its views, for good. Add a day here to run a boost.
+ */
+export const BOOST_DAYS: Record<string, number> = {
+  "2026-12-05": 125,
+};
+
+/** The rate a video gets from the day it was published. */
+export function rateForDay(day: string | null | undefined) {
+  return (day && BOOST_DAYS[day]) || RATE_CENTS_PER_1000_VIEWS;
+}
+
+/** Today's boost, or the next one coming in the next 7 days. */
+export function upcomingBoost(today = parisDay(new Date())) {
+  const limit = new Date(`${today}T12:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() + 7);
+  const max = limit.toISOString().slice(0, 10);
+  const day = Object.keys(BOOST_DAYS)
+    .filter((d) => d >= today && d <= max)
+    .sort()[0];
+  return day ? { day, cents: BOOST_DAYS[day], today: day === today } : null;
+}
+
+export function boostDayLabel(day: string) {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+export function viewCents(views: number, rate = RATE_CENTS_PER_1000_VIEWS) {
+  return Math.floor((Math.max(0, views) * rate) / 1000);
 }
 
 export function bonusCents(views: number) {
@@ -46,8 +74,8 @@ export function bonusCents(views: number) {
 }
 
 /** What one video earns: its views plus the bonuses it has reached. */
-export function earnedCents(views: number) {
-  return viewCents(views) + bonusCents(views);
+export function earnedCents(views: number, rate = RATE_CENTS_PER_1000_VIEWS) {
+  return viewCents(views, rate) + bonusCents(views);
 }
 
 /** Paid once for every calendar month with at least one video posted each day. */

@@ -9,7 +9,7 @@ import { InstagramForm } from "@/components/creators/instagram-form";
 import { EmailForm } from "@/components/creators/email-form";
 import { RememberCreator } from "@/components/creators/creator-login";
 import { getCreatorAccount } from "@/lib/creators/store";
-import { CREATORS_DISCORD_URL, bonusCents, bonusLabel, formatEuros, formatViews, payoutLabel, rateLabel, STREAK_BONUS_CENTS, STREAK_JOKERS_PER_MONTH } from "@/lib/creators/program";
+import { CREATORS_DISCORD_URL, RATE_CENTS_PER_1000_VIEWS, boostDayLabel, upcomingBoost, bonusCents, bonusLabel, formatEuros, formatViews, payoutLabel, rateLabel, STREAK_BONUS_CENTS, STREAK_JOKERS_PER_MONTH } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
   title: "Mon espace créateur — SaaSFounder",
@@ -38,6 +38,7 @@ export default async function CreatorAccountPage({
   const creator = await getCreatorAccount(token);
   if (!creator) notFound();
 
+  const boost = upcomingBoost();
   const stats = [
     { label: "Vues comptées", value: formatViews(creator.views) },
     { label: "Gagné", value: formatEuros(creator.earnedCents) },
@@ -72,6 +73,19 @@ export default async function CreatorAccountPage({
       <p className="mt-1 font-body text-[13px] text-accent">
         Bonus par vidéo : {bonusLabel()}. Série : {formatEuros(STREAK_BONUS_CENTS)} si tu publies au moins une vidéo chaque jour du mois ({STREAK_JOKERS_PER_MONTH} jokers par mois si tu rates un jour).
       </p>
+
+      {boost && (
+        <div className="mt-6 rounded-[16px] border border-accent/50 bg-accent/10 p-4 font-body text-[14px] leading-relaxed text-ink">
+          <p className="font-display text-[17px] font-semibold text-accent">
+            🚀 {boost.today ? "Jour boosté aujourd'hui" : `Jour boosté ${boostDayLabel(boost.day)}`} : {formatEuros(boost.cents)} les 1 000 vues
+          </p>
+          <p className="mt-1">
+            Toutes les vidéos publiées {boost.today ? "aujourd'hui" : "ce jour-là"} (de minuit à minuit, heure de Paris) sont payées{" "}
+            {formatEuros(boost.cents)} au lieu de {formatEuros(RATE_CENTS_PER_1000_VIEWS)} les 1 000 vues, sur toutes leurs vues, pour toujours. Poste un max
+            de vidéos ce jour-là !
+          </p>
+        </div>
+      )}
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
@@ -202,6 +216,9 @@ export default async function CreatorAccountPage({
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-body text-[12.5px] text-ink-faint">
                     Publiée le {new Date(post.postedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
+                    {post.rate > RATE_CENTS_PER_1000_VIEWS && (
+                      <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-accent">🚀 boostée · {formatEuros(post.rate)} / 1 000 vues</span>
+                    )}
                   </p>
                   <p className="shrink-0 text-right font-body text-[13px] text-ink">
                     <span className="font-display text-[16px] font-semibold">{formatEuros(post.earnedCents)}</span>

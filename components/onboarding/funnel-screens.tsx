@@ -633,11 +633,38 @@ export function PlansScreen({ shell, answers }: { shell: ShellProps; answers: An
       }
     >
       <PricingCards goal={goal} />
+      <PromiseReminder answers={answers} />
       <p className="mt-6 text-center font-body text-[13px] text-ink-faint">
         <Link href="/acces" className="underline underline-offset-2 hover:text-ink-muted">
           J&apos;ai un code d&apos;accès
         </Link>
       </p>
     </StepShell>
+  );
+}
+
+const PROMISE_DEADLINES: Record<string, string> = {
+  aujourdhui: "aujourd'hui",
+  semaine: "cette semaine",
+  mois: "dans le mois",
+  "3mois": "d'ici 3 mois",
+};
+
+/** Under the plans: the promise they just signed with their fingerprint. */
+function PromiseReminder({ answers }: { answers: Answers }) {
+  const goal = Number(answers.revenueGoal) || null;
+  const deadline = PROMISE_DEADLINES[String(answers.deadline ?? "")];
+  return (
+    <div className="mt-6 rounded-[18px] border border-accent/35 bg-accent/[0.06] p-5">
+      <p className="font-mono text-[10.5px] uppercase tracking-[0.22em] text-accent">Ta promesse</p>
+      <p className="mt-2 font-display text-[18px] font-semibold leading-snug text-ink">
+        Tu t&apos;es engagé à {goal ? `atteindre ${goal.toLocaleString("fr-FR")} € par mois` : "lancer ton SaaS"}
+        {deadline ? ` et à faire ta première vente ${deadline}` : ""}.
+      </p>
+      <p className="mt-2 font-body text-[14px] leading-relaxed text-ink-muted">
+        Tu as dit que tu irais jusqu&apos;au bout, et tu es là, sur la dernière page. Tu es à 2 clics de ton objectif : c&apos;est
+        maintenant que ça se joue. Et si ça ne marche pas, on te rembourse sous 48 heures.
+      </p>
+    </div>
   );
 }

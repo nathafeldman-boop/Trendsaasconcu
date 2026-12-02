@@ -23,6 +23,26 @@ function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingS
 }
 
 /** Next to the pay button: what they get, and how it renews. */
+const PROMISE_DEADLINES: Record<string, string> = {
+  aujourdhui: "aujourd'hui",
+  semaine: "cette semaine",
+  mois: "dans le mois",
+  "3mois": "d'ici 3 mois",
+};
+
+/** Under the pay button: the promise they signed with their fingerprint in the questionnaire. */
+function promiseMessage(firstName: string | null, answers: Record<string, unknown>) {
+  const goal = Number(answers.revenueGoal);
+  const deadline = PROMISE_DEADLINES[String(answers.deadline ?? "")];
+  const name = firstName?.trim() ? `${firstName.trim()}, tu` : "Tu";
+  const target =
+    Number.isFinite(goal) && goal > 0
+      ? `atteindre ${goal.toLocaleString("fr-FR")} € par mois`
+      : "lancer ton SaaS";
+  const when = deadline ? ` et faire ta première vente ${deadline}` : "";
+  return `${name} t'es fait une promesse : ${target}${when}. Tu as dit que tu irais jusqu'au bout, et tu es là. Tu es à 2 clics de ton objectif : c'est maintenant que ça se joue.`;
+}
+
 function submitMessage(plan: Plan, tier: PriceTier) {
   const guarantee = "Pas de résultat ? On te rembourse sous 48 heures.";
   if (plan.billing.mode === "payment") {
@@ -73,7 +93,7 @@ export async function POST(request: Request) {
     // Independent lookups, side by side. For the card plans, both tiers'
     // prices are looked up (once per server instance) while the welcome
     // offer's deadline is read.
-    const [{ data: profile }, deadline, methodsConfig] = await Promise.all([
+    const [{ data: profile }, deadline, methodsConfig, { data: onboarding }] = await Promise.all([
       supabase.from("profiles").select("stripe_customer_id, first_name").eq("id", user.id).single(),
       // The account takes over the countdown their browser ran, if any. None
       // at all (paying straight from the landing page, where it doesn't
@@ -84,6 +104,7 @@ export async function POST(request: Request) {
           })
         : Promise.resolve(null),
       paymentMethodConfiguration(stripe),
+      supabase.from("onboarding_responses").select("answers").eq("user_id", user.id).maybeSingle(),
     ]);
     const tier: PriceTier = exitOffer ? "exit" : onCards ? priceTier(deadline) : "launch";
     const plan = planFor(planId, tier);
@@ -150,7 +171,8 @@ export async function POST(request: Request) {
         submit: { message: submitMessage(plan, tier) },
         after_submit: {
           message:
-            "Paiement sécurisé par Stripe : SaaSFounder ne voit jamais les données de ta carte. Dès le paiement validé, tu arrives directement dans ton espace.",
+            promiseMessage(profile?.first_name ?? null, (onboarding?.answers ?? {}) as Record<string, unknown>) +
+            " Paiement sécurisé par Stripe : SaaSFounder ne voit jamais les données de ta carte. Dès le paiement validé, tu arrives directement dans ton espace.",
         },
       },
       ...(oneTime
