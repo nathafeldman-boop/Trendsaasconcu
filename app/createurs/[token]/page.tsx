@@ -80,9 +80,9 @@ export default async function CreatorAccountPage({
             🚀 {boost.today ? "Jour boosté aujourd'hui" : `Jour boosté ${boostDayLabel(boost.day)}`} : {formatEuros(boost.cents)} les 1 000 vues
           </p>
           <p className="mt-1">
-            Toutes les vidéos publiées {boost.today ? "aujourd'hui" : "ce jour-là"} (de minuit à minuit, heure de Paris) sont payées{" "}
-            {formatEuros(boost.cents)} au lieu de {formatEuros(RATE_CENTS_PER_1000_VIEWS)} les 1 000 vues, sur toutes leurs vues, pour toujours. Poste un max
-            de vidéos ce jour-là !
+            {boost.today ? "Aujourd'hui" : "Ce jour-là"} (de minuit à minuit, heure de Paris), à partir de ta 2e vidéo, chaque vidéo publiée est
+            payée {formatEuros(boost.cents)} au lieu de {formatEuros(RATE_CENTS_PER_1000_VIEWS)} les 1 000 vues, sur toutes ses vues, pour toujours. La
+            1re reste à {formatEuros(RATE_CENTS_PER_1000_VIEWS)}. Poste un max de vidéos ce jour-là !
           </p>
         </div>
       )}

@@ -46,10 +46,10 @@ export function reminderEmail(creator: CreatorAccount, slot: ReminderSlot, origi
   const boost = upcomingBoost();
   let { subject, lines } = copy[slot];
   if (boost?.today) {
-    subject = `🚀 Jour boosté : ${formatEuros(boost.cents)} les 1 000 vues aujourd'hui`;
+    subject = `🚀 Jour boosté : ${formatEuros(boost.cents)} les 1 000 vues dès ta 2e vidéo`;
     lines = [
       ...lines.slice(0, 1),
-      `C'est le jour boosté : toutes les vidéos publiées aujourd'hui sont payées ${formatEuros(boost.cents)} au lieu de ${formatEuros(RATE_CENTS_PER_1000_VIEWS)} les 1 000 vues, sur toutes leurs vues, pour toujours. Poste-en le plus possible avant minuit !`,
+      `C'est le jour boosté : à partir de ta 2e vidéo publiée aujourd'hui, chaque vidéo est payée ${formatEuros(boost.cents)} au lieu de ${formatEuros(RATE_CENTS_PER_1000_VIEWS)} les 1 000 vues, sur toutes ses vues, pour toujours. Poste-en le plus possible avant minuit !`,
       ...lines.slice(1),
     ];
   }

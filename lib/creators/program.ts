@@ -38,8 +38,9 @@ export const BONUSES = [
 ] as const;
 
 /**
- * Boosted days (Paris time): every video published that day earns this rate
- * on all its views, for good. Add a day here to run a boost.
+ * Boosted days (Paris time): from a creator's 2nd video published that day,
+ * each one earns this rate on all its views, for good (the first keeps the
+ * usual rate). Add a day here to run a boost.
  */
 export const BOOST_DAYS: Record<string, number> = {
   "2026-12-05": 125,

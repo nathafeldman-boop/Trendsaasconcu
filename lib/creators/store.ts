@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
+import { RATE_CENTS_PER_1000_VIEWS, earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
 import { fetchVideoStats, parseTikTokUrl } from "@/lib/creators/tiktok";
 
 export type Creator = {
@@ -91,9 +91,21 @@ export function groupPosts(videos: CreatorVideo[]): CreatorPost[] {
     const best = active.reduce<CreatorVideo | null>((top, r) => (!top || Number(r.views) > Number(top.views) ? r : top), null);
     const views = best ? Number(best.views) : 0;
     const postedAt = rows.map((r) => r.posted_at ?? r.created_at).sort()[0];
-    const rate = rateForDay(parisDay(postedAt));
-    return { key, tiktok, instagram, views, counted: best?.platform ?? null, rate, earnedCents: best ? earnedCents(views, rate) : 0, postedAt };
+    return { key, tiktok, instagram, views, counted: best?.platform ?? null, rate: RATE_CENTS_PER_1000_VIEWS, earnedCents: best ? earnedCents(views) : 0, postedAt };
   });
+  // Boosted days: the day's first video keeps the usual rate, the 2nd, 3rd…
+  // get the boosted one.
+  const seenPerDay = new Map<string, number>();
+  for (const post of [...posts].sort((a, b) => a.postedAt.localeCompare(b.postedAt))) {
+    if (!post.counted) continue;
+    const day = parisDay(post.postedAt);
+    const rank = (seenPerDay.get(day) ?? 0) + 1;
+    seenPerDay.set(day, rank);
+    if (rank >= 2 && rateForDay(day) !== RATE_CENTS_PER_1000_VIEWS) {
+      post.rate = rateForDay(day);
+      post.earnedCents = earnedCents(post.views, post.rate);
+    }
+  }
   return posts.sort((a, b) => b.postedAt.localeCompare(a.postedAt));
 }
 
