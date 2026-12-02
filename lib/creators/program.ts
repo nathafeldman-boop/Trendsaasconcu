@@ -211,9 +211,12 @@ const SUSPICIOUS_VIEWS_PER_HOUR = 10_000;
  * views). Never blocks anything on its own.
  */
 export function videoWarnings(
-  video: { platform: string; author: string | null; views: number | string; posted_at: string | null; created_at: string },
+  video: { platform: string; author: string | null; views: number | string; posted_at: string | null; created_at: string; views_declared_at?: string | null },
   creatorHandle: string, now = Date.now()) {
   const warnings: string[] = [];
+  if (video.platform === "instagram" && video.views_declared_at) {
+    warnings.push("Vues Instagram tapées par le créateur : demande-lui la capture des statistiques du reel");
+  }
   if (video.platform !== "instagram" && video.author && video.author !== normalizeHandle(creatorHandle)) {
     warnings.push(`Publiée par @${video.author}, pas par son compte @${normalizeHandle(creatorHandle)}`);
   }

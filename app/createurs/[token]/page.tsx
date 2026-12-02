@@ -6,6 +6,7 @@ import { AddMissingLink, AddVideoForm } from "@/components/creators/add-video-fo
 import { CopyLink } from "@/components/creators/copy-link";
 import { PayoutForm } from "@/components/creators/payout-form";
 import { InstagramForm } from "@/components/creators/instagram-form";
+import { InstagramViewsForm } from "@/components/creators/instagram-views-form";
 import { EmailForm } from "@/components/creators/email-form";
 import { RememberCreator } from "@/components/creators/creator-login";
 import { getCreatorAccount } from "@/lib/creators/store";
@@ -139,8 +140,8 @@ export default async function CreatorAccountPage({
             .map((p) => ({ key: p.key, platform: p.tiktok ? "tiktok" : "instagram", date: p.postedAt, views: p.views }))}
         />
         <p className="mt-3 font-body text-[12px] leading-relaxed text-ink-faint">
-          TikTok : vues lues automatiquement toutes les 10 minutes, depuis n&apos;importe lequel de tes comptes. Instagram : envoie-nous
-          une capture des vues du reel sur WhatsApp, on les met à jour.
+          TikTok : vues lues automatiquement toutes les 10 minutes, depuis n&apos;importe lequel de tes comptes. Instagram : Instagram ne
+          partage pas les vues, alors indique-les toi-même sous ton reel (« Mettre à jour mes vues ») ; on peut te demander la capture.
         </p>
       </section>
 
@@ -232,7 +233,8 @@ export default async function CreatorAccountPage({
                     if (!v) return <AddMissingLink key={platform} token={creator.token} post={post.key} platform={platform} />;
                     const counted = post.counted === platform;
                     return (
-                      <div key={platform} className="flex items-center justify-between gap-3">
+                      <div key={platform}>
+                      <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <a href={v.url} target="_blank" rel="noreferrer" className="font-body text-[13.5px] font-semibold text-ink hover:text-accent">
                             {name}
@@ -243,7 +245,7 @@ export default async function CreatorAccountPage({
                               : platform === "instagram"
                                 ? v.views_checked_at
                                   ? `mis à jour ${ago(v.views_checked_at)}`
-                                  : "envoie-nous une capture sur WhatsApp"
+                                  : "indique tes vues ci-dessous"
                                 : v.last_error
                                   ? "lecture en cours, on réessaie"
                                   : `mis à jour ${ago(v.views_checked_at)}`}
@@ -252,6 +254,10 @@ export default async function CreatorAccountPage({
                         <p className={`shrink-0 font-body text-[13.5px] tabular-nums ${counted ? "font-semibold text-accent" : "text-ink-faint"}`}>
                           {formatViews(Number(v.views))} vues{counted && post.tiktok && post.instagram ? " · comptées" : ""}
                         </p>
+                      </div>
+                      {platform === "instagram" && v.status !== "rejected" && (
+                        <InstagramViewsForm token={creator.token} videoId={v.id} current={Number(v.views)} />
+                      )}
                       </div>
                     );
                   })}

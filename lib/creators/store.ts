@@ -28,6 +28,8 @@ export type CreatorVideo = {
   posted_at: string | null;
   views: number;
   views_checked_at: string | null;
+  /** Instagram views typed by the creator themself, not yet checked by an admin. */
+  views_declared_at: string | null;
   /** Set when an admin approved the video despite its warnings. */
   verified_at: string | null;
   last_error: string | null;
@@ -163,14 +165,31 @@ type AddResult = { ok: true; video: CreatorVideo } | { ok: false; error: string 
 
 const INSTAGRAM_URL = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i;
 
+/** The "Partager" links (instagram.com/share/reel/…) hide the reel's code: read it from the page. */
+async function resolveInstagramShare(rawUrl: string): Promise<RegExpMatchArray | null> {
+  const url = rawUrl.trim().replace(/^(?!https?:\/\/)/, "https://");
+  if (!/^https:\/\/(?:www\.)?instagram\.com\/share\//i.test(url)) return null;
+  try {
+    const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": "Mozilla/5.0" } });
+    const canonical = [res.url, (await res.text()).match(/property="og:url" content="([^"]+)"/)?.[1] ?? ""];
+    for (const candidate of canonical) {
+      const match = candidate.match(INSTAGRAM_URL);
+      if (match) return match;
+    }
+  } catch {
+    // Unreachable: the creator is asked for the reel's own link.
+  }
+  return null;
+}
+
 /**
  * Adds an Instagram reel or post. Instagram doesn't let a site read view
  * counts without the account owner's authorisation, so its views are
  * entered by an admin from a screenshot the creator sends.
  */
 async function addInstagramVideo(creator: CreatorAccount, rawUrl: string, pairId: string | null): Promise<AddResult> {
-  const match = rawUrl.trim().match(INSTAGRAM_URL);
-  if (!match) return { ok: false, error: "Colle le lien d'un reel Instagram (instagram.com/reel/…)." };
+  const match = rawUrl.trim().match(INSTAGRAM_URL) ?? (await resolveInstagramShare(rawUrl));
+  if (!match) return { ok: false, error: "Ce lien Instagram n'est pas reconnu : ouvre ton reel, touche « … » puis « Copier le lien », et colle-le ici." };
   const code = match[2];
   const { data, error } = await db()
     .from("creator_videos")
@@ -351,10 +370,34 @@ export async function setTiktokHandle(token: string, handle: string): Promise<{ 
 export async function setManualViews(videoId: string, views: number) {
   const { error } = await db()
     .from("creator_videos")
-    .update({ views: Math.max(0, Math.round(views)), views_checked_at: new Date().toISOString(), last_error: null })
+    .update({ views: Math.max(0, Math.round(views)), views_checked_at: new Date().toISOString(), views_declared_at: null, last_error: null })
     .eq("id", videoId)
     .eq("platform", "instagram");
   return !error;
+}
+
+/** A creator types the views of one of their Instagram reels (checked later by an admin). */
+export async function declareInstagramViews(token: string, videoId: string, views: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID.test(token) || !UUID.test(videoId)) return { ok: false, error: "Lien créateur invalide." };
+  if (!Number.isInteger(views) || views < 0 || views > 50_000_000) return { ok: false, error: "Indique un nombre de vues valide." };
+  const { data: creator } = await db().from("creators").select("id").eq("token", token).maybeSingle();
+  if (!creator) return { ok: false, error: "Lien créateur invalide." };
+  const { data: video } = await db()
+    .from("creator_videos")
+    .select("id, views")
+    .eq("id", videoId)
+    .eq("creator_id", creator.id)
+    .eq("platform", "instagram")
+    .eq("status", "active")
+    .maybeSingle();
+  if (!video) return { ok: false, error: "Reel introuvable." };
+  if (views < Number(video.views)) return { ok: false, error: `Ce reel a déjà ${Number(video.views).toLocaleString("fr-FR")} vues : le nombre ne peut que monter.` };
+  const now = new Date().toISOString();
+  const { error } = await db()
+    .from("creator_videos")
+    .update({ views, views_checked_at: now, views_declared_at: now, verified_at: null, last_error: null })
+    .eq("id", videoId);
+  return error ? { ok: false, error: "Enregistrement impossible, réessaie." } : { ok: true };
 }
 
 export async function recordPayout(creatorId: string, amountCents: number, note: string | null) {
