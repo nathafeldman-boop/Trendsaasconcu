@@ -663,7 +663,7 @@ function PromiseReminder({ answers }: { answers: Answers }) {
       </p>
       <p className="mt-2 font-body text-[14px] leading-relaxed text-ink-muted">
         Tu as dit que tu irais jusqu&apos;au bout, et tu es là, sur la dernière page. Tu es à 2 clics de ton objectif : c&apos;est
-        maintenant que ça se joue. Et si ça ne marche pas, on te rembourse sous 48 heures.
+        maintenant que ça se joue. Satisfait ou remboursé : tu appliques la méthode 48 h, aucune vente, on te rembourse la totalité.
       </p>
     </div>
   );

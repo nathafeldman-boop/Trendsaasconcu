@@ -44,7 +44,8 @@ function promiseMessage(firstName: string | null, answers: Record<string, unknow
 }
 
 function submitMessage(plan: Plan, tier: PriceTier) {
-  const guarantee = "Pas de résultat ? On te rembourse sous 48 heures.";
+  const guarantee =
+    "Satisfait ou remboursé. Tu appliques la méthode pendant 48 h, tu ne fais aucune vente : on te rembourse la totalité. Sous conditions — [les voir](https://www.saasfounder.fr/remboursement).";
   if (plan.billing.mode === "payment") {
     return guarantee + " Paiement unique, sans abonnement : ton espace est à toi pour toujours. Accès immédiat dès le paiement validé. Garde ton téléphone à côté : ta banque peut te demander de valider le paiement dans son appli.";
   }

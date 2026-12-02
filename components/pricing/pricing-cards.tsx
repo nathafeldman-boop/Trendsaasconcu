@@ -781,7 +781,13 @@ function LastStep({
 
         <ul className="mt-4 flex flex-col gap-2 font-body text-[13.5px] text-ink-muted">
           <li className="flex items-start gap-2">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" /> Pas de résultat ? On te rembourse sous 48 heures.
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
+            <span>
+              Satisfait ou remboursé : tu appliques la méthode pendant 48 h, tu ne fais aucune vente, on te rembourse la totalité.{" "}
+              <Link href="/remboursement" target="_blank" className="underline underline-offset-2 hover:text-ink">
+                Voir les conditions
+              </Link>
+            </span>
           </li>
           <li className="flex items-start gap-2">
             <Smartphone className="mt-0.5 size-4 shrink-0 text-accent" /> Garde ton téléphone à côté : ta banque peut te demander de valider dans son appli.
