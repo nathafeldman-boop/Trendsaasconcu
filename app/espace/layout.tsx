@@ -26,7 +26,8 @@ export default async function EspaceLayout({ children }: { children: React.React
   return (
     <EspaceShell
       firstName={profile?.first_name ?? null}
-      hasStripeSubscription={!!profile?.stripe_customer_id}
+      // A customer is created when the payment page opens: only members who paid have a subscription to manage.
+      hasStripeSubscription={!!profile?.stripe_customer_id && !!profile?.has_access}
       isAdmin={!!profile?.is_admin}
     >
       {children}
