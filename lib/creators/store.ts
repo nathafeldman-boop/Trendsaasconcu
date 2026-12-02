@@ -163,12 +163,12 @@ export async function createCreator(input: Omit<Creator, "id" | "token" | "creat
 
 type AddResult = { ok: true; video: CreatorVideo } | { ok: false; error: string };
 
-const INSTAGRAM_URL = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i;
+const INSTAGRAM_URL = /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/(?:(?!share\/)[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i;
 
 /** The "Partager" links (instagram.com/share/reel/…) hide the reel's code: read it from the page. */
 async function resolveInstagramShare(rawUrl: string): Promise<RegExpMatchArray | null> {
   const url = rawUrl.trim().replace(/^(?!https?:\/\/)/, "https://");
-  if (!/^https:\/\/(?:www\.)?instagram\.com\/share\//i.test(url)) return null;
+  if (!/^https:\/\/(?:www\.|m\.)?instagram\.com\/share\//i.test(url)) return null;
   try {
     const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": "Mozilla/5.0" } });
     const canonical = [res.url, (await res.text()).match(/property="og:url" content="([^"]+)"/)?.[1] ?? ""];
