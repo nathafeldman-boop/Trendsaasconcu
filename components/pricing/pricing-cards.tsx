@@ -302,6 +302,8 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const [error, setError] = useState<string | null>(null);
   const [highlightTerms, setHighlightTerms] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
+  // The "dernière étape" screen between the plan click and Stripe.
+  const [confirm, setConfirm] = useState<{ planId: PlanId; offer?: "exit" } | null>(null);
   const [ctaVisible, setCtaVisible] = useState(true);
   const rootRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
@@ -409,27 +411,43 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
       toSignup();
       return;
     }
+    // Signed in: one last screen (the promise, the time left), then Stripe.
+    setLoading(null);
+    setExitOpen(false);
+    setConfirm({ planId, offer });
+    track("last_step_shown", { plan: planId, tier: offer ?? tier });
+  }
 
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId, offer, ...checkoutExtras() }),
-      });
-      if (res.status === 401) {
-        toSignup();
-        return;
+  /** From the last screen: open Stripe Checkout (retried once if the network hiccups). */
+  async function pay() {
+    if (!confirm || loading) return;
+    const { planId, offer } = confirm;
+    setError(null);
+    setLoading("pay");
+    track("last_step_pay", { plan: planId, tier: offer ?? tier });
+    const toSignup = () => router.push(`/inscription?plan=${planId}${offer ? `&offer=${offer}` : ""}`);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ planId, offer, ...checkoutExtras() }),
+        });
+        if (res.status === 401) {
+          toSignup();
+          return;
+        }
+        const result = await res.json();
+        if (result.url) {
+          // Keep the button busy while Stripe loads.
+          window.location.assign(result.url);
+          return;
+        }
+      } catch {
+        // Network hiccup: one more try below.
       }
-      const result = await res.json();
-      if (result.url) {
-        // Keep "Redirection..." on screen while Stripe loads.
-        window.location.assign(result.url);
-        return;
-      }
-      setError("Le paiement n'a pas pu démarrer. Réessaie dans un instant ou utilise un code d'accès.");
-    } catch {
-      setError("Connexion impossible, réessaie dans un instant.");
     }
+    setError("Le paiement n'a pas pu s'ouvrir. Réessaie dans un instant, ou écris-nous sur WhatsApp.");
     setLoading(null);
   }
 
@@ -677,6 +695,114 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
           </motion.div>
         )}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {confirm && (
+          <LastStep
+            plan={confirm.offer ? { ...lifetime, price: euros(EXIT_OFFER_CENTS), period: "une fois" } : plans.find((p) => p.id === confirm.planId) ?? current}
+            remaining={running ? remaining : null}
+            goal={goal ?? null}
+            loading={loading === "pay"}
+            error={error}
+            onPay={pay}
+            onClose={() => {
+              track("last_step_closed", { plan: confirm.planId });
+              setConfirm(null);
+              setError(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+/** Between the plan and Stripe: the time to pay, the promise, the time left on the price. */
+function LastStep({
+  plan,
+  remaining,
+  goal,
+  loading,
+  error,
+  onPay,
+  onClose,
+}: {
+  plan: { label: string; price: string; period: string };
+  remaining: number | null;
+  goal: number | null;
+  loading: boolean;
+  error: string | null;
+  onPay: () => void;
+  onClose: () => void;
+}) {
+  const lastMinute = remaining !== null && remaining <= 60_000;
+  return (
+    <motion.div
+      className="fixed inset-0 z-[140] flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="last-step-title"
+        initial={{ y: 40 }}
+        animate={{ y: 0 }}
+        exit={{ y: 40 }}
+        transition={{ type: "spring", stiffness: 320, damping: 32 }}
+        className="relative max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-[26px] border border-ink/12 bg-canvas-raised p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:rounded-[26px]"
+      >
+        <button type="button" onClick={onClose} aria-label="Retour" className="absolute right-4 top-4 text-ink-faint transition-colors hover:text-ink">
+          <X className="size-5" />
+        </button>
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">Dernière étape</p>
+        <h3 id="last-step-title" className="mt-2 font-display text-[28px] font-semibold leading-[1.1] text-ink">
+          C&apos;est l&apos;heure du paiement.
+        </h3>
+
+        {remaining !== null && (
+          <div className={cn("mt-4 rounded-[16px] border px-4 py-3", lastMinute ? "border-red-400/40 bg-red-400/10" : "border-amber-300/30 bg-amber-300/10")}>
+            <p className="font-body text-[13px] text-ink-muted">Ton prix de bienvenue est réservé encore</p>
+            <p className={cn("font-display text-[34px] font-semibold leading-none tabular-nums", lastMinute ? "text-red-300" : "text-amber-200")}>
+              {formatCountdown(remaining)}
+            </p>
+            <p className="mt-1 font-body text-[12px] text-ink-faint">Ensuite, le prix remonte.</p>
+          </div>
+        )}
+
+        <div className="mt-4 rounded-[16px] border border-accent/30 bg-accent/[0.06] p-4">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Ta promesse</p>
+          <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink">
+            Tu t&apos;es engagé à {goal ? `atteindre ${goal.toLocaleString("fr-FR")} € par mois avec ton SaaS` : "lancer ton SaaS"}. Tu as dit que tu
+            irais jusqu&apos;au bout, et tu es à 2 clics de ton objectif. C&apos;est maintenant.
+          </p>
+        </div>
+
+        <ul className="mt-4 flex flex-col gap-2 font-body text-[13.5px] text-ink-muted">
+          <li className="flex items-start gap-2">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" /> Pas de résultat ? On te rembourse sous 48 heures.
+          </li>
+          <li className="flex items-start gap-2">
+            <Smartphone className="mt-0.5 size-4 shrink-0 text-accent" /> Garde ton téléphone à côté : ta banque peut te demander de valider dans son appli.
+          </li>
+          <li className="flex items-start gap-2">
+            <Lock className="mt-0.5 size-4 shrink-0 text-accent" /> Paiement sécurisé par Stripe. Accès immédiat à ton espace.
+          </li>
+        </ul>
+
+        <Button showArrow={!loading} disabled={loading} onClick={onPay} className="mt-5 w-full">
+          {loading ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" /> Ouverture du paiement...
+            </span>
+          ) : (
+            `Payer ${plan.price} ${plan.period === "une fois" ? "maintenant" : plan.period}`
+          )}
+        </Button>
+        <p className="mt-2 text-center font-body text-[12px] text-ink-faint">Formule {plan.label}</p>
+        {error && <p className="mt-2 text-center font-body text-[13px] text-red-400">{error}</p>}
+      </motion.div>
+    </motion.div>
   );
 }
