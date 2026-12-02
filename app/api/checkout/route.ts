@@ -14,7 +14,7 @@ import { logEvent } from "@/lib/analytics/server";
 function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingSettings {
   return {
     display_name: "SaaSFounder",
-    background_color: "#09090a",
+    background_color: "#ffffff",
     button_color: "#0fb5b1",
     border_style: "rounded",
     font_family: "inter",
@@ -24,13 +24,14 @@ function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingS
 
 /** Next to the pay button: what they get, and how it renews. */
 function submitMessage(plan: Plan, tier: PriceTier) {
+  const guarantee = "Pas de résultat ? On te rembourse sous 48 heures.";
   if (plan.billing.mode === "payment") {
-    return "Paiement unique, sans abonnement : ton espace est à toi pour toujours. Accès immédiat dès le paiement validé. Garde ton téléphone à côté : ta banque peut te demander de valider le paiement dans son appli.";
+    return guarantee + " Paiement unique, sans abonnement : ton espace est à toi pour toujours. Accès immédiat dès le paiement validé. Garde ton téléphone à côté : ta banque peut te demander de valider le paiement dans son appli.";
   }
   const billing = plan.billing;
   const every = billing.interval === "week" ? "chaque semaine" : billing.count === 1 ? "chaque mois" : `tous les ${billing.count} mois`;
   const kept = tier === "launch" && plan.nextPrice ? " Ton prix de bienvenue est gardé à chaque renouvellement tant que tu ne résilies pas." : "";
-  return `Accès immédiat à ton espace. Renouvellement automatique ${every}, résiliable à tout moment depuis ton espace.${kept} Garde ton téléphone à côté : ta banque peut te demander de valider le paiement dans son appli.`;
+  return `${guarantee} Accès immédiat à ton espace. Renouvellement automatique ${every}, résiliable à tout moment depuis ton espace.${kept} Garde ton téléphone à côté : ta banque peut te demander de valider le paiement dans son appli.`;
 }
 
 /** Where to come back to if they leave Stripe: a path on this site only. */
@@ -116,6 +117,9 @@ export async function POST(request: Request) {
     const customer = profile?.stripe_customer_id ?? undefined;
     const params: Stripe.Checkout.SessionCreateParams = {
       mode: oneTime ? "payment" : "subscription",
+      // Always in euros: converting to the visitor's currency (USD, F CFA…)
+      // showed odd amounts and hid PayPal, Klarna and Revolut Pay for them.
+      adaptive_pricing: { enabled: false },
       locale: "fr",
       line_items: [{ price: priceId, quantity: 1 }],
       // Card, Apple Pay, Google Pay, Klarna and Revolut Pay (see
