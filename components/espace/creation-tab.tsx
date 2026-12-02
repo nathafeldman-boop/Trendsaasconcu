@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -36,6 +36,7 @@ import {
 import { ideaToText, type SaasIdea } from "@/lib/espace/ideas";
 import { creationRecommendations } from "@/lib/espace/recommendations";
 import { WelcomeTour } from "@/components/vsl/welcome-tour";
+import { TOUR_EVENTS } from "@/lib/espace/tour";
 import { Recommendations } from "@/components/espace/recommendations";
 import { PromptBlock, scrollToSection, StatusChip, Steps, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
@@ -83,6 +84,25 @@ export function CreationTab({
     const { error } = await supabase.from("builder_progress").upsert({ user_id: userId, ...patch });
     setSaveError(!!error);
   }
+
+  // The cinematic tour (CinemaTour) drives this tab through window events.
+  const persistRef = useRef(persist);
+  useEffect(() => {
+    persistRef.current = persist;
+  });
+  useEffect(() => {
+    const onTool = (e: Event) => {
+      const tool = (e as CustomEvent<string>).detail;
+      if (CODE_TOOLS.some((t) => t.id === tool)) persistRef.current({ chosen_tool: tool });
+    };
+    const onReset = () => persistRef.current({ checklist: {}, mvp_launched: false });
+    window.addEventListener(TOUR_EVENTS.chooseTool, onTool);
+    window.addEventListener(TOUR_EVENTS.resetChecklist, onReset);
+    return () => {
+      window.removeEventListener(TOUR_EVENTS.chooseTool, onTool);
+      window.removeEventListener(TOUR_EVENTS.resetChecklist, onReset);
+    };
+  }, []);
 
   function toggle(id: string) {
     track("checklist_toggled", { item: id, done: !builder.checklist[id] });
@@ -141,7 +161,7 @@ export function CreationTab({
         </p>
       )}
 
-      <nav aria-label="Étapes" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav data-tour="stages" aria-label="Étapes" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {stages.map((stage, i) => (
           <button
             key={stage.id}
@@ -160,7 +180,9 @@ export function CreationTab({
         ))}
       </nav>
 
-      <Recommendations items={recs} />
+      <div data-tour="recs">
+        <Recommendations items={recs} />
+      </div>
 
       <IdeaSection builder={builder} persist={persist} initialIdeas={initialIdeas} />
       <CodeSection builder={builder} persist={persist} toggle={toggle} initialPrompt={initialPrompt} />
@@ -740,6 +762,19 @@ function CodeSection({
   const currentKey = promptKey(builder.chosen_tool, builder.idea_text);
   const currentPrompt = prompt?.key === currentKey ? prompt.text : null;
 
+  // The tour starts the generation, then moves on while Claude writes.
+  const generateRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    generateRef.current = () => {
+      if (builder.chosen_tool && builder.idea_text && !currentPrompt && !loading) writePrompt();
+    };
+  });
+  useEffect(() => {
+    const onGenerate = () => generateRef.current();
+    window.addEventListener(TOUR_EVENTS.generatePrompt, onGenerate);
+    return () => window.removeEventListener(TOUR_EVENTS.generatePrompt, onGenerate);
+  }, []);
+
   async function writePrompt(regenerate = false) {
     setLoading(true);
     setNote(null);
@@ -772,7 +807,7 @@ function CodeSection({
       sub="L'outil de codage IA qui va construire ton SaaS. Ton prompt de build s'écrit pour lui."
       done={!!builder.chosen_tool && !!builder.checklist.site}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div data-tour="tools" className="grid gap-3 sm:grid-cols-2">
         {CODE_TOOLS.map((t) => (
           <button
             key={t.id}
@@ -806,7 +841,7 @@ function CodeSection({
       </p>
 
       {tool && (
-        <div className="mt-7 border-t border-ink/8 pt-7">
+        <div data-tour="build-prompt" className="mt-7 border-t border-ink/8 pt-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-display text-[17px] font-semibold text-ink">Ton prompt de build pour {tool.name}</p>
             <a

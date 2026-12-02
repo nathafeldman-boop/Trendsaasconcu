@@ -4,10 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Hammer, LineChart, Megaphone, Rocket, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { Clapperboard, Hammer, LineChart, Megaphone, Rocket, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { CinemaTour, openCinemaTour } from "@/components/espace/cinema-tour";
 
 type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
 
@@ -89,6 +90,13 @@ export function EspaceShell({
           })}
         </nav>
         <div className="mt-auto flex flex-col gap-2 px-2">
+          <button
+            type="button"
+            onClick={openCinemaTour}
+            className="flex items-center gap-1.5 text-left font-body text-[12px] text-ink-muted transition-colors hover:text-ink"
+          >
+            <Clapperboard className="size-3.5 text-accent" /> Revoir le tuto
+          </button>
           {isAdmin && (
             <Link
               href="/admin"
@@ -111,6 +119,13 @@ export function EspaceShell({
             <Logo />
           </Link>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openCinemaTour}
+              className="flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 font-body text-[12px] text-accent"
+            >
+              <Clapperboard className="size-3.5" /> Tuto
+            </button>
             {isAdmin && (
               <Link href="/admin" className="rounded-full border border-ink/15 px-3 py-1.5 font-body text-[12px] text-ink-muted">
                 Admin
@@ -121,6 +136,8 @@ export function EspaceShell({
         </header>
         {children}
       </main>
+
+      {!activePath && <CinemaTour />}
 
       {/* Mobile: app-style bottom tab bar. */}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink/10 bg-canvas/90 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur-xl lg:hidden">
@@ -167,7 +184,7 @@ function ManageSubscriptionLink({ compact = false }: { compact?: boolean }) {
         compact ? "rounded-full border border-ink/15 px-3 py-1.5 text-[12px] text-ink-muted" : "text-[12px] text-ink-muted"
       )}
     >
-      {loading ? "..." : "Gérer mon abonnement"}
+      {loading ? "..." : compact ? "Abonnement" : "Gérer mon abonnement"}
     </button>
   );
 }

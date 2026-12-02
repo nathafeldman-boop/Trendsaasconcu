@@ -96,6 +96,7 @@ export function LaunchTab({ ideaTitle, ideaText, connections, initialState, avai
 
   return (
     <div className="mx-auto flex max-w-[940px] flex-col gap-6 px-4 pb-8 pt-2 sm:px-8 sm:py-8 lg:px-12 lg:py-12">
+      <div data-tour="launch-head">
       <TabHeader
         eyebrow="Pilote automatique"
         title="On met tout en place pour toi."
@@ -109,6 +110,7 @@ export function LaunchTab({ ideaTitle, ideaText, connections, initialState, avai
           </div>
         </div>
       </TabHeader>
+      </div>
 
       {banner && (
         <p
@@ -121,6 +123,7 @@ export function LaunchTab({ ideaTitle, ideaText, connections, initialState, avai
         </p>
       )}
 
+      <div data-tour="launch-steps" className="flex flex-col gap-6">
       <RepoStep
         state={state}
         setState={setState}
@@ -136,6 +139,7 @@ export function LaunchTab({ ideaTitle, ideaText, connections, initialState, avai
         available={available.supabase}
         autoStart={notice.connected === "supabase"}
       />
+      </div>
       <BuildStep state={state} ideaText={ideaText} />
       <SiteStep state={state} setState={setState} />
       <DomainStep state={state} setState={setState} connection={connection("hostinger")} available={available.hostinger} />

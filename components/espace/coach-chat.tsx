@@ -140,7 +140,7 @@ export function CoachChat({
         <BudgetMeter used={budgetUsed} />
       </TabHeader>
 
-      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <div data-tour="coach-facts" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.18em] text-ink-faint">
           <Brain className="size-3.5" /> Il sait que
         </span>
@@ -223,7 +223,7 @@ export function CoachChat({
       </div>
 
       <div className="sticky bottom-[calc(3.5rem+max(env(safe-area-inset-bottom),0.5rem))] z-10 -mx-4 mt-4 bg-gradient-to-t from-canvas from-70% to-transparent px-4 pb-3 pt-5 sm:mx-0 sm:px-0 lg:bottom-0 lg:pb-8">
-        <div className="glass-panel rounded-[22px] !bg-canvas-raised p-2.5">
+        <div data-tour="coach-input" className="glass-panel rounded-[22px] !bg-canvas-raised p-2.5">
           {image && (
             <div className="flex items-center gap-2 px-2 pb-2 pt-1">
               {/* eslint-disable-next-line @next/next/no-img-element -- ephemeral data URL, not a static asset */}

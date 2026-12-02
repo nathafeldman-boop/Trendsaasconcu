@@ -75,7 +75,7 @@ export function RevenueTab({ initialMetrics, revenueGoal }: { initialMetrics: St
 
       {live ? (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <div data-tour="revenue-kpis" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             <Kpi label="MRR" value={money(live.mrr, live.currency)} accent big hint="revenu mensuel récurrent" />
             <Kpi label="Abonnés actifs" value={String(live.activeSubscriptions)} hint={live.trialing ? `+ ${live.trialing} en essai` : undefined} />
             <Kpi label="Revenu moyen" value={money(live.arpu, live.currency)} hint="par abonné et par mois" />

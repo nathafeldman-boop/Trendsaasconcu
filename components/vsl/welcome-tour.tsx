@@ -7,15 +7,14 @@ import { VslPlayer } from "@/components/vsl/vsl-player";
 import { WELCOME_FILM } from "@/lib/vsl/scenes";
 import { track } from "@/lib/analytics/track";
 
-// The guided tour of the member area: opens by itself right after payment
-// (/espace?checkout=success), and stays one click away afterwards.
+// The 40-second film of the member area, one click away. On arrival after
+// payment the cinematic tour (CinemaTour) takes over instead of the film.
 export function WelcomeTour({ openOnArrival }: { openOnArrival: boolean }) {
-  const [open, setOpen] = useState(openOnArrival);
+  const [open, setOpen] = useState(false);
 
-  // Once shown, a reload of the same URL shouldn't replay it.
+  // Drop ?checkout=success once read, so a reload doesn't show the banner again.
   useEffect(() => {
     if (!openOnArrival) return;
-    track("welcome_tour_opened", { auto: true });
     const url = new URL(window.location.href);
     url.searchParams.delete("checkout");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);

@@ -53,7 +53,9 @@ export function MarketingTab({
       />
       <Recommendations items={recs} />
       {hasExistingSaas && existingUrl && <SiteAnalysis url={existingUrl} />}
-      <MarketingPanel userId={userId} state={marketing} onChange={setMarketing} />
+      <div data-tour="marketing">
+        <MarketingPanel userId={userId} state={marketing} onChange={setMarketing} />
+      </div>
       <ContentGuide />
     </div>
   );
