@@ -428,350 +428,233 @@ function PotentialScreen({
   );
 }
 
-// The generation, all visual: one short scene per piece being built, under
-// 8 seconds in total, then the SaaS online.
-const SCENES = [
-  { id: "site", label: "Mise en page", short: "Site" },
-  { id: "offers", label: "Tes offres", short: "Offres" },
-  { id: "videos", label: "Tes vidéos", short: "Vidéos" },
-  { id: "marketing", label: "Ton marketing", short: "Marketing" },
-  { id: "payments", label: "Paiements", short: "Paiements" },
-  { id: "live", label: "Mise en ligne", short: "En ligne" },
-] as const;
-const SCENE_MS = 1250;
+// The generation: a browser where the SaaS page builds itself live, and
+// under it a terminal log of each step, numbered, with a progress bar.
+// About 8 seconds in total, then the SaaS online.
+type BuildStep = { title: string; lines: string[] };
 
-function BuildScreen({ idea, price, onDone }: { idea: Idea; price: number; onDone: () => void }) {
-  const [scene, setScene] = useState(0);
+function buildSteps(idea: Idea, price: number, goal: number, answers: Record<string, string>): BuildStep[] {
+  const url = `${slug(idea.title)}.fr`;
+  return [
+    {
+      title: "Lecture de tes réponses",
+      lines: [
+        `profil : ${LABELS[answers.hours] ?? "1 h par jour"}`,
+        `objectif : ${goal.toLocaleString("fr-FR")} € par mois`,
+        `cible : ${idea.target.replace(/^Pour /, "").replace(/\.$/, "").toLowerCase()}`,
+      ],
+    },
+    { title: "Choix du périmètre", lines: [`${idea.features.length} fonctionnalités, le reste écarté`] },
+    { title: "Structure des pages", lines: ["accueil : promesse, douleur, 3 bénéfices", "inscription · tableau de bord"] },
+    { title: "Écriture des textes", lines: [`« ${idea.pitch} »`] },
+    { title: "Design de la page", lines: ["couleurs, typo, mobile d'abord"] },
+    { title: "Tes offres", lines: [`abonnement : ${price},00 € par mois`] },
+    { title: "Branchement du paiement", lines: [`Stripe → ${LABELS[answers.payments] ?? "ton compte bancaire"}`] },
+    { title: "Scripts vidéo", lines: ["30 vidéos TikTok et Reels"] },
+    { title: "Plan marketing", lines: ["30 jours de contenu"] },
+    { title: "Mise en ligne", lines: [`${url} est en ligne`] },
+  ];
+}
+
+const STEP_MS = 760;
+
+function BuildScreen({
+  idea,
+  price,
+  goal,
+  answers,
+  onDone,
+}: {
+  idea: Idea;
+  price: number;
+  goal: number;
+  answers: Record<string, string>;
+  onDone: () => void;
+}) {
+  const steps = buildSteps(idea, price, goal, answers);
+  const [done, setDone] = useState(0);
   useEffect(() => {
-    const last = scene >= SCENES.length - 1;
-    const id = window.setTimeout(() => (last ? onDone() : setScene((n) => n + 1)), last ? SCENE_MS + 700 : SCENE_MS);
+    if (done >= steps.length) {
+      const id = window.setTimeout(onDone, 900);
+      return () => window.clearTimeout(id);
+    }
+    const id = window.setTimeout(() => setDone((n) => n + 1), STEP_MS);
     return () => window.clearTimeout(id);
-  }, [scene, onDone]);
-  const current = SCENES[scene];
+  }, [done, steps.length, onDone]);
+
+  const current = Math.min(done, steps.length - 1);
+  const log = steps.slice(Math.max(0, done - 2), done + 1);
 
   return (
     <Frame index={8}>
-      <p className="text-center text-[14px] font-bold uppercase tracking-[0.16em] text-neutral-500">On crée {idea.title}</p>
-        <motion.h1
-          key={current.id}
-          initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 0.3, ease: EASE }}
-          className="mt-1 text-center font-display text-[40px] font-bold leading-none tracking-[-0.045em] text-black lg:text-[56px]"
-        >
-          {current.label}
-        </motion.h1>
+      <BuildingPage idea={idea} price={price} stage={done} />
 
-      <div className="relative mx-auto mt-5 flex h-[340px] w-full max-w-md items-center justify-center lg:h-[380px]">
-        <AnimatePresence initial={false}>
+      <div className="mt-3 rounded-[18px] border border-black/10 bg-white p-4 font-mono text-[12.5px] leading-relaxed text-neutral-700 lg:p-5 lg:text-[14px]">
+        <div className="h-[118px] overflow-hidden lg:h-[132px]">
+          {log.map((step, k) => {
+            const n = Math.max(0, done - 2) + k;
+            const active = n === done;
+            return (
+              <motion.div key={step.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: active ? 1 : 0.45, y: 0 }} transition={{ duration: 0.25 }}>
+                <p className="font-semibold text-black">
+                  {n + 1} · {step.title}
+                  {!active && " ✓"}
+                </p>
+                {active &&
+                  step.lines.map((line, i) => (
+                    <motion.p
+                      key={line}
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.1 + i * 0.14, duration: 0.2 }}
+                      className="truncate pl-4 text-neutral-500"
+                    >
+                      {line}
+                    </motion.p>
+                  ))}
+              </motion.div>
+            );
+          })}
+        </div>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-black/10">
           <motion.div
-            key={current.id}
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.04 }}
-            transition={{ duration: 0.25, ease: EASE }}
-            className="absolute inset-0 flex items-center justify-center"
-          >
-            {current.id === "site" && <SiteScene idea={idea} />}
-            {current.id === "offers" && <OffersScene idea={idea} price={price} />}
-            {current.id === "videos" && <VideosScene idea={idea} />}
-            {current.id === "marketing" && <MarketingScene idea={idea} />}
-            {current.id === "payments" && <PaymentsScene idea={idea} price={price} />}
-            {current.id === "live" && <LaunchScene idea={idea} />}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      <div className="mx-auto mt-5 grid max-w-md grid-cols-6 gap-1.5">
-        {SCENES.map((s, i) => (
-          <div key={s.id} className="flex flex-col items-center gap-1.5">
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10">
-              <motion.div
-                className="h-full rounded-full bg-black"
-                initial={false}
-                animate={{ width: i < scene ? "100%" : i === scene ? "100%" : "0%" }}
-                transition={{ duration: i === scene ? SCENE_MS / 1000 : 0.2, ease: "linear" }}
-              />
-            </div>
-            <span className={cn("text-[10.5px] font-bold lg:text-[12px]", i <= scene ? "text-black" : "text-neutral-400")}>
-              {s.short}
-            </span>
-          </div>
-        ))}
+            className="h-full rounded-full bg-black"
+            initial={false}
+            animate={{ width: `${(Math.min(done + 1, steps.length) / steps.length) * 100}%` }}
+            transition={{ duration: STEP_MS / 1000, ease: "linear" }}
+          />
+        </div>
+        <p className="mt-2 flex items-center gap-2 font-semibold text-black">
+          <span className="font-display text-[18px] tabular-nums">{current + 1}</span>
+          <span className="text-neutral-500">/ {steps.length} · {steps[current].title}</span>
+        </p>
       </div>
     </Frame>
   );
 }
 
-const pop = (delay: number) => ({
-  initial: { opacity: 0, y: 14, scale: 0.9 },
-  animate: { opacity: 1, y: 0, scale: 1 },
-  transition: { delay, duration: 0.35, ease: EASE },
-});
-
-/** The page assembling itself, block by block. */
-function SiteScene({ idea }: { idea: Idea }) {
-  return (
-    <div className="w-full overflow-hidden rounded-[22px] border border-black/10 bg-white shadow-[0_30px_70px_-30px_rgba(0,0,0,0.45)]">
-      <div className="flex items-center gap-1.5 border-b border-black/10 bg-neutral-100 px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="size-2.5 rounded-full bg-[#febc2e]" />
-        <span className="size-2.5 rounded-full bg-[#28c840]" />
-      </div>
-      <div className="p-4">
-        <motion.div {...pop(0)} className="flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-[7px] text-[13px] font-bold text-white" style={{ background: idea.color }}>
-              {idea.title[0]}
-            </span>
-            <span className="text-[15px] font-bold">{idea.title}</span>
-          </span>
-          <span className="h-6 w-16 rounded-[7px]" style={{ background: idea.color }} />
-        </motion.div>
-        <motion.p {...pop(0.15)} className="mt-4 font-display text-[20px] font-bold leading-tight tracking-[-0.03em]">
-          {idea.pitch}
-        </motion.p>
-        <motion.div {...pop(0.3)} className="mt-3 h-2.5 w-4/5 rounded-full bg-neutral-200" />
-        <motion.div {...pop(0.38)} className="mt-2 h-2.5 w-3/5 rounded-full bg-neutral-200" />
-        <motion.div {...pop(0.5)} className="mt-4 h-9 w-40 rounded-[10px]" style={{ background: idea.color }} />
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {[0, 1, 2].map((i) => (
-            <motion.div key={i} {...pop(0.62 + i * 0.1)} className="rounded-[10px] bg-neutral-100 p-2.5">
-              <span className="block size-5 rounded-full" style={{ background: idea.color, opacity: 0.85 }} />
-              <span className="mt-2 block h-1.5 w-full rounded-full bg-neutral-300" />
-              <span className="mt-1 block h-1.5 w-2/3 rounded-full bg-neutral-300" />
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Three plans landing, the middle one at their price. */
-function OffersScene({ idea, price }: { idea: Idea; price: number }) {
-  const plans = [
-    { name: "Mensuel", amount: price, tag: null },
-    { name: "Annuel", amount: Math.round(price * 0.8), tag: "Populaire" },
-    { name: "Pro", amount: price * 2, tag: null },
-  ];
-  return (
-    <div className="flex w-full items-end justify-center gap-2.5">
-      {plans.map((p, i) => {
-        const main = i === 1;
-        return (
-          <motion.div
-            key={p.name}
-            initial={{ opacity: 0, y: 60, rotate: i === 0 ? -8 : i === 2 ? 8 : 0 }}
-            animate={{ opacity: 1, y: 0, rotate: 0, scale: main ? 1.08 : 1 }}
-            transition={{ delay: 0.1 + i * 0.15, type: "spring", stiffness: 260, damping: 20 }}
-            className={cn("flex w-[31%] flex-col items-center rounded-[18px] border-2 bg-white px-2 py-5", main ? "z-10 shadow-[0_24px_50px_-20px_rgba(0,0,0,0.45)]" : "border-black/10")}
-            style={main ? { borderColor: idea.color } : undefined}
-          >
-            {p.tag && (
-              <span className="-mt-8 mb-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: idea.color }}>
-                {p.tag}
-              </span>
-            )}
-            <span className="text-[13px] font-bold uppercase tracking-wide text-neutral-500">{p.name}</span>
-            <span className="mt-2 font-display text-[30px] font-bold leading-none">{p.amount} €</span>
-            <span className="text-[12px] text-neutral-500">/ mois</span>
-            <span className="mt-4 h-8 w-full rounded-[9px]" style={{ background: main ? idea.color : "#e5e5e5" }} />
-          </motion.div>
-        );
-      })}
-    </div>
-  );
-}
-
-const THUMBS = ["#f97316", "#ec4899", "#8b5cf6", "#06b6d4", "#22c55e", "#eab308"];
-
-/** A phone filling up with videos, views counting. */
-function VideosScene({ idea }: { idea: Idea }) {
-  return (
-    <div className="flex items-center gap-5">
-      <motion.div
-        initial={{ y: 30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.35, ease: EASE }}
-        className="relative h-[320px] w-[168px] rounded-[34px] border-[6px] border-black bg-black p-1.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]"
-      >
-        <span className="absolute left-1/2 top-2 z-10 h-4 w-14 -translate-x-1/2 rounded-full bg-black" />
-        <div className="grid h-full grid-cols-2 grid-rows-3 gap-1 overflow-hidden rounded-[26px] bg-neutral-900 p-1 pt-7">
-          {THUMBS.map((c, i) => (
-            <motion.div
-              key={c}
-              initial={{ opacity: 0, scale: 0.4 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 + i * 0.12, type: "spring", stiffness: 380, damping: 22 }}
-              className="relative overflow-hidden rounded-[8px]"
-              style={{ background: `linear-gradient(160deg, ${c}, ${idea.color})` }}
-            >
-              <span className="absolute left-1/2 top-1/2 size-0 -translate-x-1/2 -translate-y-1/2 border-y-[7px] border-l-[11px] border-y-transparent border-l-white/90" />
-              <span className="absolute bottom-1 left-1 text-[9px] font-bold text-white">▶ {(i + 2) * 7}k</span>
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
-      <div className="flex flex-col gap-2">
-        {["Script", "Tournage", "Sous-titres"].map((t, i) => (
-          <motion.span
-            key={t}
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3 + i * 0.22, duration: 0.3 }}
-            className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[14px] font-bold shadow-sm"
-          >
-            <Check className="size-4 text-[#16a34a]" strokeWidth={3} /> {t}
-          </motion.span>
-        ))}
-        <motion.span
-          initial={{ opacity: 0, scale: 0.6 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.95, type: "spring", stiffness: 300 }}
-          className="mt-1 font-display text-[28px] font-bold leading-none"
-        >
-          +30 vidéos
-        </motion.span>
-      </div>
-    </div>
-  );
-}
-
-/** A 30-day calendar filling with posts. */
-function MarketingScene({ idea }: { idea: Idea }) {
-  return (
-    <div className="w-full rounded-[22px] border border-black/10 bg-white p-5 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.45)]">
-      <div className="flex items-center justify-between">
-        <span className="text-[15px] font-bold">Plan sur 30 jours</span>
-        <span className="rounded-full px-2.5 py-1 text-[11px] font-bold text-white" style={{ background: idea.color }}>
-          TikTok · Reels
-        </span>
-      </div>
-      <div className="mt-4 grid grid-cols-7 gap-1.5">
-        {Array.from({ length: 30 }, (_, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, scale: 0.3 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.08 + i * 0.028, type: "spring", stiffness: 500, damping: 26 }}
-            className="flex aspect-square flex-col items-center justify-center rounded-[8px] text-[10px] font-bold"
-            style={{ background: i % 3 === 2 ? "#f5f5f5" : idea.color, color: i % 3 === 2 ? "#a3a3a3" : "#fff" }}
-          >
-            {i + 1}
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Card payments dropping in, the total climbing. */
-function PaymentsScene({ idea, price }: { idea: Idea; price: number }) {
-  const names = ["Julie M.", "Karim B.", "Sophie L."];
-  return (
-    <div className="flex w-full flex-col items-center">
-      <motion.div
-        initial={{ rotateY: -40, opacity: 0, y: 20 }}
-        animate={{ rotateY: 0, opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: EASE }}
-        className="relative h-[120px] w-[200px] rounded-[16px] p-4 text-white shadow-[0_24px_50px_-18px_rgba(0,0,0,0.6)]"
-        style={{ background: `linear-gradient(135deg, #111 0%, ${idea.color} 140%)` }}
-      >
-        <span className="block h-6 w-8 rounded-[5px] bg-[#fcd34d]" />
-        <span className="absolute bottom-4 left-4 font-mono text-[13px] tracking-[0.18em]">•••• 4242</span>
-      </motion.div>
-      <div className="mt-4 flex w-full max-w-[300px] flex-col gap-2">
-        {names.map((n, i) => (
-          <motion.div
-            key={n}
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.35 + i * 0.22, type: "spring", stiffness: 320, damping: 24 }}
-            className="flex items-center justify-between rounded-[14px] bg-white px-4 py-2.5 shadow-sm"
-          >
-            <span className="flex items-center gap-2 text-[14px] font-bold">
-              <span className="flex size-6 items-center justify-center rounded-full bg-[#16a34a]">
-                <Check className="size-3.5 text-white" strokeWidth={3.5} />
-              </span>
-              {n}
-            </span>
-            <span className="font-display text-[17px] font-bold text-[#16a34a]">+{price} €</span>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Address typed, upload bar, then the site goes live with rings. */
-function LaunchScene({ idea }: { idea: Idea }) {
-  const url = `${slug(idea.title)}.vercel.app`;
+/** The SaaS page in a browser, filling in as the steps go (skeleton, then real). */
+function BuildingPage({ idea, price, stage }: { idea: Idea; price: number; stage: number }) {
+  const url = `${slug(idea.title)}.fr`;
   const [typed, setTyped] = useState(0);
   useEffect(() => {
     if (typed >= url.length) return;
-    const id = window.setTimeout(() => setTyped((n) => n + 1), 18);
+    const id = window.setTimeout(() => setTyped((n) => n + 1), 45);
     return () => window.clearTimeout(id);
   }, [typed, url.length]);
 
+  const show = (from: number) => stage >= from;
+  const color = show(5) ? idea.color : "#d4d4d4";
+  const fade = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, ease: EASE } };
+  const bar = (w: string) => <span className="block h-2.5 rounded-full bg-neutral-200" style={{ width: w }} />;
+
   return (
-    <div className="flex w-full flex-col items-center">
-      <div className="relative flex size-[170px] items-center justify-center">
-        {[0, 1, 2].map((i) => (
+    <div className="overflow-hidden rounded-[18px] border border-black/10 bg-white shadow-[0_24px_60px_-30px_rgba(0,0,0,0.45)]">
+      <div className="flex items-center gap-2 bg-[#1c1c1e] px-3 py-2.5">
+        <span className="flex gap-1">
+          <span className="size-2 rounded-full bg-white/60" />
+          <span className="size-2 rounded-full bg-white/60" />
+          <span className="size-2 rounded-full bg-white/60" />
+        </span>
+        <span className="flex h-6 flex-1 items-center gap-1 rounded-full bg-white/90 px-3 font-mono text-[12px] text-neutral-700">
+          {show(10) && <span className="text-[#16a34a]">🔒</span>}
+          {url.slice(0, typed)}
+          {typed < url.length && <span className="h-3 w-px animate-pulse bg-black" />}
+        </span>
+      </div>
+
+      <div className="relative h-[290px] p-4 lg:h-[320px] lg:p-6">
+        {show(3) && (
+          <motion.div {...fade} className="flex items-center justify-between">
+            <span className="flex gap-1.5">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="h-1.5 w-5 rounded-full bg-neutral-300" />
+              ))}
+            </span>
+            <motion.span className="h-5 w-14 rounded-full" animate={{ background: color }} />
+          </motion.div>
+        )}
+
+        {show(3) && (
+          <motion.div {...fade} className="mt-4">
+            {show(4) ? (
+              <>
+                <p className="font-display text-[24px] font-bold leading-none tracking-[-0.03em] text-black lg:text-[30px]">{idea.title}</p>
+                <p className="mt-1.5 text-[13px] leading-snug text-neutral-600 lg:text-[15px]">{idea.pitch}</p>
+              </>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {bar("55%")}
+                {bar("80%")}
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {show(4) && (
+          <motion.div {...fade} className="mt-3 flex gap-2">
+            <motion.span className="rounded-full px-4 py-2 text-[12px] font-bold text-white" animate={{ background: show(5) ? idea.color : "#a3a3a3" }}>
+              Commencer
+            </motion.span>
+            <span className="rounded-full border border-black/15 px-4 py-2 text-[12px] font-bold text-black">En savoir plus</span>
+          </motion.div>
+        )}
+
+        {show(5) && (
+          <motion.div {...fade} className="mt-4 grid grid-cols-[1.4fr_1fr] gap-2.5">
+            <div className="flex flex-col gap-2 rounded-[12px] border border-black/10 p-3">
+              {idea.features.map((f, i) => (
+                <motion.span key={f} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.12 }} className="flex items-center gap-1.5 text-[11px] font-medium text-black">
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: idea.color }} />
+                  <span className="truncate">{f}</span>
+                </motion.span>
+              ))}
+            </div>
+            <div className="flex flex-col justify-between rounded-[12px] border border-black/10 p-3">
+              {show(6) ? (
+                <motion.p {...fade} className="whitespace-nowrap font-display text-[17px] font-bold leading-none text-black">
+                  {price},00 €<span className="block text-[11px] font-medium text-neutral-500">par mois</span>
+                </motion.p>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  {bar("70%")}
+                  {bar("40%")}
+                </div>
+              )}
+              {show(7) ? (
+                <motion.span {...fade} className="mt-2 rounded-full py-1.5 text-center text-[11px] font-bold text-white" style={{ background: idea.color }}>
+                  Payer
+                </motion.span>
+              ) : (
+                <span className="mt-2 h-6 rounded-full bg-neutral-200" />
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {!show(3) && (
+          <div className="flex h-full items-center justify-center">
+            <motion.span className="size-8 rounded-full border-2 border-neutral-200 border-t-black" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }} />
+          </div>
+        )}
+
+        {show(10) && (
           <motion.span
-            key={i}
-            className="absolute inset-0 rounded-full border-[3px] border-[#16a34a]"
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: [0.5, 1.5], opacity: [0, 0.7, 0] }}
-            transition={{ delay: 0.4 + i * 0.22, duration: 0.9, ease: "easeOut" }}
-          />
-        ))}
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: [0, 1.15, 1] }}
-          transition={{ delay: 0.3, duration: 0.45 }}
-          className="flex size-[110px] items-center justify-center rounded-full bg-[#16a34a] shadow-[0_0_60px_rgba(22,163,74,0.55)]"
-        >
-          <Check className="size-14 text-white" strokeWidth={3} />
-        </motion.div>
-        {Array.from({ length: 10 }, (_, i) => {
-          const a = (i / 10) * Math.PI * 2;
-          return (
-            <motion.span
-              key={i}
-              className="absolute size-2.5 rounded-full"
-              style={{ background: THUMBS[i % THUMBS.length] }}
-              initial={{ x: 0, y: 0, opacity: 0 }}
-              animate={{ x: Math.cos(a) * 110, y: Math.sin(a) * 110, opacity: [0, 1, 0] }}
-              transition={{ delay: 0.45, duration: 0.8, ease: "easeOut" }}
-            />
-          );
-        })}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: "spring", stiffness: 320, damping: 18 }}
+            className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-[#16a34a] px-3 py-1.5 text-[12px] font-bold text-white shadow-[0_8px_24px_-6px_rgba(22,163,74,0.7)]"
+          >
+            <Check className="size-3.5" strokeWidth={3.5} /> En ligne
+          </motion.span>
+        )}
       </div>
-      <div className="mt-5 w-full max-w-[320px] overflow-hidden rounded-[14px] border border-black/10 bg-white shadow-sm">
-        <div className="flex items-center gap-2 px-4 py-2.5 text-[15px] font-semibold">
-          <span>🔒</span>
-          <span className="truncate">{url.slice(0, typed)}</span>
-          <motion.span animate={{ opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.5 }} className="h-4 w-0.5 bg-black" />
-        </div>
-        <div className="h-1.5 bg-black/5">
-          <motion.div className="h-full bg-[#16a34a]" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.5, ease: "easeInOut" }} />
-        </div>
-      </div>
-      <motion.p
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6 }}
-        className="mt-3 flex items-center gap-2 text-[16px] font-bold text-[#16a34a]"
-      >
-        <span className="size-2.5 animate-pulse rounded-full bg-[#16a34a]" /> En ligne, accessible à tous
-      </motion.p>
     </div>
   );
 }
 
 function LiveScreen({ idea, price, onReplay }: { idea: Idea; price: number; onReplay: () => void }) {
-  const url = `${slug(idea.title)}.vercel.app`;
+  const url = `${slug(idea.title)}.fr`;
   return (
     <Frame
       footer={
@@ -964,7 +847,7 @@ export function Simulation() {
       screen = <PotentialScreen goal={goal} price={price} idea={idea} answers={answers} onNext={next} />;
       break;
     case "build":
-      screen = <BuildScreen idea={idea} price={price} onDone={next} />;
+      screen = <BuildScreen idea={idea} price={price} goal={goal} answers={answers} onDone={next} />;
       break;
     case "live":
       screen = <LiveScreen idea={idea} price={price} onReplay={replay} />;
