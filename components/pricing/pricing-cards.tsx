@@ -130,8 +130,8 @@ function AbandonReason({
     "no-card": (
       <>
         <p>
-          Pas besoin de carte : tu peux payer avec <span className="font-semibold text-ink">PayPal</span>, Apple Pay, Google Pay ou
-          Revolut, sur la même page de paiement. Si tu es mineur, demande à un parent de payer avec toi : il valide sur son téléphone.
+          Pas besoin de carte : tu peux payer avec <span className="font-semibold text-ink">PayPal</span>, Apple Pay ou Google Pay,
+          sur la même page de paiement. Si tu es mineur, demande à un parent de payer avec toi : il valide sur son téléphone.
         </p>
         <div className="flex flex-wrap gap-2">{retry}</div>
       </>

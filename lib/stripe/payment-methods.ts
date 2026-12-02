@@ -2,19 +2,22 @@ import type Stripe from "stripe";
 
 // SaaSFounder's own payment method configuration in the shared Stripe
 // account: card, Apple Pay, Google Pay, Klarna (pay in 3 or 4, shown only
-// where Checkout supports it, e.g. the one-time lifetime plan) and Revolut
-// Pay, and PayPal (enabled on the account). Link stays off (its pre-ticked "save with Link" box and phone field). Unlike passing
+// where Checkout supports it, e.g. the one-time lifetime plan) and PayPal.
+// Revolut Pay is off: in November every attempt on the account expired
+// without going through (3 out of 3). Link stays off (its pre-ticked "save with Link" box and phone field). Unlike passing
 // payment_method_types: ["card"], a configuration keeps Checkout's dynamic
 // display, including Apple Pay on browsers other than Safari (paid by
 // scanning a QR code with an iPhone). Created on first use, then reused.
 
-const NAME = "SaaSFounder : carte, Apple Pay, Google Pay, Klarna, Revolut Pay, PayPal";
-// Earlier names of the same configuration, picked up and renamed.
-const OLD_NAMES = ["SaaSFounder : carte, Apple Pay, Google Pay", "SaaSFounder : carte, Apple Pay, Google Pay, Klarna, Revolut Pay"];
+// A new configuration of its own (the previous one is also used by
+// Stageio's checkout, which keeps it as it is).
+const NAME = "SaaSFounder (2) : carte, Apple Pay, Google Pay, Klarna, PayPal";
+const OLD_NAMES: string[] = [];
 
-const ON = ["card", "apple_pay", "google_pay", "klarna", "revolut_pay", "paypal"] as const;
+const ON = ["card", "apple_pay", "google_pay", "klarna", "paypal"] as const;
 // Everything the account's default configuration turns on besides those.
 const OFF = [
+  "revolut_pay",
   "link",
   "amazon_pay",
   "samsung_pay",

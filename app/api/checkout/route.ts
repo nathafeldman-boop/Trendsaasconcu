@@ -118,11 +118,11 @@ export async function POST(request: Request) {
     const params: Stripe.Checkout.SessionCreateParams = {
       mode: oneTime ? "payment" : "subscription",
       // Always in euros: converting to the visitor's currency (USD, F CFA…)
-      // showed odd amounts and hid PayPal, Klarna and Revolut Pay for them.
+      // showed odd amounts and hid PayPal and Klarna for them.
       adaptive_pricing: { enabled: false },
       locale: "fr",
       line_items: [{ price: priceId, quantity: 1 }],
-      // Card, Apple Pay, Google Pay, Klarna and Revolut Pay (see
+      // Card, Apple Pay, Google Pay, Klarna and PayPal (see
       // lib/stripe/payment-methods.ts); Checkout shows only those the plan allows.
       ...(methodsConfig ? { payment_method_configuration: methodsConfig } : { payment_method_types: ["card"] }),
       // No promo code field: the Stripe account is shared with Stageio,
