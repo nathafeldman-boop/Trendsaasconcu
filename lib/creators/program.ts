@@ -172,6 +172,12 @@ export function cleanInstagram(raw: unknown): string | null | false {
   return /^[\w.]{1,30}$/.test(handle) ? handle : false;
 }
 
+/** A TikTok handle without the @, lowercased; null when invalid. */
+export function cleanTiktok(raw: unknown) {
+  const handle = typeof raw === "string" ? normalizeHandle(raw.slice(0, 40)) : "";
+  return /^[\w.]{2,24}$/.test(handle) ? handle : null;
+}
+
 /** A plausible email address, lowercased; null otherwise. */
 export function cleanEmail(raw: unknown) {
   const email = typeof raw === "string" ? raw.trim().toLowerCase().slice(0, 200) : "";

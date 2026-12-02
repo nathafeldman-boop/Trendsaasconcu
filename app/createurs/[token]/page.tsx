@@ -264,6 +264,18 @@ export default async function CreatorAccountPage({
 
       <details className="mt-8 rounded-[16px] border border-ink/10 p-4">
         <summary className="cursor-pointer font-body text-[14px] text-ink-muted">
+          Ton compte TikTok : @{creator.tiktok_handle} · changer le nom
+        </summary>
+        <div className="mt-4">
+          <InstagramForm token={creator.token} initial={creator.tiktok_handle} endpoint="/api/creators/tiktok" />
+          <p className="mt-2 font-body text-[12px] text-ink-faint">
+            Tu as renommé ton compte ou tu postes depuis un autre ? Mets ton nouveau @ : tes vidéos et tes gains restent les mêmes.
+          </p>
+        </div>
+      </details>
+
+      <details className="mt-8 rounded-[16px] border border-ink/10 p-4">
+        <summary className="cursor-pointer font-body text-[14px] text-ink-muted">
           Ton compte Instagram{creator.instagram_handle ? ` : @${creator.instagram_handle}` : " (facultatif)"}
         </summary>
         <div className="mt-4">

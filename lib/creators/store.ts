@@ -327,6 +327,14 @@ export async function setInstagramHandle(by: { token: string } | { id: string },
   return !error && (data?.length ?? 0) > 0;
 }
 
+/** A creator renames their TikTok account (or moves to another one). */
+export async function setTiktokHandle(token: string, handle: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID.test(token)) return { ok: false, error: "Lien créateur invalide." };
+  const { data, error } = await db().from("creators").update({ tiktok_handle: handle }).eq("token", token).select("id");
+  if (error) return { ok: false, error: error.code === "23505" ? `@${handle} est déjà inscrit par un autre créateur.` : "Enregistrement impossible, réessaie." };
+  return (data?.length ?? 0) > 0 ? { ok: true } : { ok: false, error: "Lien créateur invalide." };
+}
+
 /** Instagram views, entered by an admin. Never lowered by mistake: the new count must be a whole number. */
 export async function setManualViews(videoId: string, views: number) {
   const { error } = await db()

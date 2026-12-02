@@ -3,8 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/** On the creator's page: add or change their Instagram account. */
-export function InstagramForm({ token, initial }: { token: string; initial: string | null }) {
+/** On the creator's page: add or change their Instagram account (or, with endpoint, their TikTok one). */
+export function InstagramForm({
+  token,
+  initial,
+  endpoint = "/api/creators/instagram",
+}: {
+  token: string;
+  initial: string | null;
+  endpoint?: string;
+}) {
   const router = useRouter();
   const [handle, setHandle] = useState(initial ? `@${initial}` : "");
   const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
@@ -12,7 +20,7 @@ export function InstagramForm({ token, initial }: { token: string; initial: stri
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setState("saving");
-    const res = await fetch("/api/creators/instagram", {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token, handle }),
