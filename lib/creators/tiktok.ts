@@ -6,7 +6,7 @@
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 
-export type VideoStats = { videoId: string; author: string; views: number; postedAt: string | null; url: string };
+export type VideoStats = { videoId: string; author: string; views: number; postedAt: string | null; url: string; carousel: boolean };
 
 const VIDEO_URL = /^https:\/\/(?:www\.|m\.)?tiktok\.com\/@([\w.]+)\/(?:video|photo)\/(\d+)/;
 const SHORT_URL = /^https:\/\/(?:vm\.tiktok\.com|vt\.tiktok\.com|(?:www\.)?tiktok\.com\/t)\/[\w-]+\/?/;
@@ -22,16 +22,19 @@ export function parseTikTokUrl(raw: string): string | null {
 
 /** Follows short links (vm.tiktok.com/…) to the full video URL. */
 async function resolve(url: string) {
-  const match = url.match(VIDEO_URL);
-  if (match) return { url: `https://www.tiktok.com/@${match[1]}/video/${match[2]}`, videoId: match[2] };
-  const res = await fetch(url, { redirect: "follow", headers: { "user-agent": UA }, signal: AbortSignal.timeout(10_000) });
-  const full = res.url.match(VIDEO_URL);
+  let full = url.match(VIDEO_URL);
+  if (!full) {
+    const res = await fetch(url, { redirect: "follow", headers: { "user-agent": UA }, signal: AbortSignal.timeout(10_000) });
+    full = res.url.match(VIDEO_URL);
+  }
   if (!full) throw new Error("Lien TikTok introuvable");
-  return { url: `https://www.tiktok.com/@${full[1]}/video/${full[2]}`, videoId: full[2] };
+  // A carousel (photo post) keeps its /photo/ address.
+  const kind = /\/photo\//.test(full[0]) ? "photo" : "video";
+  return { url: `https://www.tiktok.com/@${full[1]}/${kind}/${full[2]}`, videoId: full[2], photo: kind === "photo" };
 }
 
 export async function fetchVideoStats(rawUrl: string): Promise<VideoStats> {
-  const { url, videoId } = await resolve(rawUrl);
+  const { url, videoId, photo } = await resolve(rawUrl);
   const res = await fetch(url, {
     headers: { "user-agent": UA, "accept-language": "fr-FR,fr;q=0.9,en;q=0.8" },
     cache: "no-store",
@@ -56,5 +59,6 @@ export async function fetchVideoStats(rawUrl: string): Promise<VideoStats> {
     views,
     postedAt: Number.isFinite(created) && created > 0 ? new Date(created * 1000).toISOString() : null,
     url,
+    carousel: photo || Boolean(item.imagePost?.images?.length),
   };
 }

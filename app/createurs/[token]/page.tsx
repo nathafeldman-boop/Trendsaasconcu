@@ -81,7 +81,7 @@ export default async function CreatorAccountPage({
             🚀 {boost.today ? "Jour boosté aujourd'hui" : `Jour boosté ${boostDayLabel(boost.day)}`} : {formatEuros(boost.cents)} les 1 000 vues
           </p>
           <p className="mt-1">
-            {boost.today ? "Aujourd'hui" : "Ce jour-là"} (de minuit à minuit, heure de Paris), à partir de ta 2e vidéo, chaque vidéo publiée est
+            {boost.today ? "Aujourd'hui" : "Ce jour-là"} (de minuit à minuit, heure de Paris), à partir de ta 2e vidéo (hors carrousels), chaque vidéo publiée est
             payée {formatEuros(boost.cents)} au lieu de {formatEuros(RATE_CENTS_PER_1000_VIEWS)} les 1 000 vues, sur toutes ses vues, pour toujours. La
             1re reste à {formatEuros(RATE_CENTS_PER_1000_VIEWS)}. Poste un max de vidéos ce jour-là !
           </p>
@@ -217,6 +217,9 @@ export default async function CreatorAccountPage({
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="font-body text-[12.5px] text-ink-faint">
                     Publiée le {new Date(post.postedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
+                    {post.carousel && (
+                      <span className="ml-2 rounded-full bg-ink/10 px-2 py-0.5 text-ink-muted">🖼️ carrousel · {formatEuros(post.rate)} / 1 000 vues</span>
+                    )}
                     {post.rate > RATE_CENTS_PER_1000_VIEWS && (
                       <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-accent">🚀 boostée · {formatEuros(post.rate)} / 1 000 vues</span>
                     )}

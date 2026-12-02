@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { RATE_CENTS_PER_1000_VIEWS, earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
+import { CAROUSEL_RATE_CENTS_PER_1000_VIEWS, RATE_CENTS_PER_1000_VIEWS, earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
 import { fetchVideoStats, parseTikTokUrl } from "@/lib/creators/tiktok";
 
 export type Creator = {
@@ -28,6 +28,8 @@ export type CreatorVideo = {
   posted_at: string | null;
   views: number;
   views_checked_at: string | null;
+  /** "carousel" for a photo post (paid less), detected from the TikTok link or page. */
+  format: "video" | "carousel";
   /** Instagram views typed by the creator themself, not yet checked by an admin. */
   views_declared_at: string | null;
   /** Set when an admin approved the video despite its warnings. */
@@ -50,8 +52,9 @@ export type CreatorPost = {
   /** The views paid: the best of the active platforms. */
   views: number;
   counted: "tiktok" | "instagram" | null;
-  /** Cents per 1 000 views, from the day it was published (boosted days pay more). */
+  /** Cents per 1 000 views: carousels are paid less, boosted days more. */
   rate: number;
+  carousel: boolean;
   earnedCents: number;
   postedAt: string;
 };
@@ -79,6 +82,9 @@ function db() {
   return client;
 }
 
+/** Posts added from this moment on are paid at the carousel rate when they are carousels. */
+const CAROUSEL_RATE_SINCE = "2026-12-02T18:30:00Z";
+
 /** Groups a creator's videos into posts: a TikTok and its Instagram twin are one post. */
 export function groupPosts(videos: CreatorVideo[]): CreatorPost[] {
   const groups = new Map<string, CreatorVideo[]>();
@@ -93,13 +99,15 @@ export function groupPosts(videos: CreatorVideo[]): CreatorPost[] {
     const best = active.reduce<CreatorVideo | null>((top, r) => (!top || Number(r.views) > Number(top.views) ? r : top), null);
     const views = best ? Number(best.views) : 0;
     const postedAt = rows.map((r) => r.posted_at ?? r.created_at).sort()[0];
-    return { key, tiktok, instagram, views, counted: best?.platform ?? null, rate: RATE_CENTS_PER_1000_VIEWS, earnedCents: best ? earnedCents(views) : 0, postedAt };
+    const carousel = (best ?? rows[0])?.format === "carousel";
+    const rate = carousel ? CAROUSEL_RATE_CENTS_PER_1000_VIEWS : RATE_CENTS_PER_1000_VIEWS;
+    return { key, tiktok, instagram, views, counted: best?.platform ?? null, rate, carousel, earnedCents: best ? earnedCents(views, rate) : 0, postedAt };
   });
   // Boosted days: the day's first video keeps the usual rate, the 2nd, 3rd…
   // get the boosted one.
   const seenPerDay = new Map<string, number>();
   for (const post of [...posts].sort((a, b) => a.postedAt.localeCompare(b.postedAt))) {
-    if (!post.counted) continue;
+    if (!post.counted || post.carousel) continue;
     const day = parisDay(post.postedAt);
     const rank = (seenPerDay.get(day) ?? 0) + 1;
     seenPerDay.set(day, rank);
@@ -239,6 +247,7 @@ async function addTikTokVideo(creator: CreatorAccount, rawUrl: string, pairId: s
       video_id: videoId,
       author,
       posted_at: stats?.postedAt ?? null,
+      format: stats?.carousel || /\/photo\//.test(url) ? "carousel" : "video",
       views: stats?.views ?? 0,
       views_checked_at: stats ? new Date().toISOString() : null,
       last_error: fetchError,
@@ -302,7 +311,7 @@ export async function refreshStaleVideos({ limit = 40, concurrency = 5 } = {}) {
   const before = new Date(Date.now() - REFRESH_EVERY_MS).toISOString();
   const { data } = await supabase
     .from("creator_videos")
-    .select("id, url, views, author, creator_id")
+    .select("id, url, views, author, creator_id, created_at")
     .eq("status", "active")
     .eq("platform", "tiktok")
     .or(`views_checked_at.is.null,views_checked_at.lt.${before}`)
@@ -324,6 +333,8 @@ export async function refreshStaleVideos({ limit = 40, concurrency = 5 } = {}) {
             views: Math.max(Number(video.views), stats.views),
             author: stats.author || video.author,
             posted_at: stats.postedAt,
+            // Carousels added before the carousel rate existed keep the video rate.
+            ...(stats.carousel && video.created_at >= CAROUSEL_RATE_SINCE ? { format: "carousel" } : {}),
             views_checked_at: now,
             last_error: null,
           })
@@ -420,6 +431,12 @@ export async function setVideoVerified(videoId: string, verified: boolean) {
     .from("creator_videos")
     .update({ verified_at: verified ? new Date().toISOString() : null })
     .eq("id", videoId);
+  return !error;
+}
+
+/** The admin corrects a post's format (video or carousel). */
+export async function setVideoFormat(videoId: string, format: "video" | "carousel") {
+  const { error } = await db().from("creator_videos").update({ format }).eq("id", videoId);
   return !error;
 }
 

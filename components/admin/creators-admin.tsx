@@ -93,6 +93,11 @@ function CreatorRow({ creator }: { creator: CreatorAccount }) {
     router.refresh();
   }
 
+  async function setFormat(videoId: string, format: "video" | "carousel") {
+    if (!(await post({ action: "video-format", videoId, format }))) window.alert("Enregistrement impossible");
+    router.refresh();
+  }
+
   async function toggleVideo(videoId: string, status: "active" | "rejected") {
     const reason = status === "rejected" ? window.prompt("Raison (visible par le créateur) :", "Ne respecte pas les règles") : null;
     if (status === "rejected" && reason === null) return;
@@ -208,9 +213,18 @@ function CreatorRow({ creator }: { creator: CreatorAccount }) {
                     )}
                   </a>
                   <span className="shrink-0 tabular-nums">
-                    {v.platform === "instagram" ? "IG" : "TT"} · {formatViews(Number(v.views))} vues ·{" "}
+                    {v.platform === "instagram" ? "IG" : "TT"}
+                    {v.format === "carousel" && " · 🖼️ carrousel"} · {formatViews(Number(v.views))} vues ·{" "}
                     {counted ? formatEuros(post?.earnedCents ?? 0) : paired ? "non comptée (l'autre fait plus)" : formatEuros(0)}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setFormat(v.id, v.format === "carousel" ? "video" : "carousel")}
+                    className="shrink-0 rounded-full border border-ink/15 px-2.5 py-1 text-[12px] text-ink-muted hover:text-ink"
+                    title="Changer le format (le carrousel est payé moins cher)"
+                  >
+                    {v.format === "carousel" ? "→ Vidéo" : "→ Carrousel"}
+                  </button>
                   {v.platform === "instagram" && (
                     <button
                       type="button"

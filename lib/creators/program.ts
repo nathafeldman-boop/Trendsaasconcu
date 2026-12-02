@@ -7,6 +7,9 @@ export const CREATORS_DISCORD_URL = "https://discord.gg/zqjKDH3yU";
 /** What a creator earns, in euro cents, per 1 000 views. */
 export const RATE_CENTS_PER_1000_VIEWS = 100;
 
+/** Carousels (photo posts): quicker to make, so paid less per 1 000 views, and never boosted. */
+export const CAROUSEL_RATE_CENTS_PER_1000_VIEWS = 60;
+
 export const PAYOUT_METHODS = [
   { id: "paypal", label: "PayPal", placeholder: "ton e-mail PayPal" },
   { id: "iban", label: "Virement (IBAN)", placeholder: "FR76 …" },
@@ -163,7 +166,7 @@ export function formatViews(views: number) {
 }
 
 export function rateLabel() {
-  return `${formatEuros(RATE_CENTS_PER_1000_VIEWS)} pour 1 000 vues`;
+  return `${formatEuros(RATE_CENTS_PER_1000_VIEWS)} pour 1 000 vues (carrousel : ${formatEuros(CAROUSEL_RATE_CENTS_PER_1000_VIEWS)})`;
 }
 
 /** An optional Instagram handle: "" or null when left empty, false when invalid. */

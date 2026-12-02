@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/creators/admin-guard";
-import { recordPayout, setInstagramHandle, setManualViews, setPayoutDetails, setVideoStatus, setVideoVerified } from "@/lib/creators/store";
+import { recordPayout, setInstagramHandle, setManualViews, setPayoutDetails, setVideoStatus, setVideoVerified, setVideoFormat } from "@/lib/creators/store";
 import { cleanInstagram, cleanPayout } from "@/lib/creators/program";
 
 export async function POST(request: Request) {
@@ -41,6 +41,10 @@ export async function POST(request: Request) {
 
   if (body?.action === "video-verified" && typeof body.videoId === "string") {
     return NextResponse.json({ ok: await setVideoVerified(body.videoId, body.verified === true) });
+  }
+
+  if (body?.action === "video-format" && typeof body.videoId === "string" && (body.format === "video" || body.format === "carousel")) {
+    return NextResponse.json({ ok: await setVideoFormat(body.videoId, body.format) });
   }
 
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
