@@ -2,7 +2,6 @@ import { Nav } from "@/components/landing/nav";
 import { Hero } from "@/components/landing/hero";
 import { ToolsMarquee } from "@/components/landing/tools-marquee";
 import { HowItWorks } from "@/components/landing/how-it-works";
-import { VslSection } from "@/components/landing/vsl-section";
 import { FAQ, FaqSection } from "@/components/landing/faq-section";
 import { FinalCta } from "@/components/landing/final-cta";
 import { LatestPosts } from "@/components/landing/latest-posts";
@@ -54,7 +53,6 @@ export default function Home() {
         <Hero />
         <ToolsMarquee />
         <HowItWorks />
-        <VslSection />
         <FaqSection />
         <LatestPosts />
         <LatestGuides />
