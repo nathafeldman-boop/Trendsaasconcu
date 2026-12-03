@@ -327,6 +327,13 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
     syncIfSignedIn(false);
   }, []);
 
+  // A link can preselect a plan (/tarifs?plan=monthly), e.g. in a reminder email.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("plan");
+    const found = PLAN_TIERS.launch.find((p) => p.id === wanted);
+    if (found) setSelected(found.id);
+  }, []);
+
   // "Voit les prix" in the admin funnel: the page actually came on screen.
   // That's also when the countdown starts.
   useEffect(() => {
