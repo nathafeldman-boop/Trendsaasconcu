@@ -717,7 +717,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   );
 }
 
-/** Between the plan and Stripe: the time to pay, the promise, the time left on the price. */
+/** Between the plan and Stripe: full screen, what happens next, the time left, the guarantee and the promise. */
 function LastStep({
   plan,
   remaining,
@@ -736,85 +736,104 @@ function LastStep({
   onClose: () => void;
 }) {
   const lastMinute = remaining !== null && remaining <= 60_000;
+  const payLabel = `Payer ${plan.price} ${plan.period === "une fois" ? "maintenant" : plan.period}`;
   return (
     <motion.div
-      className="fixed inset-0 z-[140] flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[140] overflow-y-auto bg-canvas"
+      initial={{ opacity: 0, y: 30 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 30 }}
+      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="last-step-title"
     >
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="last-step-title"
-        initial={{ y: 40 }}
-        animate={{ y: 0 }}
-        exit={{ y: 40 }}
-        transition={{ type: "spring", stiffness: 320, damping: 32 }}
-        className="relative max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-[26px] border border-ink/12 bg-canvas-raised p-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:rounded-[26px]"
-      >
-        <button type="button" onClick={onClose} aria-label="Retour" className="absolute right-4 top-4 text-ink-faint transition-colors hover:text-ink">
-          <X className="size-5" />
-        </button>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">Dernière étape</p>
-        <h3 id="last-step-title" className="mt-2 font-display text-[28px] font-semibold leading-[1.1] text-ink">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-5">
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={onClose} className="font-body text-[14px] text-ink-faint transition-colors hover:text-ink">
+            ← Retour
+          </button>
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">Dernière étape</span>
+        </div>
+
+        <h3 id="last-step-title" className="mt-6 font-display text-[34px] font-semibold leading-[1.05] text-ink">
           C&apos;est l&apos;heure du paiement.
         </h3>
+        <p className="mt-2 font-body text-[15px] leading-relaxed text-ink-muted">
+          Formule {plan.label} · <span className="font-semibold text-ink">{plan.price} {plan.period}</span>
+        </p>
 
         {remaining !== null && (
-          <div className={cn("mt-4 rounded-[16px] border px-4 py-3", lastMinute ? "border-red-400/40 bg-red-400/10" : "border-amber-300/30 bg-amber-300/10")}>
-            <p className="font-body text-[13px] text-ink-muted">Ton prix de bienvenue est réservé encore</p>
-            <p className={cn("font-display text-[34px] font-semibold leading-none tabular-nums", lastMinute ? "text-red-300" : "text-amber-200")}>
+          <div className={cn("mt-5 rounded-[18px] border px-5 py-4", lastMinute ? "border-red-400/40 bg-red-400/10" : "border-amber-300/30 bg-amber-300/10")}>
+            <p className="font-body text-[14px] text-ink-muted">Ton prix de bienvenue est réservé encore</p>
+            <p className={cn("font-display text-[44px] font-semibold leading-none tabular-nums", lastMinute ? "text-red-300" : "text-amber-200")}>
               {formatCountdown(remaining)}
             </p>
-            <p className="mt-1 font-body text-[12px] text-ink-faint">Ensuite, le prix remonte.</p>
+            <p className="mt-1 font-body text-[12.5px] text-ink-faint">Ensuite, le prix remonte.</p>
           </div>
         )}
 
-        <div className="mt-4 rounded-[16px] border border-accent/30 bg-accent/[0.06] p-4">
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Ta promesse</p>
-          <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink">
-            Tu t&apos;es engagé à {goal ? `atteindre ${goal.toLocaleString("fr-FR")} € par mois avec ton SaaS` : "lancer ton SaaS"}. Tu as dit que tu
-            irais jusqu&apos;au bout, et tu es à 2 clics de ton objectif. C&apos;est maintenant.
+        <div className="mt-4 rounded-[18px] border border-accent/35 bg-accent/[0.06] p-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">Ta promesse</p>
+          <p className="mt-2 font-display text-[19px] font-semibold leading-snug text-ink">
+            Tu t&apos;es engagé à {goal ? `atteindre ${goal.toLocaleString("fr-FR")} € par mois avec ton SaaS` : "lancer ton SaaS"}.
+          </p>
+          <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">
+            Tu as dit que tu irais jusqu&apos;au bout, et tu es à 2 clics de ton objectif. C&apos;est maintenant que ça se joue.
           </p>
         </div>
 
-        <ul className="mt-4 flex flex-col gap-2 font-body text-[13.5px] text-ink-muted">
-          <li className="flex items-start gap-2">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
-            <span>
-              Satisfait ou remboursé : tu appliques la méthode pendant 48 h, tu ne fais aucune vente, on te rembourse la totalité.{" "}
-              <Link href="/remboursement" target="_blank" className="underline underline-offset-2 hover:text-ink">
-                Voir les conditions
-              </Link>
-            </span>
-          </li>
-          <li className="flex items-start gap-2">
-            <Smartphone className="mt-0.5 size-4 shrink-0 text-accent" /> Garde ton téléphone à côté : ta banque peut te demander de valider dans son appli.
-          </li>
-          <li className="flex items-start gap-2">
-            <Lock className="mt-0.5 size-4 shrink-0 text-accent" /> Paiement sécurisé par Stripe. Accès immédiat à ton espace.
-          </li>
-        </ul>
+        <div className="mt-4 rounded-[18px] border border-success/35 bg-success/10 p-5">
+          <p className="flex items-center gap-2 font-display text-[19px] font-semibold text-ink">
+            <ShieldCheck className="size-5 text-success" /> Satisfait ou remboursé
+          </p>
+          <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">
+            Tu appliques la méthode pendant 48 h, tu ne fais aucune vente : on te rembourse la totalité.{" "}
+            <Link href="/remboursement" target="_blank" className="underline underline-offset-2 hover:text-ink">
+              Voir les conditions
+            </Link>
+          </p>
+        </div>
 
-        <Button showArrow={!loading} disabled={loading} onClick={onPay} className="mt-5 w-full">
-          {loading ? (
-            <span className="flex items-center gap-2">
-              <Loader2 className="size-4 animate-spin" /> Ouverture du paiement...
-            </span>
-          ) : (
-            `Payer ${plan.price} ${plan.period === "une fois" ? "maintenant" : plan.period}`
-          )}
-        </Button>
-        <p className="mt-2 text-center font-body text-[12px] text-ink-faint">Formule {plan.label}</p>
-        <p className="mt-1 text-center font-body text-[12px] text-ink-faint">
-          Un doute ? Écris-nous :{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2 hover:text-ink">
-            {SUPPORT_EMAIL}
-          </a>
-        </p>
-        {error && <p className="mt-2 text-center font-body text-[13px] text-red-400">{error}</p>}
-      </motion.div>
+        <div className="mt-4 rounded-[18px] border border-ink/12 bg-ink/[0.03] p-5">
+          <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-ink">
+            <Lock className="size-4 text-accent" /> Tu vas arriver sur la page de paiement sécurisée Stripe
+          </p>
+          <ol className="mt-3 flex flex-col gap-2 font-body text-[14px] leading-snug text-ink-muted">
+            <li>
+              <span className="font-semibold text-ink">1.</span> Stripe, le leader mondial du paiement en ligne, encaisse pour nous : on ne voit jamais ta carte.
+            </li>
+            <li>
+              <span className="font-semibold text-ink">2.</span> Paie par carte ou PayPal. Garde ton téléphone à côté : ta banque peut te demander de valider dans son appli.
+            </li>
+            <li>
+              <span className="font-semibold text-ink">3.</span> Sur la page Stripe, le paiement est au nom de notre société, <span className="font-semibold text-ink">SMARTAPP</span> : c&apos;est normal, c&apos;est bien SaaSFounder.
+            </li>
+            <li>
+              <span className="font-semibold text-ink">4.</span> Paiement validé : tu reviens directement dans ton espace, accès immédiat.
+            </li>
+          </ol>
+        </div>
+
+        <div className="sticky bottom-0 -mx-5 mt-5 bg-gradient-to-t from-canvas from-70% to-transparent px-5 pb-1 pt-4">
+          <Button showArrow={!loading} disabled={loading} onClick={onPay} className="w-full">
+            {loading ? (
+              <span className="flex items-center gap-2">
+                <Loader2 className="size-4 animate-spin" /> Ouverture du paiement sécurisé...
+              </span>
+            ) : (
+              payLabel
+            )}
+          </Button>
+          {error && <p className="mt-2 text-center font-body text-[13px] text-red-400">{error}</p>}
+          <p className="mt-2 text-center font-body text-[12px] text-ink-faint">
+            Un doute ? Écris-nous :{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2 hover:text-ink">
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
+        </div>
+      </div>
     </motion.div>
   );
 }
