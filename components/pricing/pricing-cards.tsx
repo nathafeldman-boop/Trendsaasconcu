@@ -331,7 +331,9 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("plan");
     const found = PLAN_TIERS.launch.find((p) => p.id === wanted);
-    if (found) setSelected(found.id);
+    if (!found) return;
+    const id = window.setTimeout(() => setSelected(found.id), 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   // "Voit les prix" in the admin funnel: the page actually came on screen.
