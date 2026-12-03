@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
+import { familySitemapUrls } from "@/lib/seo/sitemaps";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -19,6 +21,6 @@ export default function robots(): MetadataRoute.Robots {
         "/createurs",
       ],
     },
-    sitemap: "https://www.saasfounder.fr/sitemap.xml",
+    sitemap: [`${SITE_URL}/sitemap.xml`, `${SITE_URL}/blog/sitemap.xml`, ...familySitemapUrls()],
   };
 }
