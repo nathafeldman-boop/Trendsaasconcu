@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { PricingCards } from "@/components/pricing/pricing-cards";
+import { TrustBlock } from "@/components/pricing/trust-block";
 import { AccessCodeInline } from "@/components/access/access-code-inline";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function TarifsPage() {
       </header>
       <div className="mx-auto max-w-4xl px-5 pb-28 sm:px-8">
         <PricingCards />
+        <TrustBlock className="mx-auto mt-8 w-full max-w-[560px]" />
         <div className="mx-auto max-w-[560px]">
           <AccessCodeInline />
         </div>

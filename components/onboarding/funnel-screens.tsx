@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, PenLine, Sparkles } from "lucide-react";
 import { StepShell } from "@/components/onboarding/step-shell";
 import { Testimonials } from "@/components/onboarding/testimonials";
+import { TrustBlock } from "@/components/pricing/trust-block";
 import { ChoiceOption } from "@/components/onboarding/choice-option";
 import { ScaleQuestion } from "@/components/onboarding/scale-question";
 import { Illustration, RecurringRevenue } from "@/components/onboarding/illustrations";
@@ -635,6 +636,7 @@ export function PlansScreen({ shell, answers }: { shell: ShellProps; answers: An
     >
       <PricingCards goal={goal} />
       <PromiseReminder answers={answers} />
+      <TrustBlock className="mt-6" />
       <p className="mt-6 text-center font-body text-[13px] text-ink-faint">
         <Link href="/acces" className="underline underline-offset-2 hover:text-ink-muted">
           J&apos;ai un code d&apos;accès

@@ -807,6 +807,20 @@ function LastStep({
           )}
         </Button>
         <p className="mt-2 text-center font-body text-[12px] text-ink-faint">Formule {plan.label}</p>
+        {whatsappLink("Salut, j'ai une question avant de payer :") && (
+          <p className="mt-1 text-center font-body text-[12px] text-ink-faint">
+            Un doute ?{" "}
+            <a
+              href={whatsappLink("Salut, j'ai une question avant de payer :") ?? undefined}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              Écris-nous sur WhatsApp
+            </a>
+            , on te répond.
+          </p>
+        )}
         {error && <p className="mt-2 text-center font-body text-[13px] text-red-400">{error}</p>}
       </motion.div>
     </motion.div>

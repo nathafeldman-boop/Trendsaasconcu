@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Bot, Check, Clapperboard, CreditCard, Lightbulb, LineChart, Rocket, Wand2 } from "lucide-react";
 import { StepShell } from "@/components/onboarding/step-shell";
 import { Button } from "@/components/ui/button";
+import { Testimonials } from "@/components/onboarding/testimonials";
 import type { ShellProps } from "@/components/onboarding/funnel-screens";
 import type { Answers } from "@/components/onboarding/funnel";
 
@@ -74,6 +75,7 @@ export function ValueScreen({ shell, answers, onNext }: { shell: ShellProps; ans
       >
         Dans ton espace dès aujourd&apos;hui (le contenu dépend de ta formule).
       </motion.p>
+      <Testimonials className="mt-6" />
     </StepShell>
   );
 }
