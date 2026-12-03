@@ -1,5 +1,6 @@
 "use client";
 
+import { Testimonials } from "@/components/onboarding/testimonials";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Lightbulb, Lock, RefreshCw, Sparkles, Target, Users } from "lucide-react";
@@ -129,7 +130,12 @@ export function IdeaRevealScreen({
           ) : null
         }
       >
-        {phase === "error" ? null : <Searching />}
+        {phase === "error" ? null : (
+          <>
+            <Searching />
+            <Testimonials className="mx-auto mt-8 max-w-sm" />
+          </>
+        )}
       </StepShell>
     );
   }

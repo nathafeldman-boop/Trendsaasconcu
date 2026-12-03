@@ -1,5 +1,6 @@
 "use client";
 
+import { Testimonials } from "@/components/onboarding/testimonials";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
@@ -80,6 +81,7 @@ export function PotentialScreen({ shell, answers, onNext }: { shell: ShellProps;
             );
           })}
         </ul>
+        <Testimonials className="mt-6" />
       </StepShell>
     );
   }

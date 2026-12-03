@@ -450,6 +450,7 @@ export function AnalysisScreen({ shell, answers, onNext }: { shell: ShellProps; 
         ))}
       </div>
       <p className="mt-5 font-body text-[14px] leading-relaxed text-ink-muted">L&apos;analyse détaillée t&apos;attend dans ton espace.</p>
+      <Testimonials className="mt-6" />
     </StepShell>
   );
 }

@@ -6,8 +6,8 @@ import { BadgeCheck, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // What SaaSFounder's beta testers reported, as they reported it (names and
-// photos shared with their agreement). Stacked under the calculation and
-// the generation, before the plans, the way SaaSUnlock shows its reviews.
+// photos shared with their agreement). Shown on every waiting screen of the
+// questionnaire: idea search, calculation, potential, generation.
 const REVIEWS = [
   { name: "Kevin", photo: "/temoignages/kevin.webp", quote: "Incroyable. J'ai fait 3 700 € le premier mois." },
   { name: "Marvin", photo: "/temoignages/marvin.webp", quote: "En 24 heures, j'avais déjà fait 100 €." },
@@ -26,7 +26,7 @@ export function Testimonials({ className }: { className?: string }) {
             key={review.name}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 + i * 0.6, ease: EASE }}
+            transition={{ duration: 0.5, delay: 0.3 + i * 0.35, ease: EASE }}
             className="rounded-[18px] border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-4 text-left shadow-[0_20px_50px_-35px_rgba(0,0,0,0.9)]"
           >
             <div className="flex items-center gap-3">
