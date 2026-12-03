@@ -12,8 +12,12 @@ export function InstagramViewsForm({ token, videoId, current }: { token: string;
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="font-body text-[12px] font-semibold text-accent underline-offset-2 hover:underline">
-        Mettre à jour mes vues
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-1 rounded-full bg-accent px-3 py-1.5 font-body text-[12.5px] font-semibold text-canvas"
+      >
+        Mettre à jour mes vues Instagram
       </button>
     );
   }
@@ -38,9 +42,9 @@ export function InstagramViewsForm({ token, videoId, current }: { token: string;
       <div className="flex gap-2">
         <input
           value={views}
-          onChange={(e) => setViews(e.target.value.replace(/[^\d\s]/g, ""))}
-          inputMode="numeric"
-          placeholder="Vues du reel"
+          onChange={(e) => setViews(e.target.value)}
+          inputMode="decimal"
+          placeholder="Vues du reel (ex. 1 200 ou 1,2k)"
           autoFocus
           className="h-10 min-w-0 flex-1 rounded-lg border border-ink/12 bg-accent/5 px-3 font-body text-[14px] text-ink outline-none placeholder:text-ink-faint focus:border-accent/60"
         />

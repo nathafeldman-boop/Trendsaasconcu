@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CAROUSEL_RATE_CENTS_PER_1000_VIEWS, RATE_CENTS_PER_1000_VIEWS, earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
-import { fetchVideoStats, parseTikTokUrl } from "@/lib/creators/tiktok";
+import { fetchVideoStats, parseTikTokUrl, resolve as resolveTikTok } from "@/lib/creators/tiktok";
 
 export type Creator = {
   id: string;
@@ -195,8 +195,10 @@ async function resolveInstagramShare(rawUrl: string): Promise<RegExpMatchArray |
  * counts without the account owner's authorisation, so its views are
  * entered by an admin from a screenshot the creator sends.
  */
-async function addInstagramVideo(creator: CreatorAccount, rawUrl: string, pairId: string | null): Promise<AddResult> {
-  const match = rawUrl.trim().match(INSTAGRAM_URL) ?? (await resolveInstagramShare(rawUrl));
+async function addInstagramVideo(creator: CreatorAccount, pasted: string, pairId: string | null, views = 0): Promise<AddResult> {
+  // Share buttons often paste a sentence around the link: keep only the link.
+  const rawUrl = pasted.match(/(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/[^\s"'<>]+/i)?.[0] ?? pasted.trim();
+  const match = rawUrl.match(INSTAGRAM_URL) ?? (await resolveInstagramShare(rawUrl));
   if (!match) return { ok: false, error: "Ce lien Instagram n'est pas reconnu : ouvre ton reel, touche « … » puis « Copier le lien », et colle-le ici." };
   const code = match[2];
   const { data, error } = await db()
@@ -207,7 +209,8 @@ async function addInstagramVideo(creator: CreatorAccount, rawUrl: string, pairId
       url: `https://www.instagram.com/reel/${code}/`,
       video_id: `ig:${code}`,
       author: creator.instagram_handle ? normalizeHandle(creator.instagram_handle) : null,
-      views: 0,
+      views,
+      ...(views > 0 ? { views_checked_at: new Date().toISOString(), views_declared_at: new Date().toISOString() } : {}),
       last_error: null,
       pair_id: pairId,
     })
@@ -234,20 +237,27 @@ async function addTikTokVideo(creator: CreatorAccount, rawUrl: string, pairId: s
     fetchError = error instanceof Error ? error.message : "TikTok illisible";
   }
 
-  const fromUrl = url.match(/tiktok\.com\/@([\w.]+)\//)?.[1]?.toLowerCase();
+  // Views unreadable for now (just posted, carousel, TikTok slow): still add
+  // it from its address, the refresh reads the views later.
+  let fullUrl = stats?.url ?? url;
+  if (!stats && !/\/(?:video|photo)\/\d+/.test(fullUrl)) {
+    const resolved = await resolveTikTok(url).catch(() => null);
+    if (resolved) fullUrl = resolved.url;
+  }
+  const fromUrl = fullUrl.match(/tiktok\.com\/@([\w.]+)\//)?.[1]?.toLowerCase();
   const author = stats?.author || fromUrl || null;
-  const videoId = stats?.videoId ?? url.match(/\/(?:video|photo)\/(\d+)/)?.[1];
-  if (!videoId) return { ok: false, error: fetchError ?? "Vidéo TikTok introuvable." };
+  const videoId = stats?.videoId ?? fullUrl.match(/\/(?:video|photo)\/(\d+)/)?.[1];
+  if (!videoId) return { ok: false, error: "Lien TikTok introuvable : ouvre ta vidéo dans TikTok, touche « Partager » puis « Copier le lien », et colle-le ici." };
 
   const { data, error } = await db()
     .from("creator_videos")
     .insert({
       creator_id: creator.id,
-      url: stats?.url ?? url,
+      url: fullUrl,
       video_id: videoId,
       author,
       posted_at: stats?.postedAt ?? null,
-      format: stats?.carousel || /\/photo\//.test(url) ? "carousel" : "video",
+      format: stats?.carousel || /\/photo\//.test(fullUrl) ? "carousel" : "video",
       views: stats?.views ?? 0,
       views_checked_at: stats ? new Date().toISOString() : null,
       last_error: fetchError,
@@ -275,7 +285,8 @@ type PostResult = { ok: true } | { ok: false; error: string };
 export async function addCreatorPost(
   token: string,
   links: { tiktok?: string; instagram?: string },
-  toPost?: string
+  toPost?: string,
+  instagramViews = 0
 ): Promise<PostResult> {
   const creator = await getCreatorAccount(token);
   if (!creator) return { ok: false, error: "Lien créateur invalide." };
@@ -299,7 +310,7 @@ export async function addCreatorPost(
     pairId ??= added.video.id;
   }
   if (instagram) {
-    const added = await addInstagramVideo(creator, instagram, pairId);
+    const added = await addInstagramVideo(creator, instagram, pairId, instagramViews);
     if (!added.ok) return { ok: false, error: tiktok ? `TikTok ajouté, mais pas l'Instagram : ${added.error}` : added.error };
   }
   return { ok: true };

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { addCreatorPost } from "@/lib/creators/store";
+import { parseViews } from "@/lib/creators/program";
 
 export const maxDuration = 30;
 
@@ -18,7 +19,9 @@ export async function POST(request: Request) {
       : { tiktok: url }
     : { tiktok: text(body?.tiktok), instagram: text(body?.instagram) };
   const post = text(body?.post) || undefined;
-  const result = await addCreatorPost(token, links, post);
+  const igViews = parseViews(body?.instagramViews);
+  const instagramViews = Number.isFinite(igViews) && igViews > 0 && igViews <= 50_000_000 ? igViews : 0;
+  const result = await addCreatorPost(token, links, post, instagramViews);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
   return NextResponse.json({ ok: true });
 }

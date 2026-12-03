@@ -13,7 +13,8 @@ const SHORT_URL = /^https:\/\/(?:vm\.tiktok\.com|vt\.tiktok\.com|(?:www\.)?tikto
 
 /** A tiktok.com video link (short links included), or null. */
 export function parseTikTokUrl(raw: string): string | null {
-  let url = raw.trim();
+  // Share buttons often paste a sentence around the link: keep only the link.
+  let url = raw.match(/(?:https?:\/\/)?(?:[\w-]+\.)*tiktok\.com\/[^\s"'<>]+/i)?.[0] ?? raw.trim();
   if (!/^https?:\/\//.test(url)) url = `https://${url}`;
   url = url.replace(/^http:/, "https:");
   if (VIDEO_URL.test(url) || SHORT_URL.test(url)) return url;
@@ -21,7 +22,7 @@ export function parseTikTokUrl(raw: string): string | null {
 }
 
 /** Follows short links (vm.tiktok.com/…) to the full video URL. */
-async function resolve(url: string) {
+export async function resolve(url: string) {
   let full = url.match(VIDEO_URL);
   if (!full) {
     const res = await fetch(url, { redirect: "follow", headers: { "user-agent": UA }, signal: AbortSignal.timeout(10_000) });
@@ -35,6 +36,16 @@ async function resolve(url: string) {
 
 export async function fetchVideoStats(rawUrl: string): Promise<VideoStats> {
   const { url, videoId, photo } = await resolve(rawUrl);
+  try {
+    return await readPage(url, videoId, photo);
+  } catch (error) {
+    // Carousels: their /photo/ page can come without the data, the /video/ one has it.
+    if (!photo) throw error;
+    return { ...(await readPage(url.replace("/photo/", "/video/"), videoId, true)), url };
+  }
+}
+
+async function readPage(url: string, videoId: string, photo: boolean): Promise<VideoStats> {
   const res = await fetch(url, {
     headers: { "user-agent": UA, "accept-language": "fr-FR,fr;q=0.9,en;q=0.8" },
     cache: "no-store",
@@ -46,7 +57,11 @@ export async function fetchVideoStats(rawUrl: string): Promise<VideoStats> {
   const script = html.match(/<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
   if (!script) throw new Error("Page TikTok illisible (bloquée ou modifiée)");
   const data = JSON.parse(script[1]);
-  const detail = data?.__DEFAULT_SCOPE__?.["webapp.video-detail"];
+  const scope = data?.__DEFAULT_SCOPE__ ?? {};
+  const detail =
+    scope["webapp.video-detail"] ??
+    scope["webapp.photo-detail"] ??
+    Object.values(scope).find((value) => (value as { itemInfo?: { itemStruct?: unknown } } | null)?.itemInfo?.itemStruct);
   const item = detail?.itemInfo?.itemStruct;
   if (!item) throw new Error(detail?.statusCode === 10204 ? "Vidéo supprimée ou privée" : "Vidéo introuvable");
 

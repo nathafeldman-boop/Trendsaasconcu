@@ -182,6 +182,17 @@ export function cleanTiktok(raw: unknown) {
   return /^[\w.]{2,24}$/.test(handle) ? handle : null;
 }
 
+/** "1 234", "1.2k", "1,5 M", "12K" → a whole number of views; NaN when unreadable. */
+export function parseViews(raw: unknown) {
+  const text = String(raw ?? "").trim().toLowerCase().replace(/\s/g, "").replace(",", ".");
+  // "1.2k" / "1,5m": a decimal with a suffix. Otherwise dots and commas
+  // separate thousands ("1.234" = 1 234 in French).
+  const match = text.match(/^(\d+(?:\.\d+)?)(k|m)$/);
+  if (match) return Math.round(Number(match[1]) * (match[2] === "m" ? 1_000_000 : 1_000));
+  const digits = text.replace(/\D/g, "");
+  return digits ? Number(digits) : NaN;
+}
+
 /** A plausible email address, lowercased; null otherwise. */
 export function cleanEmail(raw: unknown) {
   const email = typeof raw === "string" ? raw.trim().toLowerCase().slice(0, 200) : "";

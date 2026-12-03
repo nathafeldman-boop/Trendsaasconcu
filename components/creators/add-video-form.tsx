@@ -34,6 +34,7 @@ const CHOICE =
 export function AddVideoForm({ token, lonePosts }: { token: string; lonePosts: LonePost[] }) {
   const router = useRouter();
   const [links, setLinks] = useState<Record<Platform, string>>({ tiktok: "", instagram: "" });
+  const [igViews, setIgViews] = useState("");
   const [asking, setAsking] = useState<"twin" | "other" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,7 +56,7 @@ export function AddVideoForm({ token, lonePosts }: { token: string; lonePosts: L
     const res = await fetch("/api/creators/videos", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token, ...links, post }),
+      body: JSON.stringify({ token, ...links, post, instagramViews: igViews }),
     }).catch(() => null);
     const data = await res?.json().catch(() => null);
     setLoading(false);
@@ -66,6 +67,7 @@ export function AddVideoForm({ token, lonePosts }: { token: string; lonePosts: L
       return;
     }
     setLinks({ tiktok: "", instagram: "" });
+    setIgViews("");
     router.refresh();
   }
 
@@ -86,6 +88,15 @@ export function AddVideoForm({ token, lonePosts }: { token: string; lonePosts: L
     <form onSubmit={submit} className="flex flex-col gap-3">
       <LinkField id="link-tiktok" label="TikTok" value={links.tiktok} onChange={(v) => edit("tiktok", v)} placeholder="tiktok.com/@…/video/…" />
       <LinkField id="link-instagram" label="Instagram" value={links.instagram} onChange={(v) => edit("instagram", v)} placeholder="instagram.com/reel/…" />
+      {links.instagram.trim() && (
+        <input
+          value={igViews}
+          onChange={(e) => setIgViews(e.target.value)}
+          inputMode="decimal"
+          placeholder="Vues du reel Instagram (ex. 1 200 ou 1,2k) · facultatif"
+          className="h-[52px] w-full rounded-lg border border-ink/12 bg-accent/5 px-4 font-body text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-accent/60"
+        />
+      )}
 
       {asking === "twin" && single && (
         <div className="rounded-[14px] border border-accent/40 bg-accent/[0.06] p-4">
