@@ -141,7 +141,7 @@ export default async function CreatorAccountPage({
         />
         <p className="mt-3 font-body text-[12px] leading-relaxed text-ink-faint">
           TikTok : vues lues automatiquement toutes les 10 minutes, depuis n&apos;importe lequel de tes comptes. Instagram : Instagram ne
-          partage pas les vues, alors indique-les toi-même sous ton reel (« Mettre à jour mes vues ») ; on peut te demander la capture.
+          partage pas les vues, alors indique-les toi-même sous ton reel (« Mettre à jour mes vues Instagram »).
         </p>
       </section>
 

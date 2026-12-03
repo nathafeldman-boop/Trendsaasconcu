@@ -57,7 +57,7 @@ export function InstagramViewsForm({ token, videoId, current }: { token: string;
         </button>
       </div>
       <p className="font-body text-[11.5px] leading-snug text-ink-faint">
-        Le nombre de vues affiché sous ton reel sur Instagram. Garde une capture : on peut te la demander pour vérifier.
+        Le nombre de vues affiché sous ton reel sur Instagram.
       </p>
       {state !== "idle" && state !== "saving" && <p className="font-body text-[12px] text-red-400">{state}</p>}
     </form>
