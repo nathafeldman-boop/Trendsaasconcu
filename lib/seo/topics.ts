@@ -6,9 +6,10 @@
 
 import { toolNames, toolPairs } from "@/lib/seo/topics-tools";
 import { jeunesTopics } from "@/lib/seo/topics-jeunes";
+import { guideTopics } from "@/lib/seo/topics-guides";
 import { ALTERNATIVES_2, APPLICATIONS_2, GLOSSAIRE_2, JEUNES_2, METIERS_3 } from "@/lib/seo/topics-wave2";
 
-export type SeoFamily = "idees" | "application" | "argent" | "glossaire" | "alternatives" | "comparatifs" | "jeunes";
+export type SeoFamily = "idees" | "application" | "argent" | "glossaire" | "alternatives" | "comparatifs" | "jeunes" | "guides";
 
 export const FAMILIES: Record<
   SeoFamily,
@@ -68,6 +69,14 @@ export const FAMILIES: Record<
     hubTitle: "Gagner de l'argent en ligne quand on est jeune : les guides honnêtes",
     hubDescription:
       "Lycéen, étudiant ou jeune diplômé : comment gagner tes premiers euros en ligne, lancer ton business sans argent de départ et éviter les arnaques.",
+    pageTitle: (t) => t.charAt(0).toUpperCase() + t.slice(1),
+  },
+  guides: {
+    path: "/guides",
+    label: "Guides pour lancer ton SaaS",
+    hubTitle: "Lancer ton SaaS : les guides pour chaque question",
+    hubDescription:
+      "Trouver ton idée, construire ton SaaS avec l'IA, encaisser tes abonnements, fixer ton prix et trouver tes premiers clients : un guide pour chaque étape.",
     pageTitle: (t) => t.charAt(0).toUpperCase() + t.slice(1),
   },
 };
@@ -132,5 +141,7 @@ export function allTopics(): SeoTopic[] {
   add("glossaire", GLOSSAIRE_2, (t) => slugify(t));
   add("alternatives", ALTERNATIVES_2.join("|"), (t) => slugify(t));
   add("idees", METIERS_3, (t) => slugify(t));
+  // Clickable guides, one question each (lib/seo/topics-guides.ts).
+  add("guides", guideTopics().join("|"), (t) => slugify(t));
   return out;
 }

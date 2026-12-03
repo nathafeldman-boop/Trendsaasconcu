@@ -44,7 +44,7 @@ Règles d'écriture :
 - Format du champ "body" : Markdown léger uniquement. Paragraphes séparés par une ligne vide, listes avec "- " ou "1. ", gras avec **…**. Pas de titres dans "body" (le titre est dans "heading"), pas de tableaux, pas de liens.
 - "title" : titre de page pour Google, accrocheur et précis, sans le nom SaaSFounder, 80 caractères maximum.
 - "description" : méta-description de 120 à 150 caractères (pas plus) qui dit ce que le lecteur va obtenir.
-- La dernière section peut évoquer, en une ou deux phrases maximum, qu'un outil comme SaaSFounder aide à passer de l'idée au lancement. Jamais ailleurs.`;
+- La dernière section peut évoquer SaaSFounder (en une ou deux phrases, sauf si le sujet demande une section entière). Jamais ailleurs.`;
 
 const BRIEF: Record<SeoFamily, (topic: string) => string> = {
   idees: (t) => `Sujet : des idées de SaaS (logiciels en ligne par abonnement) à créer pour les ${t}.
@@ -92,6 +92,14 @@ Contenu attendu :
 - Un verdict clair et nuancé, puis 2 ou 3 autres options à regarder.
 - Ne cite que des fonctionnalités dont tu es certain ; si un point évolue souvent, dis-le.
 Titre suggéré dans l'esprit de : « ${FAMILIES.comparatifs.pageTitle(t)} Le comparatif honnête ».`,
+  guides: (t) => `Sujet : « ${t} ».
+Lecteur : un débutant (souvent 16-30 ans, pas développeur) qui veut lancer son SaaS et a tapé cette question dans Google. Il veut une réponse claire et actionnable, pas de théorie.
+Contenu attendu :
+- Réponds directement à la question dès l'introduction, en deux ou trois phrases.
+- Puis 4 sections concrètes : les étapes, les options possibles avec leurs avantages et limites, les erreurs à éviter, des exemples précis (situations, pas de faux témoignages ni de chiffres inventés). Pour une liste (« les 10 meilleures… »), donne vraiment le nombre d'éléments annoncé, chacun avec une explication utile.
+- Dernière section, intitulée par exemple « Le raccourci : … avec SaaSFounder » : explique en 4 à 6 phrases comment SaaSFounder fait exactement ce que la question demande pour le lecteur, en t'appuyant uniquement sur la liste ci-dessous, et termine par l'invitation à faire le questionnaire gratuit de 2 minutes sur saasfounder.fr.
+${PRODUCT}
+Titre : très cliquable, reprend la question avec un bénéfice concret ou un nombre, 50 à 80 caractères maximum (ex. « Les 10 meilleures idées de SaaS à lancer en ${YEAR} (et comment choisir) », « Quel paiement choisir pour ton SaaS ? Stripe, PayPal… le comparatif »).`,
   jeunes: (t) => `Sujet : « ${t} ».
 Lecteur : un jeune de 15 à 25 ans (collège, lycée, études, premier job) qui veut gagner de l'argent en ligne vite, sans capital ni diplôme. Il scrolle TikTok, il se méfie des vendeurs de rêve, il veut du concret qu'il peut faire ce soir avec son téléphone ou son ordinateur.
 Contenu attendu :
@@ -104,6 +112,17 @@ Contenu attendu :
 Ton : direct, motivant mais honnête, tutoiement, comme un grand frère qui a déjà essayé. Pas de promesse de richesse.
 Titre : la question reformulée de façon accrocheuse, avec un bénéfice concret, en 50 à 80 caractères maximum (ex. « Gagner de l'argent à 16 ans : 7 idées qui marchent vraiment »).`,
 };
+
+/** For the "guides" family: what SaaSFounder actually does, to answer the question in the last section. */
+const PRODUCT = `Ce que fait SaaSFounder (à utiliser uniquement dans la dernière section, sans rien inventer d'autre) :
+- un questionnaire gratuit de 2 minutes, puis une idée de SaaS trouvée pour la personne (adaptée à son temps et à son objectif) ;
+- le prompt de build complet qui fait construire le site par un outil d'IA (Claude Code, Lovable, Replit, Cursor, ChatGPT) : pages, comptes clients, paiements Stripe, mise en ligne ;
+- un guide étape par étape : où coder, où héberger (Vercel), données et comptes (Supabase), paiements (Stripe), lancement ;
+- un Pilote auto (en bêta) qui crée le dépôt GitHub et la base de données ;
+- un tableau de revenus branché sur Stripe (MRR, abonnés, conseils sur le prix) ;
+- un plan marketing de 30 jours avec des scripts de vidéos TikTok et Reels (selon la formule) ;
+- un coach IA qui connaît le projet (selon la formule) ;
+- garantie : satisfait ou remboursé si aucune vente après 48 h de méthode appliquée (sous conditions).`;
 
 export async function writeSeoPage(family: SeoFamily, topic: string) {
   const response = await generateParsed({
