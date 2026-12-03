@@ -67,6 +67,7 @@ export type Step =
         | "potential"
         | "phone"
         | "build"
+        | "value"
         | "commit"
         | "plans";
     });
@@ -365,6 +366,7 @@ export const STEPS: Step[] = [
   },
   { type: "potential", id: "potential" },
   { type: "build", id: "build" },
+  { type: "value", id: "value" },
   { type: "commit", id: "commit" },
   { type: "plans", id: "plans" },
 ];
