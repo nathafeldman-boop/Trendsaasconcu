@@ -20,7 +20,7 @@ import {
 } from "@/lib/stripe/plans";
 import { startOffer, syncOffer, useNow, useOfferDeadline } from "@/lib/offer";
 import { checkoutExtras, setChoice, useChoice } from "@/lib/checkout-choices";
-import { whatsappLink } from "@/lib/legal";
+import { SUPPORT_EMAIL, whatsappLink } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { InAppBrowserHint } from "@/components/pricing/in-app-browser-hint";
@@ -807,20 +807,12 @@ function LastStep({
           )}
         </Button>
         <p className="mt-2 text-center font-body text-[12px] text-ink-faint">Formule {plan.label}</p>
-        {whatsappLink("Salut, j'ai une question avant de payer :") && (
-          <p className="mt-1 text-center font-body text-[12px] text-ink-faint">
-            Un doute ?{" "}
-            <a
-              href={whatsappLink("Salut, j'ai une question avant de payer :") ?? undefined}
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2 hover:text-ink"
-            >
-              Écris-nous sur WhatsApp
-            </a>
-            , on te répond.
-          </p>
-        )}
+        <p className="mt-1 text-center font-body text-[12px] text-ink-faint">
+          Un doute ? Écris-nous :{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2 hover:text-ink">
+            {SUPPORT_EMAIL}
+          </a>
+        </p>
         {error && <p className="mt-2 text-center font-body text-[13px] text-red-400">{error}</p>}
       </motion.div>
     </motion.div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { KeyRound, Lock, MessageCircle, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
-import { SUPPORT_EMAIL, whatsappLink } from "@/lib/legal";
+import { SUPPORT_EMAIL } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
 // Reassurance before paying: what happens right after, who answers, and how
@@ -15,7 +15,6 @@ const AFTER = [
 ];
 
 export function TrustBlock({ className }: { className?: string }) {
-  const whatsapp = whatsappLink("Salut, j'ai une question avant de payer SaaSFounder :");
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="glass-panel rounded-[18px] p-4">
@@ -44,21 +43,10 @@ export function TrustBlock({ className }: { className?: string }) {
           Encaissé par Stripe : on ne voit jamais ta carte.
         </Fact>
         <Fact icon={MessageCircle} title="Une vraie équipe">
-          {whatsapp ? (
-            <>
-              Une question ?{" "}
-              <a href={whatsapp} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
-                Écris-nous sur WhatsApp
-              </a>
-            </>
-          ) : (
-            <>
-              Une question ?{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2 hover:text-ink">
-                {SUPPORT_EMAIL}
-              </a>
-            </>
-          )}
+          Une question ?{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2 hover:text-ink">
+            {SUPPORT_EMAIL}
+          </a>
         </Fact>
       </div>
     </div>
