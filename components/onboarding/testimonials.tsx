@@ -8,7 +8,11 @@ import { cn } from "@/lib/utils";
 // What SaaSFounder's beta testers reported, as they reported it (names and
 // photos shared with their agreement). Shown on every waiting screen of the
 // questionnaire: idea search, calculation, potential, generation.
-const REVIEWS = [
+type Review = { name: string; photo?: string; colors?: [string, string]; quote: string };
+
+const REVIEWS: Review[] = [
+  { name: "Eléa", colors: ["#f472b6", "#8b5cf6"], quote: "J'ai fait 4 900 € en 2 semaines avec SaaSFounder. C'est incroyable." },
+  { name: "Hugo", colors: ["#33f4ef", "#2563eb"], quote: "J'ai fait 4 000 € en 2 jours avec SaaSFounder. 2 paiements en moins de 8 heures, trop cool." },
   { name: "Kevin", photo: "/temoignages/kevin.webp", quote: "Incroyable. J'ai fait 3 700 € le premier mois." },
   { name: "Marvin", photo: "/temoignages/marvin.webp", quote: "En 24 heures, j'avais déjà fait 100 €." },
   { name: "Alex", photo: "/temoignages/alex.webp", quote: "J'ai fait 800 € en une seule journée." },
@@ -31,7 +35,17 @@ export function Testimonials({ className }: { className?: string }) {
           >
             <div className="flex items-center gap-3">
               <span className="relative size-9 shrink-0 rounded-full bg-gradient-to-br from-accent to-accent-deep p-[1.5px]">
-                <Image src={review.photo} alt={review.name} width={72} height={72} className="size-full rounded-full object-cover" />
+                {review.photo ? (
+                  <Image src={review.photo} alt={review.name} width={72} height={72} className="size-full rounded-full object-cover" />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="flex size-full items-center justify-center rounded-full font-display text-[15px] font-bold text-white"
+                    style={{ background: `linear-gradient(135deg, ${review.colors?.[0] ?? "#33f4ef"}, ${review.colors?.[1] ?? "#0fb5b1"})` }}
+                  >
+                    {review.name[0]}
+                  </span>
+                )}
               </span>
               <p className="flex items-center gap-1 font-body text-[15px] font-semibold text-ink">
                 {review.name}
