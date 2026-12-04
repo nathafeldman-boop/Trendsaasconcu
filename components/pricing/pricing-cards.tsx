@@ -425,6 +425,8 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
     setExitOpen(false);
     setConfirm({ planId, offer });
     track("last_step_shown", { plan: planId, tier: offer ?? tier });
+    // In Stripe from this screen on, even if they stop here.
+    fetch("/api/checkout/customer", { method: "POST" }).catch(() => {});
   }
 
   /** From the last screen: open Stripe Checkout (retried once if the network hiccups). */

@@ -8,6 +8,7 @@ import { offerDeadline, priceTier } from "@/lib/stripe/offer";
 import { paymentMethodConfiguration } from "@/lib/stripe/payment-methods";
 import { resolvePrice } from "@/lib/stripe/prices";
 import { logEvent } from "@/lib/analytics/server";
+import { ensureStripeCustomer } from "@/lib/stripe/customer";
 
 // While the Stripe account is shared with other projects: without this,
 // Checkout shows the account's business name instead of SaaSFounder.
@@ -139,23 +140,7 @@ export async function POST(request: Request) {
     // Everyone who opens the payment page is a Stripe customer from that
     // moment (email, name, SaaSFounder tag), paid or not, so the ones who
     // leave can be found in Stripe.
-    let customer = profile?.stripe_customer_id ?? undefined;
-    if (!customer && user.email) {
-      const created = await stripe.customers
-        .create({
-          email: user.email,
-          name: profile?.first_name || undefined,
-          metadata: { app: "saasfounder", user_id: user.id },
-        })
-        .catch((err) => {
-          console.error("Stripe customer not created:", err instanceof Error ? err.message : err);
-          return null;
-        });
-      if (created) {
-        customer = created.id;
-        await admin?.from("profiles").update({ stripe_customer_id: created.id }).eq("id", user.id);
-      }
-    }
+    const customer = await ensureStripeCustomer(stripe, admin, user, profile);
     const params: Stripe.Checkout.SessionCreateParams = {
       mode: oneTime ? "payment" : "subscription",
       // Always in euros: converting to the visitor's currency (USD, F CFA…)
