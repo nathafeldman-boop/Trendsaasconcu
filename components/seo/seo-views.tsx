@@ -37,6 +37,8 @@ export async function SeoArticle({ family, slug }: { family: SeoFamily; slug: st
   const { content } = page;
   const related = await relatedSeoPages(family, slug, 6);
   const date = page.published_at.slice(0, 10);
+  // A page rewritten after publication shows its newer date to search engines.
+  const modified = page.generated_at && page.generated_at > page.published_at ? page.generated_at.slice(0, 10) : date;
 
   const structured: Record<string, unknown>[] = [
     {
@@ -45,7 +47,7 @@ export async function SeoArticle({ family, slug }: { family: SeoFamily; slug: st
       headline: page.title,
       description: page.description,
       datePublished: date,
-      dateModified: date,
+      dateModified: modified,
       inLanguage: "fr-FR",
       mainEntityOfPage: url,
       url,

@@ -10,6 +10,7 @@ export type SeoPage = {
   description: string;
   content: SeoContent;
   published_at: string;
+  generated_at: string | null;
 };
 
 export type SeoLink = { family: SeoFamily; slug: string; title: string };
@@ -24,7 +25,7 @@ export async function getSeoPage(family: SeoFamily, slug: string): Promise<SeoPa
   if (!client || !/^[a-z0-9-]{1,80}$/.test(slug)) return null;
   const { data } = await client
     .from("seo_pages")
-    .select("family, slug, topic, title, description, content, published_at")
+    .select("family, slug, topic, title, description, content, published_at, generated_at")
     .eq("family", family)
     .eq("slug", slug)
     .eq("status", "ready")

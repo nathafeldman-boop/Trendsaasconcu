@@ -3,6 +3,7 @@ import { Logo } from "@/components/ui/logo";
 import { whatsappLink } from "@/lib/legal";
 
 const LINKS = [
+  { label: "À propos", href: "/a-propos" },
   { label: "Blog", href: "/blog" },
   { label: "Guides pour lancer ton SaaS", href: "/guides" },
   { label: "Gagner de l'argent jeune", href: "/argent-en-ligne" },

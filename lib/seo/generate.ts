@@ -17,8 +17,28 @@ export const SeoContentSchema = z.object({
   faq: z.array(z.object({ q: z.string(), a: z.string() })),
 });
 
+const STOP = new Set(["comment", "pour", "avec", "sans", "dans", "quand", "quel", "quelle", "quels", "quelles", "faire", "etre", "avoir", "plus", "son", "sa", "ses", "une", "des", "les", "est", "que", "qui", "ans", "2026", "2027", "meilleur", "meilleurs", "meilleures", "idee", "idees"]);
+
+function norm(text: string) {
+  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
+}
+
+/** The words of a subject that a page about it should repeat in its title. */
+export function topicKeywords(topic: string) {
+  return norm(topic).split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
+}
+
+/** True when the title shares none of the subject's main words: the page drifted off topic. */
+export function offTopic(topic: string, title: string) {
+  const keys = topicKeywords(topic);
+  if (keys.length === 0) return false;
+  const t = norm(title);
+  return !keys.some((k) => t.includes(k.slice(0, Math.max(4, k.length - 2))));
+}
+
 /** Why a page is not good enough to publish, or null when it is. */
-export function qualityProblem(c: SeoContent) {
+export function qualityProblem(c: SeoContent, topic?: string) {
+  if (topic && offTopic(topic, c.title)) return "title off topic";
   const words = [c.intro, ...c.sections.map((s) => s.body), ...c.faq.map((f) => f.a)].join(" ").split(/\s+/).length;
   if (c.title.length < 15 || c.title.length > 90) return "title length";
   if (c.description.length < 80) return "description too short";
@@ -100,17 +120,17 @@ Contenu attendu :
 - Dernière section, intitulée par exemple « Le raccourci : … avec SaaSFounder » : explique en 4 à 6 phrases comment SaaSFounder fait exactement ce que la question demande pour le lecteur, en t'appuyant uniquement sur la liste ci-dessous, et termine par l'invitation à faire le questionnaire gratuit de 2 minutes sur saasfounder.fr.
 ${PRODUCT}
 Titre : très cliquable, reprend la question avec un bénéfice concret ou un nombre, 50 à 80 caractères maximum (ex. « Les 10 meilleures idées de SaaS à lancer en ${YEAR} (et comment choisir) », « Quel paiement choisir pour ton SaaS ? Stripe, PayPal… le comparatif »).`,
-  jeunes: (t) => `Sujet : « ${t} ».
-Lecteur : un jeune de 15 à 25 ans (collège, lycée, études, premier job) qui veut gagner de l'argent en ligne vite, sans capital ni diplôme. Il scrolle TikTok, il se méfie des vendeurs de rêve, il veut du concret qu'il peut faire ce soir avec son téléphone ou son ordinateur.
+  jeunes: (t) => `Sujet : « ${t} ». C'est la question exacte que le lecteur a tapée dans Google : toute la page doit y répondre, à elle et à rien d'autre.
+Lecteur : un jeune de 15 à 25 ans (collège, lycée, études, premier job), souvent sans capital ni diplôme, qui veut avancer vite. Il se méfie des vendeurs de rêve et veut du concret qu'il peut faire ce soir.
 Contenu attendu :
-- Réponds tout de suite à la question dans l'introduction, franchement (y compris si la réponse est « c'est difficile » ou « c'est une arnaque »).
-- 4 à 7 pistes réalistes adaptées à sa situation, chacune avec : ce qu'il faut faire concrètement, le temps avant les premiers euros, ce que ça peut rapporter présenté comme un ordre de grandeur prudent, et la limite.
-- Un plan d'action pour les 7 prochains jours, étape par étape.
-- Les arnaques et pièges à éviter (formations miracles, « argent facile », paiements demandés d'avance).
-- Si l'âge ou le statut compte (mineur, étudiant) : ce qu'il faut savoir sur l'autorisation parentale, la micro-entreprise, la déclaration des revenus et l'ouverture d'un compte, en restant général et en renvoyant vers service-public.fr ou l'URSSAF pour les règles exactes. N'invente aucun seuil ni aucun chiffre légal.
-- Dans la dernière section, montre en deux ou trois phrases qu'un petit logiciel par abonnement (SaaS) est la piste qui construit un revenu chaque mois, et que SaaSFounder lui trouve une idée adaptée, le prompt qui construit son site avec l'IA et son plan pour trouver ses premiers clients, avec un questionnaire gratuit de deux minutes pour commencer.
+- Dans l'introduction, réponds directement à cette question précise, franchement (y compris si la réponse est « c'est difficile », « c'est interdit » ou « c'est une arnaque »).
+- Puis 4 ou 5 sections qui traitent vraiment le sujet « ${t} » : les étapes concrètes, les options possibles avec leurs limites, les erreurs à éviter, un plan d'action pour les 7 prochains jours. Les intertitres doivent reprendre les mots du sujet. Ne transforme PAS la page en liste générique de « façons de gagner de l'argent en ligne » si ce n'est pas la question posée : une page sur « comment créer un site gratuitement » explique comment créer un site gratuitement, une page sur « comment gérer son premier salaire » parle de gérer son salaire.
+- Ne parle de pistes pour gagner de l'argent que si le sujet porte sur l'argent ; dans ce cas, pour chaque piste : quoi faire, le temps avant les premiers euros, un ordre de grandeur prudent, la limite.
+- Si l'âge ou le statut compte (mineur, étudiant) : ce qu'il faut savoir sur l'autorisation parentale, la micro-entreprise, la déclaration des revenus ou l'ouverture d'un compte, en restant général et en renvoyant vers service-public.fr ou l'URSSAF pour les règles exactes. N'invente aucun seuil ni aucun chiffre légal.
+- Dans la dernière section, fais le lien en deux ou trois phrases avec un petit logiciel par abonnement (SaaS) quand c'est naturel, et dis que SaaSFounder lui trouve une idée adaptée, le prompt qui construit son site avec l'IA et son plan pour trouver ses premiers clients, avec un questionnaire gratuit de deux minutes pour commencer.
 Ton : direct, motivant mais honnête, tutoiement, comme un grand frère qui a déjà essayé. Pas de promesse de richesse.
-Titre : la question reformulée de façon accrocheuse, avec un bénéfice concret, en 50 à 80 caractères maximum (ex. « Gagner de l'argent à 16 ans : 7 idées qui marchent vraiment »).`,
+Titre : reprend les mots-clés principaux du sujet « ${t} » (c'est ce que le lecteur a tapé), avec un bénéfice concret ou un nombre, 50 à 75 caractères. Il ne doit pas parler d'autre chose que du sujet (ex. pour « comment créer un site gratuitement » : « Créer un site gratuitement : 5 outils et la méthode pas à pas »).
+Méta-description : reprend aussi les mots du sujet et dit ce que le lecteur obtient.`,
 };
 
 /** For the "guides" family: what SaaSFounder actually does, to answer the question in the last section. */
@@ -137,7 +157,9 @@ export async function writeSeoPage(family: SeoFamily, topic: string) {
     throw new Error(`unusable response (${response.stop_reason})`);
   }
   const content = { ...parsed.data, description: clip(parsed.data.description, 160) };
-  const problem = qualityProblem(content);
+  // Off-topic check only where titles must repeat the reader's question (other
+  // families use abbreviations or the tool names, which the check can't follow).
+  const problem = qualityProblem(content, family === "jeunes" || family === "guides" ? topic : undefined);
   if (problem) throw new Error(`quality: ${problem}`);
   return { content, model: response.model };
 }

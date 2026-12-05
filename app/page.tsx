@@ -20,7 +20,10 @@ const STRUCTURED_DATA = [
   {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    description:
+      "Plateforme française qui aide les débutants, même sans savoir coder, à créer leur propre SaaS avec l'IA puis à trouver leurs premiers clients.",
     url: SITE_URL,
     logo: `${SITE_URL}/icon.svg`,
   },
