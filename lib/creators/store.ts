@@ -422,9 +422,13 @@ export async function declareInstagramViews(token: string, videoId: string, view
   return error ? { ok: false, error: "Enregistrement impossible, réessaie." } : { ok: true };
 }
 
+/** Records a payment; returns the creator (for the notification) and the payout's id, or null. */
 export async function recordPayout(creatorId: string, amountCents: number, note: string | null) {
-  const { error } = await db().from("creator_payouts").insert({ creator_id: creatorId, amount_cents: amountCents, note });
-  return !error;
+  const supabase = db();
+  const { data, error } = await supabase.from("creator_payouts").insert({ creator_id: creatorId, amount_cents: amountCents, note }).select("id").single();
+  if (error || !data) return null;
+  const { data: creator } = await supabase.from("creators").select("*").eq("id", creatorId).maybeSingle();
+  return { payoutId: data.id as string, creator: (creator as Creator | null) ?? null };
 }
 
 export async function setVideoStatus(videoId: string, status: "active" | "rejected", reason: string | null) {

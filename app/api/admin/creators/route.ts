@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/creators/admin-guard";
 import { recordPayout, setInstagramHandle, setManualViews, setPayoutDetails, setVideoStatus, setVideoVerified, setVideoFormat } from "@/lib/creators/store";
 import { cleanInstagram, cleanPayout } from "@/lib/creators/program";
+import { paidEmail } from "@/lib/email/creator-paid";
+import { sendEmail } from "@/lib/email/send";
+import { SITE_URL } from "@/lib/site";
 
 export async function POST(request: Request) {
   if (!(await isAdminRequest())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -13,7 +16,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Montant invalide" }, { status: 400 });
     }
     const note = typeof body.note === "string" ? body.note.slice(0, 200) : null;
-    return NextResponse.json({ ok: await recordPayout(body.creatorId, amount, note) });
+    const saved = await recordPayout(body.creatorId, amount, note);
+    if (!saved) return NextResponse.json({ ok: false });
+    // Tell the creator by email right away (best effort: the payment is recorded either way).
+    let emailed = false;
+    // A payment notice is not a reminder: sent even when reminders are off.
+    if (saved.creator?.email) {
+      const mail = paidEmail(saved.creator, amount, SITE_URL);
+      emailed = await sendEmail({ to: saved.creator.email, ...mail, idempotencyKey: `creator-paid-${saved.payoutId}` });
+    }
+    return NextResponse.json({ ok: true, emailed });
   }
 
   if (body?.action === "payout-details" && typeof body.creatorId === "string") {
