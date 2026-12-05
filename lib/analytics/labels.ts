@@ -120,13 +120,13 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
     case "terms_accepted":
       return `Accepte les CGV pour la formule ${PLAN_LABELS[text(p.plan)] ?? text(p.plan)}`;
     case "exit_offer_shown":
-      return "Voit l'offre « à vie à 100 € » en voulant partir";
+      return "Voit l'offre « à vie à 97,50 € » en voulant partir";
     case "exit_offer_chosen":
-      return "Choisit l'offre « à vie à 100 € »";
+      return "Choisit l'offre « à vie à 97,50 € »";
     case "weekly_offer_shown":
       return "Revient d'un paiement pas terminé : voit l'offre 1 semaine";
     case "weekly_offer_chosen":
-      return "Choisit l'offre 1 semaine à 4,99 €";
+      return "Choisit l'offre 1 semaine à 2,49 €";
     case "abandon_reasons_shown":
       return "Revient d'un paiement pas terminé : on lui demande ce qui l'a bloqué";
     case "checkout_abandon_reason":
