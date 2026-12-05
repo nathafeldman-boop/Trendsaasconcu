@@ -40,8 +40,8 @@ const DEFS: Record<PlanId, PlanDef> = {
   monthly: {
     id: "monthly",
     label: "1 mois",
-    launchCents: 2250,
-    standardCents: 4750,
+    launchCents: 2500,
+    standardCents: 5000,
     billing: { mode: "subscription", interval: "month", count: 1 },
     period: "/ mois",
     days: 30,
@@ -52,8 +52,8 @@ const DEFS: Record<PlanId, PlanDef> = {
   quarterly: {
     id: "quarterly",
     label: "3 mois",
-    launchCents: 3750,
-    standardCents: 9750,
+    launchCents: 4000,
+    standardCents: 10000,
     billing: { mode: "subscription", interval: "month", count: 3 },
     period: "/ 3 mois",
     days: 91,
@@ -64,8 +64,8 @@ const DEFS: Record<PlanId, PlanDef> = {
   lifetime: {
     id: "lifetime",
     label: "À vie",
-    launchCents: 14750,
-    standardCents: 49750,
+    launchCents: 15000,
+    standardCents: 50000,
     billing: { mode: "payment" },
     period: "une fois",
     days: null,
@@ -76,8 +76,8 @@ const DEFS: Record<PlanId, PlanDef> = {
   weekly: {
     id: "weekly",
     label: "1 semaine",
-    launchCents: 249,
-    standardCents: 249,
+    launchCents: 1000,
+    standardCents: 1000,
     billing: { mode: "subscription", interval: "week", count: 1 },
     period: "/ semaine",
     days: 7,
@@ -91,9 +91,9 @@ export const OFFER_MINUTES = 10;
 export const OFFER_MS = OFFER_MINUTES * 60_000;
 
 /** What the lifetime plan costs in the offer shown before leaving the page. */
-export const EXIT_OFFER_CENTS = 9750;
+export const EXIT_OFFER_CENTS = 10000;
 
-export const CARD_PLAN_IDS = ["monthly", "quarterly", "lifetime"] as const;
+export const CARD_PLAN_IDS = ["weekly", "monthly", "quarterly", "lifetime"] as const;
 export const DEFAULT_PLAN: PlanId = "quarterly";
 
 export function isPlanId(value: unknown): value is PlanId {

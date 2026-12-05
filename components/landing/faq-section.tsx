@@ -16,7 +16,7 @@ export const FAQ = [
   },
   {
     q: "Combien ça coûte ?",
-    a: "Le questionnaire et ton idée sont gratuits. Les formules (1 mois, 3 mois ou à vie) s'affichent à la fin, avec un prix de bienvenue pendant 10 minutes. Résiliable à tout moment.",
+    a: "Le questionnaire et ton idée sont gratuits. Les formules (1 semaine, 1 mois, 3 mois ou à vie) s'affichent à la fin, avec un prix de bienvenue pendant 10 minutes. Résiliable à tout moment.",
   },
   {
     q: "Et si je ne fais aucune vente ?",

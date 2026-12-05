@@ -318,7 +318,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const expired = remaining !== null && remaining <= 0;
   const tier: PriceTier = expired ? "standard" : "launch";
   const plans = PLAN_TIERS[tier];
-  const current = plans.find((p) => p.id === selected) ?? plans[1];
+  const current = plans.find((p) => p.id === selected) ?? plans.find((p) => p.recommended) ?? plans[0];
   const lifetime = plans.find((p) => p.id === "lifetime")!;
   const question = whatsappLink("Salut, j'ai une question sur SaaSFounder :");
 
