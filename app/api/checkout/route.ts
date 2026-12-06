@@ -31,7 +31,7 @@ const PROMISE_DEADLINES: Record<string, string> = {
   "3mois": "d'ici 3 mois",
 };
 
-/** Under the pay button: the promise they signed with their fingerprint in the questionnaire. */
+/** Above the pay button: the promise they signed with their fingerprint in the questionnaire. */
 function promiseMessage(firstName: string | null, answers: Record<string, unknown>) {
   const goal = Number(answers.revenueGoal);
   const deadline = PROMISE_DEADLINES[String(answers.deadline ?? "")];
@@ -153,11 +153,13 @@ export async function POST(request: Request) {
       // No promo code field: the Stripe account is shared with Stageio,
       // whose 100 % codes would otherwise work here too.
       custom_text: {
-        submit: { message: submitMessage(plan, tier) },
+        // Right above the pay button: the promise first, then the guarantee and the renewal terms.
+        submit: {
+          message: `${promiseMessage(profile?.first_name ?? null, (onboarding?.answers ?? {}) as Record<string, unknown>)} ${submitMessage(plan, tier)}`,
+        },
         after_submit: {
           message:
-            promiseMessage(profile?.first_name ?? null, (onboarding?.answers ?? {}) as Record<string, unknown>) +
-            " Paiement sécurisé par Stripe : SaaSFounder ne voit jamais les données de ta carte. Dès le paiement validé, tu arrives directement dans ton espace.",
+            "Ne reviens pas sur ta décision : tu as tout pour réussir. Paiement sécurisé par Stripe : SaaSFounder ne voit jamais les données de ta carte. Dès le paiement validé, tu arrives directement dans ton espace.",
         },
       },
       ...(oneTime
