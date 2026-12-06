@@ -314,6 +314,14 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
     router.refresh();
   }
 
+  async function remove() {
+    if (!window.confirm(`Tu souhaites supprimer le créateur ${creator.name} ?`)) return;
+    const owed = creator.dueCents > 0 ? `\n\nAttention : il lui reste ${formatEuros(creator.dueCents)} à payer.` : "";
+    if (!window.confirm(`Tu es sûr ? ${creator.name}, ses ${creator.videos.length} vidéos et son historique de paiements seront supprimés définitivement.${owed}`)) return;
+    if (!(await post({ action: "delete-creator", creatorId: creator.id })).ok) return window.alert("Suppression impossible");
+    router.refresh();
+  }
+
   async function toggleVideo(videoId: string, status: "active" | "rejected") {
     const reason = status === "rejected" ? window.prompt("Raison (visible par le créateur) :", "Ne respecte pas les règles") : null;
     if (status === "rejected" && reason === null) return;
@@ -351,8 +359,13 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
           <PayButton busy={busy} onClick={pay} due={creator.dueCents} />
         </div>
       </div>
+      <p className="mt-1.5 pl-6 text-[12.5px] text-ink-faint">
+        {stats.posts7d} post{stats.posts7d > 1 ? "s" : ""} cette semaine · {formatViews(stats.views7d)} vues · dernier post {ago(stats.lastPostAt)}
+      </p>
       {done && <PaidNotice creator={creator} amountCents={done.amountCents} emailed={done.emailed} />}
 
+      {open && (
+        <>
       <StatsGrid creator={creator} stats={stats} />
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -400,12 +413,8 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
         </div>
       </div>
 
-      <button type="button" onClick={() => setOpen(!open)} className="mt-3 text-[13px] font-semibold text-accent hover:underline">
-        {open ? "Masquer les vidéos" : `Voir les ${creator.videos.length} vidéo${creator.videos.length > 1 ? "s" : ""}`}
-      </button>
-
-      {open && (
-        <div className="mt-2">
+        <div className="mt-4">
+          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-faint">Vidéos ({creator.videos.length})</p>
           {creator.videos.length === 0 && <p className="text-[13px] text-ink-muted">Pas encore de vidéo.</p>}
           {creator.videos.map((v) => {
             const vpost = creator.posts.find((p) => p.tiktok?.id === v.id || p.instagram?.id === v.id);
@@ -488,6 +497,16 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
             </p>
           )}
         </div>
+        <div className="mt-5 border-t border-ink/10 pt-4">
+          <button
+            type="button"
+            onClick={remove}
+            className="rounded-full border border-red-400/50 px-4 py-2 text-[13px] font-semibold text-red-400 hover:bg-red-400/10"
+          >
+            Supprimer le créateur
+          </button>
+        </div>
+        </>
       )}
     </div>
   );
@@ -502,13 +521,24 @@ const SORTS = {
 
 export function CreatorsTable({ creators }: { creators: CreatorAccount[] }) {
   const [sort, setSort] = useState<keyof typeof SORTS>("due");
+  const [query, setQuery] = useState("");
   if (creators.length === 0) {
     return <p className="font-body text-[14px] text-ink-muted">Aucun créateur inscrit pour l&apos;instant. Partage le lien d&apos;inscription.</p>;
   }
   const flagged = creators.flatMap((c) => c.videos.filter((v) => v.status === "active" && !v.verified_at && videoWarnings(v, c.tiktok_handle).length > 0));
-  const sorted = [...creators].sort(SORTS[sort].by);
+  const q = query.trim().toLowerCase().replace(/^@/, "");
+  const sorted = [...creators]
+    .filter((c) => !q || [c.name, c.tiktok_handle, c.instagram_handle, c.email, c.phone].some((v) => v?.toLowerCase().includes(q)))
+    .sort(SORTS[sort].by);
   return (
     <div>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="🔍 Chercher un créateur (nom, @TikTok, @Instagram, email, téléphone)"
+        className="mb-3 w-full rounded-full border border-ink/15 bg-transparent px-5 py-3 font-body text-[15px] text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none"
+      />
       {flagged.length > 0 && (
         <p className="mb-4 flex items-center gap-2 rounded-[12px] border border-red-500/40 bg-red-500/10 px-4 py-3 font-body text-[14px] font-semibold text-red-400">
           <AlertTriangle className="size-4 shrink-0" />
@@ -516,7 +546,7 @@ export function CreatorsTable({ creators }: { creators: CreatorAccount[] }) {
         </p>
       )}
       <div className="mb-3 flex flex-wrap items-center gap-2 font-body text-[12.5px]">
-        <span className="text-ink-faint">Trier par</span>
+        <span className="text-ink-faint">{sorted.length} créateur{sorted.length > 1 ? "s" : ""} · trier par</span>
         {(Object.keys(SORTS) as (keyof typeof SORTS)[]).map((k) => (
           <button
             key={k}
@@ -529,6 +559,7 @@ export function CreatorsTable({ creators }: { creators: CreatorAccount[] }) {
         ))}
       </div>
       <div className="flex flex-col gap-3">
+        {sorted.length === 0 && <p className="font-body text-[14px] text-ink-muted">Aucun créateur ne correspond à « {query} ».</p>}
         {sorted.map((c) => (
           <CreatorCard key={c.id} creator={c} />
         ))}

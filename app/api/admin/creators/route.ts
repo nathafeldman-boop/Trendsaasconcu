@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/creators/admin-guard";
-import { recordPayout, setInstagramHandle, setManualViews, setPayoutDetails, setVideoStatus, setVideoVerified, setVideoFormat } from "@/lib/creators/store";
+import { deleteCreator, recordPayout, setInstagramHandle, setManualViews, setPayoutDetails, setVideoStatus, setVideoVerified, setVideoFormat } from "@/lib/creators/store";
 import { cleanInstagram, cleanPayout } from "@/lib/creators/program";
 import { paidEmail } from "@/lib/email/creator-paid";
 import { sendEmail } from "@/lib/email/send";
@@ -26,6 +26,10 @@ export async function POST(request: Request) {
       emailed = await sendEmail({ to: saved.creator.email, ...mail, idempotencyKey: `creator-paid-${saved.payoutId}` });
     }
     return NextResponse.json({ ok: true, emailed });
+  }
+
+  if (body?.action === "delete-creator" && typeof body.creatorId === "string") {
+    return NextResponse.json({ ok: await deleteCreator(body.creatorId) });
   }
 
   if (body?.action === "payout-details" && typeof body.creatorId === "string") {

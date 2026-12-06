@@ -431,6 +431,13 @@ export async function recordPayout(creatorId: string, amountCents: number, note:
   return { payoutId: data.id as string, creator: (creator as Creator | null) ?? null };
 }
 
+/** Removes a creator for good, with their videos and payout history (cascade). */
+export async function deleteCreator(creatorId: string) {
+  if (!UUID.test(creatorId)) return false;
+  const { error } = await db().from("creators").delete().eq("id", creatorId);
+  return !error;
+}
+
 export async function setVideoStatus(videoId: string, status: "active" | "rejected", reason: string | null) {
   const { error } = await db()
     .from("creator_videos")

@@ -66,7 +66,11 @@ export default async function CreatorsAdminPage() {
         </p>
       ) : (
         <>
-          <h2 className="mt-6 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
+          <section className="mt-6">
+            <CreatorsTable creators={creators} />
+          </section>
+
+          <h2 className="mt-10 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {totals.map((t) => (
               <div key={t.label} className="glass-panel rounded-[14px] p-4">
@@ -92,12 +96,6 @@ export default async function CreatorsAdminPage() {
             </div>
           </section>
 
-          <section className="mt-10">
-            <h2 className="font-display text-[20px] font-semibold text-ink">Tous les créateurs</h2>
-            <div className="mt-3">
-              <CreatorsTable creators={creators} />
-            </div>
-          </section>
         </>
       )}
     </div>
