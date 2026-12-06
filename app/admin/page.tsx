@@ -151,6 +151,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Link href="/admin/createurs" className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink">
             Créateurs
           </Link>
+          <Link href="/admin/remboursements" className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink">
+            Remboursements
+          </Link>
         </div>
       </div>
       <p className="mt-1 font-body text-ink-muted">Le parcours de tes visiteurs, tes revenus et la gestion des accès.</p>

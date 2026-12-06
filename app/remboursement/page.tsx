@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/legal-page";
-import { LEGAL_UPDATED_AT, SUPPORT_EMAIL } from "@/lib/legal";
+import { LEGAL_UPDATED_AT } from "@/lib/legal";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/remboursement" },
@@ -46,12 +46,12 @@ export default function RemboursementPage() {
       <section>
         <h2>3. Comment faire la demande</h2>
         <p>
-          Écris à{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Garantie 48 h")}`} className="underline underline-offset-2">
-            {SUPPORT_EMAIL}
-          </a>{" "}
-          depuis l&apos;adresse email de ton compte, avec les liens vers les vidéos publiées. Aucun autre justificatif n&apos;est
-          demandé. Nous répondons sous 72 heures.
+          Depuis ton espace, page{" "}
+          <Link href="/espace/remboursement" className="underline underline-offset-2">
+            Garantie 48 h
+          </Link>{" "}
+          : colle les liens de tes vidéos (3 pour chaque jour). Les conditions sont vérifiées automatiquement, et la demande ne peut
+          être envoyée que si elles sont toutes remplies. Nous répondons sous 72 heures.
         </p>
       </section>
 
