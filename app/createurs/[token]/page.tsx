@@ -5,6 +5,7 @@ import { Logo } from "@/components/ui/logo";
 import { AddMissingLink, AddVideoForm } from "@/components/creators/add-video-form";
 import { CopyLink } from "@/components/creators/copy-link";
 import { PayoutForm } from "@/components/creators/payout-form";
+import { PaypalPrompt } from "@/components/creators/paypal-prompt";
 import { InstagramForm } from "@/components/creators/instagram-form";
 import { InstagramViewsForm } from "@/components/creators/instagram-views-form";
 import { EmailForm } from "@/components/creators/email-form";
@@ -62,6 +63,26 @@ export default async function CreatorAccountPage({
           <strong>Bienvenue {creator.name.split(" ")[0]} !</strong> Cette page est ton espace perso : ajoute-la à tes favoris ou copie
           le lien. C&apos;est grâce à lui que tu retrouves tes vues et tes gains.
         </div>
+      )}
+
+      {!hasPaypal(creator) && (
+        <>
+          <PaypalPrompt
+            token={creator.token}
+            firstName={creator.name.split(" ")[0] || creator.name}
+            dueLabel={creator.dueCents > 0 ? formatEuros(creator.dueCents) : null}
+            oldMethod={creator.payout_method ? payoutLabel(creator.payout_method) : null}
+          />
+          <section id="paypal" className="mt-8 rounded-[20px] border-2 border-amber-300/60 bg-amber-300/10 p-5">
+            <h2 className="font-display text-[22px] font-semibold leading-tight text-ink">💸 Ajoute ton e-mail PayPal pour être payé</h2>
+            <p className="mb-4 mt-1.5 font-body text-[14px] leading-relaxed text-ink-muted">
+              On paie uniquement par PayPal, tous les dimanches.
+              {creator.payout_method ? ` Tu avais indiqué ${payoutLabel(creator.payout_method)} : on ne peut plus te payer comme ça.` : ""}
+              {creator.dueCents > 0 ? ` Tu as ${formatEuros(creator.dueCents)} qui t'attendent.` : ""}
+            </p>
+            <PayoutForm token={creator.token} initialDetails="" />
+          </section>
+        </>
       )}
 
       <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.25em] text-accent">Espace créateur · TikTok @{creator.tiktok_handle}
@@ -178,17 +199,6 @@ export default async function CreatorAccountPage({
         )}
       </section>
 
-      {!hasPaypal(creator) && (
-        <section className="mt-8 rounded-[20px] border border-accent/40 bg-accent/[0.06] p-5">
-          <h2 className="font-body text-[15px] font-semibold text-ink">Ajoute ton e-mail PayPal pour être payé</h2>
-          <p className="mb-4 mt-1 font-body text-[13px] text-ink-muted">
-            On paie uniquement par PayPal, tous les dimanches.
-            {creator.payout_method ? ` Tu avais indiqué ${payoutLabel(creator.payout_method)} : on ne peut plus te payer comme ça.` : ""} Sans PayPal, on ne
-            peut pas t&apos;envoyer tes gains.
-          </p>
-          <PayoutForm token={creator.token} initialDetails="" />
-        </section>
-      )}
 
       <section className="mt-8 rounded-[20px] border border-ink/10 bg-ink/[0.03] p-5">
         <h2 className="font-body text-[15px] font-semibold text-ink">Ce que tu peux filmer</h2>
@@ -311,7 +321,7 @@ export default async function CreatorAccountPage({
       {hasPaypal(creator) && (
         <details className="mt-8 rounded-[16px] border border-ink/10 p-4">
           <summary className="cursor-pointer font-body text-[14px] text-ink-muted">
-            Paiement par {payoutLabel(creator.payout_method)} (…{creator.payout_details.slice(-4)}) · modifier
+            💸 Paiement par PayPal ({creator.payout_details.replace(/^(.{2}).*(@.*)$/, "$1…$2")}) · changer mon e-mail PayPal
           </summary>
           <div className="mt-4">
             <PayoutForm token={creator.token} initialDetails="" />
