@@ -379,7 +379,10 @@ function Caption({
                     t.id === tool ? "border-accent/60 bg-accent/10" : "border-ink/12 hover:border-accent/40"
                   )}
                 >
-                  <span className="font-display text-[15px] font-semibold text-ink">{t.name}</span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-[15px] font-semibold text-ink">{t.name}</span>
+                    {t.minPlan && <span className="block font-mono text-[10.5px] uppercase tracking-[0.08em] text-success">{t.minPlan}</span>}
+                  </span>
                   {t.recommended ? (
                     <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-accent">
                       Conseillé

@@ -48,6 +48,19 @@ export const FULL_TOUR: TourStep[] = [
     body: "Ton prompt de build sera écrit pour cet outil. Pas sûr ? Prends Claude Code, c'est celui qu'on conseille.",
   },
   {
+    id: "why-prompt",
+    path: "/espace",
+    chapter: "Création",
+    title: "Le prompt, c'est ce qui fait tout.",
+    body: "Parler à l'IA sans bon prompt, ça ne sert strictement à rien : elle part dans tous les sens, tu recommences dix fois et tu brûles tes crédits pour rien. Un prompt complet lui dit exactement quoi construire, dans quel ordre et avec quels outils. C'est indispensable, et c'est ce que SaaSFounder écrit pour toi :",
+    list: [
+      "Ton idée, ta cible et ton prix, déjà dedans.",
+      "Les pages, la base de données, les paiements et la mise en ligne, étape par étape.",
+      "Une consigne pour que l'IA t'explique tout et attende ton feu vert.",
+      "Résultat : moins d'essais ratés, beaucoup moins de crédits dépensés.",
+    ],
+  },
+  {
     id: "idea",
     path: "/espace",
     target: "#idee",
@@ -94,7 +107,7 @@ export const FULL_TOUR: TourStep[] = [
     target: PROMPT,
     chapter: "Création",
     title: "Ton prompt est prêt.",
-    body: "Copie-le, ouvre {tool}, colle-le et valide le plan qu'il te propose. Il est encore en cours ? Il apparaît ici dans quelques secondes. Pas d'idée choisie ? Choisis-la d'abord, puis « Écrire mon prompt ».",
+    body: "Copie-le en entier, ouvre {tool}, colle-le d'un coup et valide le plan qu'il te propose. Ne le découpe pas et n'écris pas ta propre version : c'est lui qui t'évite de gaspiller tes crédits. Il est encore en cours ? Il apparaît ici dans quelques secondes.",
   },
   {
     id: "coach",
@@ -143,6 +156,18 @@ export const FULL_TOUR: TourStep[] = [
     chapter: "Revenus",
     title: "Tes revenus en direct.",
     body: "Colle ta clé Stripe ici : une clé restreinte, en lecture seule (rk_live_…). Tu vois ton MRR, tes abonnés et des conseils sur ton prix, calculés sur tes vrais chiffres.",
+  },
+  {
+    id: "habit",
+    path: "/espace",
+    chapter: "Le bon rythme",
+    title: "20 minutes par jour suffisent.",
+    body: "Ceux qui lancent leur SaaS ne codent pas des nuits entières : ils avancent un peu chaque jour. Une étape cochée par jour, et ton site est en ligne avant la fin de la semaine.",
+    list: [
+      "Une seule étape à la fois : n'ouvre pas tout en même temps.",
+      "Un message d'erreur ? Copie-le tel quel au coach, avec une capture.",
+      "Dès que ton site est en ligne, poste ta première vidéo : ce sont tes premiers clients.",
+    ],
   },
   {
     id: "end",

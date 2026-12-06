@@ -817,10 +817,15 @@ function CodeSection({
               persist({ chosen_tool: t.id });
             }}
             className={cn(
-              "flex items-start gap-3.5 rounded-[18px] border p-4 text-left transition-colors",
+              "relative flex items-start gap-3.5 rounded-[18px] border p-4 pt-8 text-left transition-colors",
               t.id === builder.chosen_tool ? "border-accent/50 bg-accent/[0.07]" : "border-ink/10 hover:border-ink/25"
             )}
           >
+            {t.minPlan && (
+              <span className="absolute right-3 top-3 rounded-full bg-success/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-success">
+                {t.minPlan}
+              </span>
+            )}
             <ToolMark tool={t} />
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-2">

@@ -13,6 +13,8 @@ export type ToolOption = {
   brand?: Brand;
   recommended?: boolean;
   url: string;
+  /** The cheapest way in, shown as a badge (offers change: checked against the tool's site). */
+  minPlan?: string;
 };
 
 /** Étape « Où coder » : the AI coding tool the build prompt is written for. */
@@ -24,6 +26,7 @@ export const CODE_TOOLS: ToolOption[] = [
     desc: "L'assistant de codage d'Anthropic. Le plus solide pour construire une app complète étape par étape avec toi.",
     recommended: true,
     url: "https://claude.com/claude-code",
+    minPlan: "Dès 20 $/mois",
   },
   {
     id: "replit",
@@ -31,12 +34,14 @@ export const CODE_TOOLS: ToolOption[] = [
     name: "Replit",
     desc: "Éditeur en ligne avec IA intégrée (Replit Agent). Rien à installer, code et hébergement au même endroit.",
     url: "https://replit.com",
+    minPlan: "0 $ pour commencer",
   },
   {
     id: "lovable",
     name: "Lovable",
     desc: "Génère une application web à partir d'une description, avec un aperçu visuel immédiat.",
     url: "https://lovable.dev",
+    minPlan: "0 $ pour commencer",
   },
   {
     id: "cursor",
@@ -44,12 +49,14 @@ export const CODE_TOOLS: ToolOption[] = [
     name: "Cursor",
     desc: "Un éditeur de code avec IA intégrée, pour ceux qui veulent voir et modifier les fichiers eux-mêmes.",
     url: "https://cursor.com",
+    minPlan: "0 $ · Pro 20 $/mois",
   },
   {
     id: "chatgpt",
     name: "ChatGPT / Codex",
     desc: "L'assistant d'OpenAI, avec un mode Codex pour écrire et exécuter du code.",
     url: "https://chatgpt.com",
+    minPlan: "0 $ · Codex dès 20 $",
   },
 ];
 
