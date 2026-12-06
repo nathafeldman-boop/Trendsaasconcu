@@ -4,12 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PAYOUT_METHODS, type PayoutMethod } from "@/lib/creators/program";
-import { cn } from "@/lib/utils";
 
 export function CreatorSignupForm() {
   const router = useRouter();
-  const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [consent, setConsent] = useState(false);
   const [disclosure, setDisclosure] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +26,8 @@ export function CreatorSignupForm() {
         instagram: form.get("instagram"),
         phone: form.get("phone"),
         email: form.get("email"),
-        payoutMethod: method ?? "",
-        payoutDetails: method ? form.get("payoutDetails") : "",
+        payoutMethod: String(form.get("payoutDetails") ?? "").trim() ? "paypal" : "",
+        payoutDetails: String(form.get("payoutDetails") ?? "").trim(),
         consent,
         disclosure,
       }),
@@ -44,8 +41,6 @@ export function CreatorSignupForm() {
     router.push(`/createurs/${data.token}?bienvenue=1`);
   }
 
-  const placeholder = PAYOUT_METHODS.find((m) => m.id === method)?.placeholder;
-
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <Input label="Ton prénom et nom" name="name" autoComplete="name" required maxLength={80} />
@@ -54,31 +49,15 @@ export function CreatorSignupForm() {
       <Input label="Ton email (pour tes rappels de série)" name="email" type="email" autoComplete="email" placeholder="toi@exemple.fr" required maxLength={200} />
       <Input label="Ton numéro (WhatsApp)" name="phone" type="tel" autoComplete="tel" placeholder="06 12 34 56 78" required maxLength={30} />
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted">
-          Où on te paie ? <span className="normal-case tracking-normal text-ink-faint">(facultatif)</span>
-        </legend>
-        <div className="grid grid-cols-2 gap-2">
-          {PAYOUT_METHODS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setMethod(method === m.id ? null : m.id)}
-              className={cn(
-                "h-11 rounded-lg border px-3 font-body text-[14px] transition-colors",
-                method === m.id ? "border-accent/60 bg-accent/10 text-ink" : "border-ink/12 text-ink-muted hover:text-ink"
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      {method ? (
-        <Input label="Tes coordonnées de paiement" name="payoutDetails" placeholder={placeholder} required maxLength={120} />
-      ) : (
-        <p className="-mt-2 font-body text-[12.5px] text-ink-faint">Tu ne sais pas encore ? Laisse vide : tu pourras l&apos;ajouter plus tard sur ta page.</p>
-      )}
+      <Input
+        label="Ton e-mail PayPal (on paie uniquement par PayPal)"
+        name="payoutDetails"
+        type="email"
+        autoCapitalize="none"
+        placeholder="ton e-mail PayPal"
+        maxLength={120}
+      />
+      <p className="-mt-3 font-body text-[12.5px] text-ink-faint">Pas encore de PayPal ? Laisse vide : tu pourras l&apos;ajouter plus tard sur ta page.</p>
 
       <label className="flex items-start gap-3 font-body text-[13px] leading-relaxed text-ink-muted">
         <input type="checkbox" checked={disclosure} onChange={(e) => setDisclosure(e.target.checked)} className="mt-1 size-4 accent-[var(--color-accent)]" />

@@ -10,27 +10,32 @@ export const RATE_CENTS_PER_1000_VIEWS = 100;
 /** Carousels (photo posts): quicker to make, so paid less per 1 000 views, and never boosted. */
 export const CAROUSEL_RATE_CENTS_PER_1000_VIEWS = 60;
 
-export const PAYOUT_METHODS = [
-  { id: "paypal", label: "PayPal", placeholder: "ton e-mail PayPal" },
-  { id: "iban", label: "Virement (IBAN)", placeholder: "FR76 …" },
-  { id: "revolut", label: "Revolut", placeholder: "@ton-revtag ou numéro" },
-  { id: "lydia", label: "Lydia / Wero", placeholder: "ton numéro" },
-] as const;
+/** Creators are paid by PayPal only. */
+export const PAYOUT_METHODS = [{ id: "paypal", label: "PayPal", placeholder: "ton e-mail PayPal" }] as const;
 
 export type PayoutMethod = (typeof PAYOUT_METHODS)[number]["id"];
 
+// Methods accepted before PayPal became the only one: still shown for the
+// creators who gave one, until they add their PayPal.
+const OLD_METHOD_LABELS: Record<string, string> = { iban: "Virement (IBAN)", revolut: "Revolut", lydia: "Lydia / Wero" };
+
 export function payoutLabel(id: string) {
   if (!id) return "à renseigner";
-  return PAYOUT_METHODS.find((m) => m.id === id)?.label ?? id;
+  return PAYOUT_METHODS.find((m) => m.id === id)?.label ?? OLD_METHOD_LABELS[id] ?? id;
 }
 
-/** Optional at signup: both empty, or a known method with details. Null when invalid. */
+/** True when the creator can be paid: a PayPal e-mail is on file. */
+export function hasPaypal(creator: { payout_method: string; payout_details: string }) {
+  return creator.payout_method === "paypal" && creator.payout_details.includes("@");
+}
+
+/** Optional at signup: empty, or a PayPal e-mail. Null when invalid. */
 export function cleanPayout(method: unknown, details: unknown): { method: string; details: string } | null {
   const m = typeof method === "string" ? method.trim().slice(0, 20) : "";
   const d = typeof details === "string" ? details.trim().slice(0, 120) : "";
   if (!m && !d) return { method: "", details: "" };
-  if (!PAYOUT_METHODS.some((x) => x.id === m) || d.length < 3) return null;
-  return { method: m, details: d };
+  if (m !== "paypal" || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d)) return null;
+  return { method: m, details: d.toLowerCase() };
 }
 
 /** One-off bonuses per video, on top of the per-view pay, when it crosses each threshold. */

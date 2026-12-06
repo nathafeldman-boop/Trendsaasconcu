@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, BadgeCheck, Check, ChevronDown, Copy, MessageCircle, Play, RefreshCw } from "lucide-react";
 import { CopyLink } from "@/components/creators/copy-link";
 import type { CreatorAccount, CreatorVideo } from "@/lib/creators/store";
-import { formatEuros, formatViews, PAYOUT_METHODS, payoutLabel, videoWarnings, whatsappUrl } from "@/lib/creators/program";
+import { formatEuros, formatViews, hasPaypal, payoutLabel, videoWarnings, whatsappUrl } from "@/lib/creators/program";
 import { creatorStats, embedUrl, paidMessage, type CreatorStats } from "@/lib/creators/stats";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/site";
@@ -67,7 +67,24 @@ function CopyButton({ value, label, big }: { value: string; label: string; big?:
   );
 }
 
-const payoutCopyValue = (c: CreatorAccount) => (c.payout_method === "iban" ? c.payout_details.replace(/\s+/g, "") : c.payout_details);
+const payoutCopyValue = (c: CreatorAccount) => (hasPaypal(c) ? c.payout_details : "");
+
+/** Creators are paid by PayPal only: for those without one, a ready WhatsApp message asking for it. */
+function AskPaypal({ creator }: { creator: CreatorAccount }) {
+  if (hasPaypal(creator)) return null;
+  const first = creator.name.trim().split(/\s+/)[0] || creator.name;
+  const text = `Salut ${first} ! On paie désormais uniquement par PayPal 💸 Ajoute ton e-mail PayPal sur ta page pour recevoir tes gains dimanche : ${SITE_URL}/createurs/${creator.token}`;
+  return (
+    <div className="mt-2 rounded-[10px] border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-[12.5px] text-ink">
+      <p className="font-semibold">
+        Pas de PayPal{creator.payout_method ? ` (a donné : ${payoutLabel(creator.payout_method)})` : ""} : impossible de le payer.
+      </p>
+      <a href={whatsappUrl(creator.phone, text)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 py-1.5 font-semibold text-canvas">
+        <MessageCircle className="size-3.5" /> Lui demander son PayPal
+      </a>
+    </div>
+  );
+}
 
 export function RefreshViewsButton() {
   const router = useRouter();
@@ -117,7 +134,7 @@ function usePay(creator: CreatorAccount) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ amountCents: number; emailed: boolean } | null>(null);
   async function pay() {
-    if (!creator.payout_method && !window.confirm(`${creator.name} n'a pas encore dit où le payer. Enregistrer quand même un paiement ?`)) return;
+    if (!hasPaypal(creator) && !window.confirm(`${creator.name} n'a pas de PayPal. Enregistrer quand même un paiement ?`)) return;
     const typed = window.prompt(
       `Tu as envoyé combien à ${creator.name} (en €) via ${payoutLabel(creator.payout_method)} ?\nOn lui enverra un email « tu as été payé ».`,
       (creator.dueCents / 100).toFixed(2).replace(".", ",")
@@ -188,10 +205,16 @@ function PayrollCard({ creator }: { creator: CreatorAccount }) {
           <AlertTriangle className="size-3.5" /> {flagged} vidéo{flagged > 1 ? "s" : ""} à vérifier avant de payer
         </p>
       )}
-      <p className={cn("mt-3 text-[12.5px]", creator.payout_method ? "text-ink-faint" : "text-amber-300")}>{payoutLabel(creator.payout_method)}</p>
-      {creator.payout_details && <p className="mt-0.5 break-all font-mono text-[14px] text-ink">{creator.payout_details}</p>}
+      {hasPaypal(creator) ? (
+        <>
+          <p className="mt-3 text-[12.5px] text-ink-faint">PayPal</p>
+          <p className="mt-0.5 break-all font-mono text-[14px] text-ink">{creator.payout_details}</p>
+        </>
+      ) : (
+        <AskPaypal creator={creator} />
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <CopyButton value={payoutCopyValue(creator)} label={creator.payout_method === "iban" ? "Copier l'IBAN" : "Copier"} big />
+        <CopyButton value={payoutCopyValue(creator)} label="Copier l'e-mail PayPal" big />
         <CopyButton value={creator.name} label="Copier le nom" />
         <CopyButton value={(creator.dueCents / 100).toFixed(2).replace(".", ",")} label="Copier le montant" />
         <PayButton busy={busy} onClick={pay} due={creator.dueCents} />
@@ -278,13 +301,9 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
   const flagged = creator.videos.filter((v) => v.status === "active" && !v.verified_at && videoWarnings(v, creator.tiktok_handle).length > 0).length;
 
   async function editPayout() {
-    const options = PAYOUT_METHODS.map((m, i) => `${i + 1}. ${m.label}`).join("\n");
-    const pick = window.prompt(`Moyen de paiement de ${creator.name} :\n${options}\n\nTape le numéro :`, "1");
-    const method = PAYOUT_METHODS[Number(pick) - 1];
-    if (!method) return;
-    const details = window.prompt(`${method.label} : coordonnées (${method.placeholder})`, creator.payout_method === method.id ? creator.payout_details : "");
+    const details = window.prompt(`E-mail PayPal de ${creator.name} :`, hasPaypal(creator) ? creator.payout_details : "");
     if (!details) return;
-    if (!(await post({ action: "payout-details", creatorId: creator.id, method: method.id, details })).ok) window.alert("Coordonnées invalides");
+    if (!(await post({ action: "payout-details", creatorId: creator.id, method: "paypal", details })).ok) window.alert("E-mail PayPal invalide");
     router.refresh();
   }
 
@@ -370,13 +389,12 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="rounded-[12px] border border-ink/10 p-3">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-faint">Où le payer</p>
-          <p className={cn("mt-1", !creator.payout_method && "text-amber-300")}>{payoutLabel(creator.payout_method)}</p>
-          {creator.payout_details && <p className="mt-0.5 break-all font-mono text-[14px] text-ink">{creator.payout_details}</p>}
+          <p className="text-[11px] uppercase tracking-[0.12em] text-ink-faint">PayPal</p>
+          {hasPaypal(creator) ? <p className="mt-1 break-all font-mono text-[14px] text-ink">{creator.payout_details}</p> : <AskPaypal creator={creator} />}
           <div className="mt-2 flex flex-wrap gap-2">
-            <CopyButton value={payoutCopyValue(creator)} label={creator.payout_method === "iban" ? "Copier l'IBAN" : "Copier"} big />
+            <CopyButton value={payoutCopyValue(creator)} label="Copier l'e-mail PayPal" big />
             <button type="button" onClick={editPayout} className="text-[12.5px] text-accent hover:underline">
-              {creator.payout_method ? "Modifier" : "Ajouter"}
+              {hasPaypal(creator) ? "Modifier" : "Ajouter son PayPal"}
             </button>
           </div>
         </div>

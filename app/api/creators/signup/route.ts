@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const instagram = cleanInstagram(body?.instagram);
   if (instagram === false) return NextResponse.json({ error: "Ton @ Instagram n'a pas l'air valide." }, { status: 400 });
   if (!payout) {
-    return NextResponse.json({ error: "Complète tes coordonnées de paiement, ou laisse-les vides pour l'instant." }, { status: 400 });
+    return NextResponse.json({ error: "Ton e-mail PayPal n'a pas l'air valide (ou laisse-le vide pour l'instant)." }, { status: 400 });
   }
   if (body?.consent !== true || body?.disclosure !== true) {
     return NextResponse.json({ error: "Coche les deux cases pour continuer." }, { status: 400 });

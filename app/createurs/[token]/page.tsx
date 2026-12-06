@@ -10,7 +10,7 @@ import { InstagramViewsForm } from "@/components/creators/instagram-views-form";
 import { EmailForm } from "@/components/creators/email-form";
 import { RememberCreator } from "@/components/creators/creator-login";
 import { getCreatorAccount } from "@/lib/creators/store";
-import { CREATORS_DISCORD_URL, RATE_CENTS_PER_1000_VIEWS, boostDayLabel, upcomingBoost, bonusCents, bonusLabel, formatEuros, formatViews, payoutLabel, rateLabel, STREAK_BONUS_CENTS, STREAK_JOKERS_PER_MONTH } from "@/lib/creators/program";
+import { CREATORS_DISCORD_URL, RATE_CENTS_PER_1000_VIEWS, boostDayLabel, upcomingBoost, bonusCents, bonusLabel, formatEuros, formatViews, payoutLabel, rateLabel, STREAK_BONUS_CENTS, STREAK_JOKERS_PER_MONTH, hasPaypal } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
   title: "Mon espace créateur — SaaSFounder",
@@ -178,11 +178,15 @@ export default async function CreatorAccountPage({
         )}
       </section>
 
-      {!creator.payout_method && (
+      {!hasPaypal(creator) && (
         <section className="mt-8 rounded-[20px] border border-accent/40 bg-accent/[0.06] p-5">
-          <h2 className="font-body text-[15px] font-semibold text-ink">Où veux-tu être payé ?</h2>
-          <p className="mb-4 mt-1 font-body text-[13px] text-ink-muted">Ajoute-le quand tu veux : sans ça, on te contactera avant de te payer.</p>
-          <PayoutForm token={creator.token} initialMethod="" initialDetails="" />
+          <h2 className="font-body text-[15px] font-semibold text-ink">Ajoute ton e-mail PayPal pour être payé</h2>
+          <p className="mb-4 mt-1 font-body text-[13px] text-ink-muted">
+            On paie uniquement par PayPal, tous les dimanches.
+            {creator.payout_method ? ` Tu avais indiqué ${payoutLabel(creator.payout_method)} : on ne peut plus te payer comme ça.` : ""} Sans PayPal, on ne
+            peut pas t&apos;envoyer tes gains.
+          </p>
+          <PayoutForm token={creator.token} initialDetails="" />
         </section>
       )}
 
@@ -304,13 +308,13 @@ export default async function CreatorAccountPage({
         </details>
       )}
 
-      {creator.payout_method && (
+      {hasPaypal(creator) && (
         <details className="mt-8 rounded-[16px] border border-ink/10 p-4">
           <summary className="cursor-pointer font-body text-[14px] text-ink-muted">
             Paiement par {payoutLabel(creator.payout_method)} (…{creator.payout_details.slice(-4)}) · modifier
           </summary>
           <div className="mt-4">
-            <PayoutForm token={creator.token} initialMethod={creator.payout_method} initialDetails="" />
+            <PayoutForm token={creator.token} initialDetails="" />
           </div>
         </details>
       )}
