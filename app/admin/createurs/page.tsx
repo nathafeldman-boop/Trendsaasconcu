@@ -5,7 +5,7 @@ import { CopyLink } from "@/components/creators/copy-link";
 import { CreatorsTable, PayrollPanel, RefreshViewsButton } from "@/components/admin/creators-admin";
 import { creatorStats } from "@/lib/creators/stats";
 import { listCreatorAccounts } from "@/lib/creators/store";
-import { bonusLabel, formatEuros, formatViews, rateLabel, STREAK_BONUS_CENTS } from "@/lib/creators/program";
+import { bonusLabel, formatEuros, formatViews, rateLabel, STREAK_BONUS_CENTS, payableCents } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
   title: "Créateurs — Admin SaaSFounder",
@@ -40,7 +40,7 @@ export default async function CreatorsAdminPage() {
     { label: "Vues comptées", value: formatViews(sum((c) => c.views)) },
     { label: "Total gagné", value: formatEuros(sum((c) => c.earnedCents)) },
     { label: "Déjà payé", value: formatEuros(sum((c) => c.paidCents)) },
-    { label: "Reste à payer", value: formatEuros(sum((c) => c.dueCents)) },
+    { label: "Reste à payer (arrondi)", value: formatEuros(sum((c) => payableCents(c.dueCents))) },
   ];
 
   return (

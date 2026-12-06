@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, BadgeCheck, Check, ChevronDown, Copy, MessageCircle, Play, RefreshCw } from "lucide-react";
 import { CopyLink } from "@/components/creators/copy-link";
 import type { CreatorAccount, CreatorVideo } from "@/lib/creators/store";
-import { formatEuros, formatViews, hasPaypal, payoutLabel, videoWarnings, whatsappUrl } from "@/lib/creators/program";
+import { formatEuros, formatViews, hasPaypal, payableCents, payoutLabel, videoWarnings, whatsappUrl } from "@/lib/creators/program";
 import { creatorStats, embedUrl, paidMessage, type CreatorStats } from "@/lib/creators/stats";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/site";
@@ -137,7 +137,7 @@ function usePay(creator: CreatorAccount) {
     if (!hasPaypal(creator) && !window.confirm(`${creator.name} n'a pas de PayPal. Enregistrer quand même un paiement ?`)) return;
     const typed = window.prompt(
       `Tu as envoyé combien à ${creator.name} (en €) via ${payoutLabel(creator.payout_method)} ?\nOn lui enverra un email « tu as été payé ».`,
-      (creator.dueCents / 100).toFixed(2).replace(".", ",")
+      String(payableCents(creator.dueCents) / 100)
     );
     if (!typed) return;
     const cents = Math.round(Number(typed.replace(",", ".").replace(/[^\d.]/g, "")) * 100);
@@ -170,8 +170,8 @@ function PayButton({ busy, onClick, due }: { busy: boolean; onClick: () => void;
 
 /** Sunday payroll: everyone owed money, with what to copy and one tap to mark paid. */
 export function PayrollPanel({ creators }: { creators: CreatorAccount[] }) {
-  const due = creators.filter((c) => c.dueCents > 0).sort((a, b) => b.dueCents - a.dueCents);
-  const total = due.reduce((s, c) => s + c.dueCents, 0);
+  const due = creators.filter((c) => payableCents(c.dueCents) > 0).sort((a, b) => b.dueCents - a.dueCents);
+  const total = due.reduce((s, c) => s + payableCents(c.dueCents), 0);
   if (due.length === 0) return <p className="font-body text-[14px] text-ink-muted">Personne à payer pour l&apos;instant. ✅</p>;
   return (
     <div>
@@ -198,7 +198,10 @@ function PayrollCard({ creator }: { creator: CreatorAccount }) {
           <p className="font-semibold text-ink">{creator.name}</p>
           <p className="text-[12.5px] text-ink-faint">@{creator.tiktok_handle}</p>
         </div>
-        <p className="font-display text-[22px] font-semibold text-accent">{formatEuros(creator.dueCents)}</p>
+        <div className="text-right">
+          <p className="font-display text-[22px] font-semibold text-accent">{formatEuros(payableCents(creator.dueCents))}</p>
+          {payableCents(creator.dueCents) !== creator.dueCents && <p className="text-[11.5px] text-ink-faint">arrondi de {formatEuros(creator.dueCents)}</p>}
+        </div>
       </div>
       {flagged > 0 && (
         <p className="mt-2 flex items-center gap-1.5 rounded-[8px] bg-red-500/15 px-2 py-1 text-[12.5px] font-semibold text-red-400">
@@ -216,8 +219,8 @@ function PayrollCard({ creator }: { creator: CreatorAccount }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <CopyButton value={payoutCopyValue(creator)} label="Copier l'e-mail PayPal" big />
         <CopyButton value={creator.name} label="Copier le nom" />
-        <CopyButton value={(creator.dueCents / 100).toFixed(2).replace(".", ",")} label="Copier le montant" />
-        <PayButton busy={busy} onClick={pay} due={creator.dueCents} />
+        <CopyButton value={String(payableCents(creator.dueCents) / 100)} label="Copier le montant" />
+        <PayButton busy={busy} onClick={pay} due={payableCents(creator.dueCents)} />
       </div>
       {done && <PaidNotice creator={creator} amountCents={done.amountCents} emailed={done.emailed} />}
     </div>
@@ -259,7 +262,7 @@ function StatsGrid({ creator, stats }: { creator: CreatorAccount; stats: Creator
       <Stat label="Total gagné" value={formatEuros(creator.earnedCents)} />
       <Stat label="Déjà payé" value={formatEuros(creator.paidCents)} />
       <Stat label="Dernier paiement" value={stats.lastPayoutAt ? new Date(stats.lastPayoutAt).toLocaleDateString("fr-FR") : "jamais"} />
-      <Stat label="À payer" value={formatEuros(creator.dueCents)} strong />
+      <Stat label="À payer (arrondi)" value={`${formatEuros(payableCents(creator.dueCents))} · exact ${formatEuros(creator.dueCents)}`} strong />
     </div>
   );
 }
@@ -371,11 +374,11 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
         <div className="flex items-center gap-3">
           <div className="text-right">
             <p className="text-[11px] text-ink-faint">À payer</p>
-            <p className={cn("font-display text-[20px] font-semibold", creator.dueCents > 0 ? "text-accent" : "text-ink-faint")}>
-              {formatEuros(creator.dueCents)}
+            <p className={cn("font-display text-[20px] font-semibold", payableCents(creator.dueCents) > 0 ? "text-accent" : "text-ink-faint")}>
+              {formatEuros(payableCents(creator.dueCents))}
             </p>
           </div>
-          <PayButton busy={busy} onClick={pay} due={creator.dueCents} />
+          <PayButton busy={busy} onClick={pay} due={payableCents(creator.dueCents)} />
         </div>
       </div>
       <p className="mt-1.5 pl-6 text-[12.5px] text-ink-faint">

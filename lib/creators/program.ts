@@ -24,6 +24,17 @@ export function payoutLabel(id: string) {
   return PAYOUT_METHODS.find((m) => m.id === id)?.label ?? OLD_METHOD_LABELS[id] ?? id;
 }
 
+/**
+ * What we actually send: whole euros, rounded down, unless the cents are
+ * above 60 (then up). The difference stays on the balance for next time
+ * (or comes off it, when rounded up).
+ */
+export function payableCents(dueCents: number) {
+  if (dueCents <= 0) return 0;
+  const euros = Math.floor(dueCents / 100);
+  return (dueCents % 100 > 60 ? euros + 1 : euros) * 100;
+}
+
 /** True when the creator can be paid: a PayPal e-mail is on file. */
 export function hasPaypal(creator: { payout_method: string; payout_details: string }) {
   return creator.payout_method === "paypal" && creator.payout_details.includes("@");
