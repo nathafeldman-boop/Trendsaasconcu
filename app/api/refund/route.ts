@@ -74,5 +74,15 @@ export async function POST(request: Request) {
     html: `<p>Nouvelle demande, conditions vérifiées : ${ctx.user.email} (${purchase.plan}).</p><p>À traiter dans /admin/remboursements puis dans Stripe.</p>`,
     idempotencyKey: `refund-request-${ctx.user.id}`,
   });
+  // The member's receipt: the request is being looked at.
+  if (ctx.user.email) {
+    await sendEmail({
+      to: ctx.user.email,
+      subject: "Ta demande de remboursement est en cours de traitement",
+      text: "Bonjour,\n\nNous avons bien reçu ta demande de remboursement : elle est en cours de traitement.\n\nNous vérifions tes vidéos par rapport aux conditions de la garantie 48 h et nous revenons vers toi sous 72 heures avec notre réponse.\n\nLes conditions : https://www.saasfounder.fr/remboursement\n\nL'équipe SaaSFounder",
+      html: '<div style="font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.55;color:#111;max-width:520px"><p>Bonjour,</p><p>Nous avons bien reçu ta demande de remboursement : <strong>elle est en cours de traitement</strong>.</p><p>Nous vérifions tes vidéos par rapport aux conditions de la garantie 48 h et nous revenons vers toi sous 72 heures avec notre réponse.</p><p>Les conditions : <a href="https://www.saasfounder.fr/remboursement">saasfounder.fr/remboursement</a></p><p>L\'équipe SaaSFounder</p></div>',
+      idempotencyKey: `refund-ack-${ctx.user.id}`,
+    });
+  }
   return NextResponse.json({ ok: true });
 }
