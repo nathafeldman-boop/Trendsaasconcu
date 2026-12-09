@@ -42,19 +42,18 @@ function promiseMessage(firstName: string | null, answers: Record<string, unknow
       ? `atteindre ${goal.toLocaleString("fr-FR")} € par mois`
       : "lancer ton SaaS";
   const when = deadline ? ` et faire ta première vente ${deadline}` : "";
-  return `${name} t'es fait une promesse : ${target}${when}. Tu as dit que tu irais jusqu'au bout, et tu es là. Tu es à 2 clics de ton objectif : c'est maintenant que ça se joue.`;
+  // Short: a wall of text above the pay button reads like pressure and costs payments.
+  return `${name} t'es fait une promesse : ${target}${when}.`;
 }
 
 function submitMessage(plan: Plan, tier: PriceTier) {
-  const guarantee =
-    "Satisfait ou remboursé. Tu appliques la méthode pendant 48 h, tu ne fais aucune vente : on te rembourse la totalité. Sous conditions — [les voir](https://www.saasfounder.fr/remboursement).";
-  if (plan.billing.mode === "payment") {
-    return guarantee + " Paiement unique, sans abonnement : ton espace est à toi pour toujours. Accès immédiat dès le paiement validé. Garde ton téléphone à côté : ta banque peut te demander de valider le paiement dans son appli.";
-  }
+  const guarantee = "Satisfait ou remboursé 48 h ([conditions](https://www.saasfounder.fr/remboursement)).";
+  const bank = "Ta banque peut te demander de valider dans son appli.";
+  if (plan.billing.mode === "payment") return `${guarantee} Paiement unique, accès à vie, immédiat. ${bank}`;
   const billing = plan.billing;
   const every = billing.interval === "week" ? "chaque semaine" : billing.count === 1 ? "chaque mois" : `tous les ${billing.count} mois`;
-  const kept = tier === "launch" && plan.nextPrice ? " Ton prix de bienvenue est gardé à chaque renouvellement tant que tu ne résilies pas." : "";
-  return `${guarantee} Accès immédiat à ton espace. Renouvellement automatique ${every}, résiliable à tout moment depuis ton espace.${kept} Garde ton téléphone à côté : ta banque peut te demander de valider le paiement dans son appli.`;
+  const kept = tier === "launch" && plan.nextPrice ? " Prix de bienvenue gardé." : "";
+  return `${guarantee} Accès immédiat. Renouvellement ${every}, résiliable en un clic.${kept} ${bank}`;
 }
 
 /** Where to come back to if they leave Stripe: a path on this site only. */
@@ -160,7 +159,7 @@ export async function POST(request: Request) {
         },
         after_submit: {
           message:
-            "Ne reviens pas sur ta décision : tu as tout pour réussir. Paiement sécurisé par Stripe : SaaSFounder ne voit jamais les données de ta carte. Dès le paiement validé, tu arrives directement dans ton espace.",
+            "Paiement sécurisé par Stripe. Dès qu'il est validé, tu arrives directement dans ton espace.",
         },
       },
       ...(oneTime
