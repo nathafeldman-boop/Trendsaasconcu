@@ -16,19 +16,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** SaaSFounder sales in cents, since the start and over the last 7 days. */
-async function salesRevenue() {
-  const revenue = { all: 0, week: 0 };
+/** SaaSFounder sales (cents, count) since `since`: only creators post, so they all come from their videos. */
+async function salesSince(since: string | null) {
+  const out = { cents: 0, count: 0 };
   const admin = createAdminClient();
-  if (!admin) return revenue;
-  const since7 = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const { data } = await admin.from("events").select("created_at, props").eq("name", "payment_completed");
+  if (!admin || !since) return out;
+  const { data } = await admin.from("events").select("props").eq("name", "payment_completed").gte("created_at", since);
   for (const e of data ?? []) {
-    const cents = Math.round(Number((e.props as { amount?: number } | null)?.amount ?? 0) * 100);
-    revenue.all += cents;
-    if (e.created_at >= since7) revenue.week += cents;
+    out.cents += Math.round(Number((e.props as { amount?: number } | null)?.amount ?? 0) * 100);
+    out.count += 1;
   }
-  return revenue;
+  return out;
 }
 
 export default async function CreatorsAdminPage() {
@@ -55,17 +53,14 @@ export default async function CreatorsAdminPage() {
   ];
   // Our RPM: what the creators cost us, and what we earn, per 1 000 views.
   // Sales are all SaaSFounder payments (not only the ones traced to a video).
-  const revenue = await salesRevenue();
+  const firstVideo = creators.flatMap((c) => c.videos.map((v) => v.created_at)).sort()[0] ?? null;
+  const sales = await salesSince(firstVideo);
   const viewsAll = sum((c) => c.views);
-  const costAll = sum((c) => c.earnedCents);
-  const per1000 = (cents: number, views: number) => (views ? formatEuros(Math.round((cents / views) * 1000)) : "—");
-  const rpm = [
-    { label: "RPM payé (depuis le début)", value: per1000(costAll, viewsAll) },
-    { label: "RPM payé (7 j)", value: per1000(earned7d, views7d) },
-    { label: "Ventes / 1 000 vues (début)", value: per1000(revenue.all, viewsAll) },
-    { label: "Ventes / 1 000 vues (7 j)", value: per1000(revenue.week, views7d) },
-    { label: "Ventes − créateurs (début)", value: formatEuros(revenue.all - costAll) },
-    { label: "Ventes − créateurs (7 j)", value: formatEuros(revenue.week - earned7d) },
+  const rpm = viewsAll ? formatEuros(Math.round((sales.cents / viewsAll) * 1000)) : "—";
+  const headline = [
+    { label: "Vues des créateurs", value: formatViews(viewsAll) },
+    { label: `Argent généré (${sales.count} paiement${sales.count > 1 ? "s" : ""})`, value: formatEuros(sales.cents) },
+    { label: "RPM (argent généré / 1 000 vues)", value: rpm },
   ];
   const totals = [
     { label: "Créateurs", value: String(creators.length) },
@@ -117,6 +112,20 @@ export default async function CreatorsAdminPage() {
           Supabase.
         </p>
       ) : (
+        <>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {headline.map((t) => (
+              <div key={t.label} className="glass-panel rounded-[16px] p-5">
+                <p className="font-body text-[13px] text-ink-faint">{t.label}</p>
+                <p className="mt-1 font-display text-[30px] font-semibold text-ink">{t.value}</p>
+              </div>
+            ))}
+          </div>
+          {firstVideo && (
+            <p className="mt-2 font-body text-[12px] text-ink-faint">
+              Depuis la première vidéo créateur, le {new Date(firstVideo).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" })}.
+            </p>
+          )}
         <AdminTabs
           tabs={[
             { id: "createurs", label: "👤 Créateurs", badge: String(creators.length), content: <CreatorsTable creators={creators} /> },
@@ -161,16 +170,10 @@ export default async function CreatorsAdminPage() {
             { id: "paie", label: "💸 À payer", badge: toPay ? String(toPay) : undefined, content: <PayrollPanel creators={creators} /> },
             {
               id: "stats",
-              label: "📊 Stats & RPM",
-              badge: per1000(earned7d, views7d) === "—" ? undefined : `RPM ${per1000(earned7d, views7d)}`,
+              label: "📊 Stats",
               content: (
                 <>
-                  <h2 className="font-display text-[20px] font-semibold text-ink">Notre RPM</h2>
-                  <p className="mt-1 font-body text-[13px] text-ink-muted">
-                    Ce qu&apos;on paie et ce qu&apos;on encaisse pour 1 000 vues. Les ventes comptent tous les paiements SaaSFounder, pas seulement ceux venus des vidéos.
-                  </p>
-                  {grid(rpm)}
-                  <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Les 7 derniers jours</h2>
+                  <h2 className="font-display text-[20px] font-semibold text-ink">Les 7 derniers jours</h2>
                   {grid(week)}
                   <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
                   {grid(totals)}
@@ -179,6 +182,7 @@ export default async function CreatorsAdminPage() {
             },
           ]}
         />
+        </>
       )}
     </div>
   );
