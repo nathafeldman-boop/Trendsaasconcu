@@ -105,7 +105,7 @@ export function PotentialScreen({ shell, answers, onNext }: { shell: ShellProps;
         initial={{ opacity: 0, y: 14, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-panel rounded-[24px] p-6 text-center shadow-[inset_0_0_0_1px_rgba(51,244,239,0.25),0_0_60px_-30px_var(--color-accent)]"
+        className="glass-panel rounded-[24px] p-6 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18),0_0_60px_-30px_var(--color-accent)]"
       >
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-faint">Ton potentiel</p>
         <p className="mt-2 font-display text-[56px] font-semibold leading-none tracking-[-0.04em] text-accent">

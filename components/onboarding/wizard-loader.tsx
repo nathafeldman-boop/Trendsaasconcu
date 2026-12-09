@@ -7,6 +7,12 @@ const OnboardingWizard = dynamic(
   { ssr: false }
 );
 
+// Black and white, like the landing page: the accent color becomes white
+// for the whole questionnaire (globals.css .theme-mono).
 export function WizardLoader() {
-  return <OnboardingWizard />;
+  return (
+    <div className="theme-mono">
+      <OnboardingWizard />
+    </div>
+  );
 }

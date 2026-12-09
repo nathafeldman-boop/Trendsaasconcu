@@ -181,7 +181,7 @@ export function IdeaRevealScreen({
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: EASE }}
-        className="glass-panel relative overflow-hidden rounded-[24px] p-6 shadow-[inset_0_0_0_1px_rgba(51,244,239,0.25),0_0_60px_-30px_var(--color-accent)]"
+        className="glass-panel relative overflow-hidden rounded-[24px] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18),0_0_60px_-30px_var(--color-accent)]"
       >
         <div aria-hidden className="absolute -right-16 -top-16 size-48 rounded-full bg-accent/15 blur-[60px]" />
         <p className="relative flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-accent">

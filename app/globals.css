@@ -101,6 +101,17 @@
   --font-mono: var(--font-mono);
 }
 
+/* Black and white: the questionnaire (/commencer) uses white instead of the
+   accent color, like the landing page. */
+.theme-mono {
+  --color-accent: #f4f4f5;
+  --color-accent-light: #ffffff;
+  --color-accent-deep: #a1a1aa;
+}
+.theme-mono ::selection {
+  background: rgba(255, 255, 255, 0.25);
+}
+
 html {
   color-scheme: dark;
   /* clip, not hidden: hidden forces the other axis into its own scroll
