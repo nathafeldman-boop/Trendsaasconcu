@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { CopyLink } from "@/components/creators/copy-link";
 import { CreatorsTable, PayrollPanel, RefreshViewsButton } from "@/components/admin/creators-admin";
 import { creatorStats } from "@/lib/creators/stats";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { contestBoard, listCreatorAccounts } from "@/lib/creators/store";
 import { Leaderboard } from "@/components/creators/leaderboard";
 import { AdminTabs } from "@/components/admin/admin-tabs";
@@ -14,6 +15,21 @@ export const metadata: Metadata = {
   title: "Créateurs — Admin SaaSFounder",
   robots: { index: false, follow: false },
 };
+
+/** SaaSFounder sales in cents, since the start and over the last 7 days. */
+async function salesRevenue() {
+  const revenue = { all: 0, week: 0 };
+  const admin = createAdminClient();
+  if (!admin) return revenue;
+  const since7 = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data } = await admin.from("events").select("created_at, props").eq("name", "payment_completed");
+  for (const e of data ?? []) {
+    const cents = Math.round(Number((e.props as { amount?: number } | null)?.amount ?? 0) * 100);
+    revenue.all += cents;
+    if (e.created_at >= since7) revenue.week += cents;
+  }
+  return revenue;
+}
 
 export default async function CreatorsAdminPage() {
   let creators: Awaited<ReturnType<typeof listCreatorAccounts>> = [];
@@ -36,6 +52,20 @@ export default async function CreatorsAdminPage() {
     { label: "Vues 7 j", value: formatViews(views7d) },
     { label: "Coût 7 j", value: formatEuros(earned7d) },
     { label: "Coût / 1 000 vues", value: views7d ? formatEuros(Math.round((earned7d / views7d) * 1000)) : "—" },
+  ];
+  // Our RPM: what the creators cost us, and what we earn, per 1 000 views.
+  // Sales are all SaaSFounder payments (not only the ones traced to a video).
+  const revenue = await salesRevenue();
+  const viewsAll = sum((c) => c.views);
+  const costAll = sum((c) => c.earnedCents);
+  const per1000 = (cents: number, views: number) => (views ? formatEuros(Math.round((cents / views) * 1000)) : "—");
+  const rpm = [
+    { label: "RPM payé (depuis le début)", value: per1000(costAll, viewsAll) },
+    { label: "RPM payé (7 j)", value: per1000(earned7d, views7d) },
+    { label: "Ventes / 1 000 vues (début)", value: per1000(revenue.all, viewsAll) },
+    { label: "Ventes / 1 000 vues (7 j)", value: per1000(revenue.week, views7d) },
+    { label: "Ventes − créateurs (début)", value: formatEuros(revenue.all - costAll) },
+    { label: "Ventes − créateurs (7 j)", value: formatEuros(revenue.week - earned7d) },
   ];
   const totals = [
     { label: "Créateurs", value: String(creators.length) },
@@ -131,10 +161,16 @@ export default async function CreatorsAdminPage() {
             { id: "paie", label: "💸 À payer", badge: toPay ? String(toPay) : undefined, content: <PayrollPanel creators={creators} /> },
             {
               id: "stats",
-              label: "📊 Stats",
+              label: "📊 Stats & RPM",
+              badge: per1000(earned7d, views7d) === "—" ? undefined : `RPM ${per1000(earned7d, views7d)}`,
               content: (
                 <>
-                  <h2 className="font-display text-[20px] font-semibold text-ink">Les 7 derniers jours</h2>
+                  <h2 className="font-display text-[20px] font-semibold text-ink">Notre RPM</h2>
+                  <p className="mt-1 font-body text-[13px] text-ink-muted">
+                    Ce qu&apos;on paie et ce qu&apos;on encaisse pour 1 000 vues. Les ventes comptent tous les paiements SaaSFounder, pas seulement ceux venus des vidéos.
+                  </p>
+                  {grid(rpm)}
+                  <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Les 7 derniers jours</h2>
                   {grid(week)}
                   <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
                   {grid(totals)}
