@@ -22,6 +22,14 @@ export function GlobalSignOut() {
     const supabase = createClient();
     setLoading(true);
     if (supabase) await supabase.auth.signOut();
+    // Signing out starts everything over: the questionnaire from its first
+    // question, with nothing kept from the previous account in this browser.
+    try {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    } catch {
+      // storage unavailable: nothing to clear
+    }
     // A hard navigation, not router.push, because Next's client-side Router
     // Cache holds other already-visited routes' rendered output in memory —
     // router.refresh() only clears the cache for the route you're currently
@@ -29,7 +37,7 @@ export function GlobalSignOut() {
     // same tab could still serve a stale, signed-in-as-the-old-account
     // render for some other route until that cache entry expired.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/connexion");
+    window.location.assign("/commencer");
   }
 
   return (
