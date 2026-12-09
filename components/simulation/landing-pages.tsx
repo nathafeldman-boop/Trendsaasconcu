@@ -10,12 +10,12 @@ import { ArrowRight, Bell, Check, ChevronDown, Clock, Globe, Languages, Lock, Me
 // full width, on phone and computer. Product facts only: no invented
 // customers, reviews or figures about users.
 
-const interTight = Inter_Tight({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], preload: false });
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], preload: false });
-const fraunces = Fraunces({ subsets: ["latin"], weight: ["400", "500", "600", "700"], style: ["normal", "italic"], preload: false });
-const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false });
-const archivo = Archivo({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800", "900"], preload: false });
-const newsreader = Newsreader({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], preload: false });
+const interTight = Inter_Tight({ subsets: ["latin"], preload: false });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], preload: false });
+const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], preload: false });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], preload: false });
+const archivo = Archivo({ subsets: ["latin"], preload: false });
+const newsreader = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], preload: false });
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
