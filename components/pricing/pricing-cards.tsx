@@ -421,21 +421,15 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
       toSignup();
       return;
     }
-    // Signed in: one last screen (the promise, the time left), then Stripe.
-    setLoading(null);
+    // Signed in: straight to Stripe, no extra screen.
     setExitOpen(false);
-    setConfirm({ planId, offer });
-    track("last_step_shown", { plan: planId, tier: offer ?? tier });
-    // In Stripe from this screen on, even if they stop here.
-    fetch("/api/checkout/customer", { method: "POST" }).catch(() => {});
+    await pay(planId, offer, key);
   }
 
   /** From the last screen: open Stripe Checkout (retried once if the network hiccups). */
-  async function pay() {
-    if (!confirm || loading) return;
-    const { planId, offer } = confirm;
+  async function pay(planId: PlanId, offer?: "exit", key = "pay") {
     setError(null);
-    setLoading("pay");
+    setLoading(key);
     track("last_step_pay", { plan: planId, tier: offer ?? tier });
     const toSignup = () => router.push(`/inscription?plan=${planId}${offer ? `&offer=${offer}` : ""}`);
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -717,7 +711,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
             goal={goal ?? null}
             loading={loading === "pay"}
             error={error}
-            onPay={pay}
+            onPay={() => pay(confirm.planId, confirm.offer)}
             onClose={() => {
               track("last_step_closed", { plan: confirm.planId });
               setConfirm(null);
