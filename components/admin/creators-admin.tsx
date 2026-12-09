@@ -267,7 +267,7 @@ function StatsGrid({ creator, stats }: { creator: CreatorAccount; stats: Creator
   );
 }
 
-function VideoPlayer({ video }: { video: CreatorVideo }) {
+export function VideoPlayer({ video }: { video: CreatorVideo }) {
   const [show, setShow] = useState(false);
   const src = embedUrl(video);
   if (!src) return null;

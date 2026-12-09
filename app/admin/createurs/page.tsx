@@ -6,6 +6,8 @@ import { CreatorsTable, PayrollPanel, RefreshViewsButton } from "@/components/ad
 import { creatorStats } from "@/lib/creators/stats";
 import { contestBoard, listCreatorAccounts } from "@/lib/creators/store";
 import { Leaderboard } from "@/components/creators/leaderboard";
+import { AdminTabs } from "@/components/admin/admin-tabs";
+import { CreatorVideos, type VideoRow } from "@/components/admin/creator-videos";
 import { bonusLabel, formatEuros, formatViews, rateLabel, STREAK_BONUS_CENTS, payableCents } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
@@ -44,6 +46,25 @@ export default async function CreatorsAdminPage() {
     { label: "Reste à payer (arrondi)", value: formatEuros(sum((c) => payableCents(c.dueCents))) },
   ];
 
+  const ranking = creators
+    .map((c, i) => ({ c, s: stats[i] }))
+    .sort((a, b) => b.c.views - a.c.views);
+  const videoRows: VideoRow[] = creators
+    .flatMap((c) => c.posts.map((post) => ({ creator: c.name, post })))
+    .sort((a, b) => b.post.postedAt.localeCompare(a.post.postedAt));
+  const topRows = [...videoRows].filter((r) => r.post.counted).sort((a, b) => b.post.views - a.post.views).slice(0, 25);
+  const toPay = creators.filter((c) => payableCents(c.dueCents) > 0).length;
+  const grid = (items: { label: string; value: string }[]) => (
+    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {items.map((t) => (
+        <div key={t.label} className="glass-panel rounded-[14px] p-4">
+          <p className="font-body text-[12px] text-ink-faint">{t.label}</p>
+          <p className="mt-1 font-display text-[20px] font-semibold text-ink">{t.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 sm:px-8">
       <Link href="/admin" className="inline-flex items-center gap-1.5 font-body text-[13px] text-ink-muted hover:text-ink">
@@ -66,40 +87,62 @@ export default async function CreatorsAdminPage() {
           Supabase.
         </p>
       ) : (
-        <>
-          <section className="mt-6">
-            <CreatorsTable creators={creators} />
-          </section>
-
-          <Leaderboard board={contestBoard(creators)} compact />
-
-          <h2 className="mt-10 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {totals.map((t) => (
-              <div key={t.label} className="glass-panel rounded-[14px] p-4">
-                <p className="font-body text-[12px] text-ink-faint">{t.label}</p>
-                <p className="mt-1 font-display text-[20px] font-semibold text-ink">{t.value}</p>
-              </div>
-            ))}
-          </div>
-          <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Les 7 derniers jours</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {week.map((t) => (
-              <div key={t.label} className="glass-panel rounded-[14px] p-4">
-                <p className="font-body text-[12px] text-ink-faint">{t.label}</p>
-                <p className="mt-1 font-display text-[20px] font-semibold text-ink">{t.value}</p>
-              </div>
-            ))}
-          </div>
-
-          <section id="paie" className="mt-10">
-            <h2 className="font-display text-[20px] font-semibold text-ink">💸 Paie du dimanche</h2>
-            <div className="mt-3">
-              <PayrollPanel creators={creators} />
-            </div>
-          </section>
-
-        </>
+        <AdminTabs
+          tabs={[
+            { id: "createurs", label: "👤 Créateurs", badge: String(creators.length), content: <CreatorsTable creators={creators} /> },
+            {
+              id: "classement",
+              label: "🏆 Classement",
+              content: (
+                <>
+                  <Leaderboard board={contestBoard(creators)} compact />
+                  <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full min-w-[560px] font-body text-[14px]">
+                      <thead className="text-left text-[12px] text-ink-faint">
+                        <tr>
+                          <th className="py-2 pr-3">#</th>
+                          <th className="py-2 pr-3">Créateur</th>
+                          <th className="py-2 pr-3">Vues</th>
+                          <th className="py-2 pr-3">Gagné</th>
+                          <th className="py-2 pr-3">Posts 7 j</th>
+                          <th className="py-2">Vues 7 j</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ranking.map(({ c, s }, i) => (
+                          <tr key={c.id} className="border-t border-ink/10">
+                            <td className="py-2.5 pr-3 font-display font-bold text-ink">{i + 1}</td>
+                            <td className="py-2.5 pr-3 font-semibold text-ink">{c.name}</td>
+                            <td className="py-2.5 pr-3 text-ink">{formatViews(c.views)}</td>
+                            <td className="py-2.5 pr-3 text-ink">{formatEuros(c.earnedCents)}</td>
+                            <td className="py-2.5 pr-3 text-ink-muted">{s.posts7d}</td>
+                            <td className="py-2.5 text-ink-muted">{formatViews(s.views7d)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ),
+            },
+            { id: "videos", label: "🎬 Vidéos", badge: String(videoRows.length), content: <CreatorVideos rows={videoRows} /> },
+            { id: "top", label: "🔥 Meilleures vidéos", content: <CreatorVideos rows={topRows} ranked /> },
+            { id: "paie", label: "💸 À payer", badge: toPay ? String(toPay) : undefined, content: <PayrollPanel creators={creators} /> },
+            {
+              id: "stats",
+              label: "📊 Stats",
+              content: (
+                <>
+                  <h2 className="font-display text-[20px] font-semibold text-ink">Les 7 derniers jours</h2>
+                  {grid(week)}
+                  <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
+                  {grid(totals)}
+                </>
+              ),
+            },
+          ]}
+        />
       )}
     </div>
   );
