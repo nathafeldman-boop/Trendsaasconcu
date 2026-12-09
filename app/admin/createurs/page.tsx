@@ -4,7 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { CopyLink } from "@/components/creators/copy-link";
 import { CreatorsTable, PayrollPanel, RefreshViewsButton } from "@/components/admin/creators-admin";
 import { creatorStats } from "@/lib/creators/stats";
-import { listCreatorAccounts } from "@/lib/creators/store";
+import { contestBoard, listCreatorAccounts } from "@/lib/creators/store";
+import { Leaderboard } from "@/components/creators/leaderboard";
 import { bonusLabel, formatEuros, formatViews, rateLabel, STREAK_BONUS_CENTS, payableCents } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
@@ -69,6 +70,8 @@ export default async function CreatorsAdminPage() {
           <section className="mt-6">
             <CreatorsTable creators={creators} />
           </section>
+
+          <Leaderboard board={contestBoard(creators)} compact />
 
           <h2 className="mt-10 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

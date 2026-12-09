@@ -65,6 +65,28 @@ export const BOOST_DAYS: Record<string, number> = {
   "2026-12-05": 125,
 };
 
+/**
+ * The leaderboard: from its start to its end (Paris time), creators are
+ * ranked by what their videos published in that window earn. The top 3 get
+ * a prize, a share of that amount, added to their earnings once it ends.
+ * The leaderboard shows from the start, to every creator.
+ */
+export const CONTEST = {
+  id: "decembre-2026",
+  /** 9 December 2026, 18:00 Paris. */
+  start: "2026-12-09T17:00:00Z",
+  /** 26 December 2026, end of the day, Paris. */
+  end: "2026-12-26T23:00:00Z",
+  /** Prize per rank, in % of the contest earnings. */
+  prizes: [20, 15, 10],
+} as const;
+
+export function contestStatus(now = new Date()): "before" | "running" | "ended" {
+  const t = now.getTime();
+  if (t < new Date(CONTEST.start).getTime()) return "before";
+  return t < new Date(CONTEST.end).getTime() ? "running" : "ended";
+}
+
 /** The rate a video gets from the day it was published. */
 export function rateForDay(day: string | null | undefined) {
   return (day && BOOST_DAYS[day]) || RATE_CENTS_PER_1000_VIEWS;

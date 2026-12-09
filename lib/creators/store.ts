@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CAROUSEL_RATE_CENTS_PER_1000_VIEWS, RATE_CENTS_PER_1000_VIEWS, earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
+import { CAROUSEL_RATE_CENTS_PER_1000_VIEWS, CONTEST, contestStatus, RATE_CENTS_PER_1000_VIEWS, earnedCents, normalizeHandle, parisDay, rateForDay, streak } from "@/lib/creators/program";
 import { fetchVideoStats, parseTikTokUrl, resolve as resolveTikTok } from "@/lib/creators/tiktok";
 
 export type Creator = {
@@ -70,6 +70,19 @@ export type CreatorAccount = Creator & {
   earnedCents: number;
   paidCents: number;
   dueCents: number;
+  /** The leaderboard (lib/creators/program.ts CONTEST). */
+  contest: ContestEntry;
+};
+
+export type ContestEntry = {
+  /** Earned by the videos published during the contest. */
+  earnedCents: number;
+  /** 1-based, null when nothing earned yet. */
+  rank: number | null;
+  /** % of the contest earnings for this rank (0 outside the podium). */
+  prizePct: number;
+  /** The prize: projected while running, added to the earnings once ended. */
+  prizeCents: number;
 };
 
 /** Views are re-read at most this often, however often the refresh is called. */
@@ -127,19 +140,88 @@ function account(creator: Creator, videos: CreatorVideo[], payouts: CreatorPayou
   const run = streak(counted.map((p) => parisDay(p.postedAt)));
   const earned = counted.reduce((sum, p) => sum + p.earnedCents, 0) + run.bonusCents;
   const paid = payouts.reduce((sum, p) => sum + p.amount_cents, 0);
-  return { ...creator, videos, posts, payouts, views, streak: run, earnedCents: earned, paidCents: paid, dueCents: Math.max(0, earned - paid) };
+  const contest: ContestEntry = { earnedCents: contestEarnings(posts), rank: null, prizePct: 0, prizeCents: 0 };
+  return { ...creator, videos, posts, payouts, views, streak: run, earnedCents: earned, paidCents: paid, dueCents: Math.max(0, earned - paid), contest };
 }
 
+function contestEarnings(posts: CreatorPost[]) {
+  const start = new Date(CONTEST.start).getTime();
+  const end = new Date(CONTEST.end).getTime();
+  return posts
+    .filter((p) => {
+      const t = new Date(p.postedAt).getTime();
+      return p.counted && t >= start && t < end;
+    })
+    .reduce((sum, p) => sum + p.earnedCents, 0);
+}
+
+/**
+ * Ranks every creator on the leaderboard. While it runs, the prize is a
+ * projection. Once it has ended, the podium is written down once (so it
+ * doesn't move as late views come in) and the prize joins the earnings.
+ */
+export async function applyContest(accounts: CreatorAccount[]) {
+  const status = contestStatus();
+  if (status === "before") return accounts;
+  let ranks = new Map<string, number>();
+  if (status === "ended") {
+    const supabase = db();
+    const { data } = await supabase.from("contest_results").select("creator_id, rank").eq("contest", CONTEST.id);
+    if (data && data.length) ranks = new Map(data.map((r) => [r.creator_id as string, r.rank as number]));
+    else {
+      ranks = liveRanks(accounts);
+      const rows = [...ranks].map(([creator_id, rank]) => ({ contest: CONTEST.id, creator_id, rank, prize_pct: CONTEST.prizes[rank - 1] ?? 0 }));
+      if (rows.length) await supabase.from("contest_results").upsert(rows, { onConflict: "contest,creator_id", ignoreDuplicates: true });
+    }
+  } else ranks = liveRanks(accounts);
+
+  for (const a of accounts) {
+    const rank = ranks.get(a.id) ?? null;
+    const prizePct = rank ? (CONTEST.prizes[rank - 1] ?? 0) : 0;
+    const prizeCents = Math.round((a.contest.earnedCents * prizePct) / 100);
+    a.contest = { ...a.contest, rank, prizePct, prizeCents };
+    if (status === "ended" && prizeCents > 0) {
+      a.earnedCents += prizeCents;
+      a.dueCents = Math.max(0, a.earnedCents - a.paidCents);
+    }
+  }
+  return accounts;
+}
+
+function liveRanks(accounts: CreatorAccount[]) {
+  const ranked = accounts
+    .filter((a) => a.contest.earnedCents > 0)
+    .sort((a, b) => b.contest.earnedCents - a.contest.earnedCents || a.created_at.localeCompare(b.created_at));
+  return new Map(ranked.map((a, i) => [a.id, i + 1]));
+}
+
+export type BoardRow = { id: string; name: string; handle: string; earnedCents: number; rank: number; prizePct: number; prizeCents: number };
+
+/** The public leaderboard: first name and initial, TikTok handle, contest earnings, prize. */
+export function contestBoard(accounts: CreatorAccount[]): BoardRow[] {
+  return accounts
+    .filter((a) => a.contest.rank)
+    .sort((a, b) => (a.contest.rank ?? 0) - (b.contest.rank ?? 0))
+    .map((a) => {
+      const [first, ...rest] = a.name.trim().split(/\s+/);
+      const initial = rest.length ? ` ${rest[rest.length - 1][0]?.toUpperCase()}.` : "";
+      return { id: a.id, name: `${first}${initial}`, handle: a.tiktok_handle, earnedCents: a.contest.earnedCents, rank: a.contest.rank!, prizePct: a.contest.prizePct, prizeCents: a.contest.prizeCents };
+    });
+}
+
+/** One creator's account (the leaderboard ranks everyone, so all are loaded). */
 export async function getCreatorAccount(token: string): Promise<CreatorAccount | null> {
+  return (await getCreatorWithBoard(token))?.creator ?? null;
+}
+
+/** A creator's account and the public leaderboard. */
+export async function getCreatorWithBoard(token: string) {
   if (!UUID.test(token)) return null;
-  const supabase = db();
-  const { data: creator } = await supabase.from("creators").select("*").eq("token", token).maybeSingle();
+  const all = await listCreatorAccounts();
+  const creator = all.find((c) => c.token === token);
   if (!creator) return null;
-  const [videos, payouts] = await Promise.all([
-    supabase.from("creator_videos").select("*").eq("creator_id", creator.id).order("created_at", { ascending: false }),
-    supabase.from("creator_payouts").select("*").eq("creator_id", creator.id).order("created_at", { ascending: false }),
-  ]);
-  return account(creator as Creator, (videos.data ?? []) as CreatorVideo[], (payouts.data ?? []) as CreatorPayout[]);
+  const sorted = (rows: CreatorVideo[]) => [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return { creator: { ...creator, videos: sorted(creator.videos) }, board: contestBoard(all) };
 }
 
 export async function listCreatorAccounts(): Promise<CreatorAccount[]> {
@@ -151,8 +233,10 @@ export async function listCreatorAccounts(): Promise<CreatorAccount[]> {
   ]);
   if (creators.error) throw new Error(creators.error.message);
   const byCreator = <T extends { creator_id: string }>(rows: T[] | null, id: string) => (rows ?? []).filter((r) => r.creator_id === id);
-  return ((creators.data ?? []) as Creator[]).map((c) =>
-    account(c, byCreator(videos.data as CreatorVideo[] | null, c.id), byCreator(payouts.data as CreatorPayout[] | null, c.id))
+  return applyContest(
+    ((creators.data ?? []) as Creator[]).map((c) =>
+      account(c, byCreator(videos.data as CreatorVideo[] | null, c.id), byCreator(payouts.data as CreatorPayout[] | null, c.id))
+    )
   );
 }
 

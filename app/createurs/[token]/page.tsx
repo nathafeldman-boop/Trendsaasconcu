@@ -10,7 +10,8 @@ import { InstagramForm } from "@/components/creators/instagram-form";
 import { InstagramViewsForm } from "@/components/creators/instagram-views-form";
 import { EmailForm } from "@/components/creators/email-form";
 import { RememberCreator } from "@/components/creators/creator-login";
-import { getCreatorAccount } from "@/lib/creators/store";
+import { getCreatorWithBoard } from "@/lib/creators/store";
+import { Leaderboard } from "@/components/creators/leaderboard";
 import { CREATORS_DISCORD_URL, RATE_CENTS_PER_1000_VIEWS, boostDayLabel, upcomingBoost, bonusCents, bonusLabel, formatEuros, formatViews, payoutLabel, rateLabel, STREAK_BONUS_CENTS, STREAK_JOKERS_PER_MONTH, hasPaypal } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
@@ -37,8 +38,9 @@ export default async function CreatorAccountPage({
 }) {
   const { token } = await params;
   const welcome = (await searchParams).bienvenue === "1";
-  const creator = await getCreatorAccount(token);
-  if (!creator) notFound();
+  const found = await getCreatorWithBoard(token);
+  if (!found) notFound();
+  const { creator, board } = found;
 
   const boost = upcomingBoost();
   const stats = [
@@ -108,6 +110,8 @@ export default async function CreatorAccountPage({
           </p>
         </div>
       )}
+
+      <Leaderboard board={board} meId={creator.id} />
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
