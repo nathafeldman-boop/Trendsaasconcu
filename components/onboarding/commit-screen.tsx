@@ -16,18 +16,18 @@ const RING = 2 * Math.PI * 62;
 const DEADLINES: Record<string, string> = {
   aujourdhui: "aujourd'hui",
   semaine: "cette semaine",
+  "2semaines": "d'ici 2 semaines",
   mois: "dans le mois",
   "3mois": "d'ici 3 mois",
 };
 
 export function CommitScreen({ shell, answers, onNext }: { shell: ShellProps; answers: Answers; onNext: () => void }) {
-  const goal = Number(answers.revenueGoal) || null;
   const deadline = DEADLINES[String(answers.deadline ?? "")];
 
   const promises = [
-    "Je lance mon SaaS, même si je n'ai jamais codé.",
-    deadline ? `Je vise ma première vente ${deadline}.` : "Je vise ma première vente le plus vite possible.",
-    goal ? `Je travaille chaque jour pour atteindre ${goal.toLocaleString("fr-FR")} € par mois.` : "Je travaille un peu chaque jour sur mon business.",
+    "Je me promets de ne plus abandonner mes projets en cours de route.",
+    "Je vais au bout de ce que je commence.",
+    deadline ? `Je me donne les moyens de réussir, et je vise ma première vente ${deadline}.` : "Je me donne les moyens de réussir.",
   ];
 
   const [progress, setProgress] = useState(0);

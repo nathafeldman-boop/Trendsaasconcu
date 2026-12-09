@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Face } from "@/components/onboarding/illustrations";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_LABELS = ["Pas du tout", "Plutôt non", "Je ne sais pas", "Plutôt oui", "Complètement"];
+const DEFAULT_LABELS = ["Pas du tout", "Plutôt non", "Neutre", "Plutôt oui", "Complètement"];
 
 // Agreement scale drawn as five faces, from a frown to a smile.
 export function ScaleQuestion({

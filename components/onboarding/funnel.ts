@@ -1,7 +1,4 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  Landmark,
-} from "lucide-react";
 import type { Brand } from "@/components/ui/brand-logo";
 import type { IllustrationId } from "@/components/onboarding/illustrations";
 import { readFoundIdea } from "@/lib/onboarding/found-idea";
@@ -58,6 +55,8 @@ export type Step =
   | (Base & {
       type:
         | "saas101"
+        | "trust"
+        | "roadmap"
         | "analysis"
         | "projection"
         | "diagnosis"
@@ -136,10 +135,13 @@ export const DIAGNOSIS: Record<string, { strong: string; soft: string }> = {
 };
 export const DEFAULT_DIAGNOSIS = { strong: "Il te manque un plan clair", soft: "et les bons outils." };
 
+/** Shown on the trust screen (counted up). Must stay a true figure: people who signed up to SaaSFounder. */
+export const TRUSTED_COUNT = 9340;
+
 export const STEPS: Step[] = [
-  // ───────── Avant le compte (sur le modèle du questionnaire TrendSaaS) : le rêve,
-  // le parcours, ce qui bloque, l'objectif, la projection, puis le compte pour
-  // débloquer les résultats.
+  // ───────── Avant le compte : le rêve, la preuve, le parcours, ce qu'est un
+  // SaaS, ce qui bloque, le tempérament, le temps, l'objectif, la projection,
+  // ce qui bloque vraiment, ce que SaaSFounder fait, puis le compte.
   {
     type: "single",
     id: "dream",
@@ -148,112 +150,81 @@ export const STEPS: Step[] = [
     help: "Celui auquel tu penses vraiment, pas celui qui sonne sérieux.",
     free: { placeholder: "Ex : offrir une maison à ma mère, vivre au soleil…" },
     options: [
-      { id: "mille", label: "Faire mes premiers 1 000 €", detail: "la preuve que ça marche" },
-      { id: "liberte", label: "Être libre financièrement", detail: "ne plus dépendre d'un salaire" },
-      { id: "parents", label: "Rendre mes proches fiers", detail: "leur montrer que le pari valait le coup" },
-      { id: "quitter", label: "Quitter mon travail", detail: "partir sans peur du mois suivant" },
-      { id: "etudes", label: "Vivre de mon projet", detail: "plutôt que d'un diplôme ou d'un patron" },
+      { id: "mille", label: "Faire mes premiers 1 000 €", detail: "la preuve que ça marche", note: "Le premier palier, et le plus important : c'est celui qui prouve que tout le reste est possible." },
+      { id: "liberte", label: "Être libre financièrement", detail: "ne plus dépendre d'un salaire", note: "Un abonnement qui tombe chaque mois, c'est exactement ce qui construit cette liberté." },
+      { id: "parents", label: "Mettre mes parents à la retraite", detail: "leur rendre tout ce qu'ils m'ont donné", note: "Le plus beau des objectifs. On va construire quelque chose qui rapporte tous les mois pour y arriver." },
+      { id: "etudes", label: "Arrêter mes études", detail: "vivre de mon projet plutôt que d'un diplôme", note: "Beaucoup de fondateurs ont commencé exactement comme toi. Ce qui compte, c'est un business qui tourne." },
     ],
   },
-  {
-    type: "message",
-    id: "proof",
-    illustration: "rocket",
-    kicker: "Tu n'es pas seul",
-    title: "Créer son SaaS n'a jamais été aussi accessible.",
-    sub: "Avec l'IA, plus besoin de savoir coder ni d'avoir une équipe : tu décris ton idée, l'IA construit ton site, et on t'aide à trouver tes premiers clients.",
-    cta: "Continuer",
-  },
+  { type: "trust", id: "trust" },
   {
     type: "single",
     id: "experience",
     kicker: "Ton parcours",
-    title: "Depuis combien de temps tu fais du SaaS ?",
-    help: "Aucune réponse ne te disqualifie. Chacune appelle juste une méthode différente.",
+    title: "Ça fait combien de temps que tu fais du SaaS ?",
+    help: "Aucune réponse ne te disqualifie.",
     options: [
-      {
-        id: "jamais",
-        label: "Je n'en ai jamais fait",
-        detail: "je pars d'une page blanche",
-        note: "Tu arrives au bon moment : avec l'IA, il n'a jamais été aussi simple de construire un premier SaaS sans savoir coder.",
-      },
-      {
-        id: "moins1an",
-        label: "Depuis moins d'un an",
-        detail: "je m'y suis mis récemment",
-        note: "Tu as déjà pris le rythme. C'est maintenant qu'une méthode claire fait la différence.",
-      },
-      {
-        id: "1a3ans",
-        label: "Entre 1 et 3 ans",
-        detail: "j'ai déjà quelques essais derrière moi",
-        note: "Tu as posé les bases. Ce qui manque n'est plus la motivation, c'est la méthode.",
-      },
-      {
-        id: "plus3ans",
-        label: "Plus de 3 ans",
-        detail: "je connais le terrain",
-        note: "Tu connais le métier : ce qui fera la différence, c'est d'aller plus vite avec les bons outils.",
-      },
+      { id: "jamais", label: "Je n'en ai jamais fait", detail: "je pars de zéro", note: "Pas grave du tout : tu démarres au meilleur moment. Avec l'IA, tu peux lancer ton premier SaaS très rapidement, sans savoir coder." },
+      { id: "3mois", label: "Ça fait 3 mois", detail: "je m'y suis mis récemment", note: "Tu n'es plus un novice : tu as déjà pris le rythme. Maintenant, on accélère avec une méthode claire." },
+      { id: "1an", label: "Ça fait 1 an", detail: "j'ai déjà quelques essais derrière moi", note: "Tu connais déjà les bases. Ce qui va faire la différence, c'est la méthode et les bons outils." },
+      { id: "3ans", label: "3 ans et plus", detail: "je connais le terrain", note: "Tu es loin d'être un débutant : avec ton expérience et nos outils, tu vas aller beaucoup plus vite." },
     ],
   },
-  { type: "saas101", id: "saas101", condition: (a) => a.experience === "jamais" },
+  { type: "saas101", id: "saas101" },
   {
     type: "message",
     id: "almost",
     illustration: "target",
     kicker: "On y est presque",
     title: "Encore quelques questions courtes.",
-    sub: "Pour finaliser ton plan, aide-nous à mieux comprendre ton projet.",
+    sub: "Pour finaliser ton plan, on a besoin d'en comprendre un peu plus sur toi et sur ton projet.",
     cta: "Continuer",
   },
   {
     type: "single",
     id: "brake",
     kicker: "Ce qui bloque",
-    title: "Qu'est-ce qui t'empêche d'y arriver ?",
-    help: "La réponse honnête, pas la plus flatteuse. C'est elle qui décide de la forme de ton plan.",
+    title: "Qu'est-ce qui t'empêche d'atteindre ton rêve ?",
+    help: "La réponse honnête, pas la plus flatteuse.",
     free: { placeholder: "Ex : personne autour de moi ne fait ça…" },
     options: [
-      { id: "methode", label: "Le manque de méthode", detail: "je ne sais pas dans quel ordre faire", note: "C'est exactement ce qu'on te donne : un ordre clair, étape par étape. La méthode s'apprend en quelques jours." },
-      { id: "concentration", label: "J'ai du mal à me concentrer", detail: "je pars dans tous les sens", note: "Alors ton plan sera découpé en tâches courtes, une seule à la fois. C'est ce qui marche quand on s'éparpille." },
-      { id: "essaie", label: "J'essaie, mais rien ne marche", detail: "je travaille sans résultat", note: "Ce n'est pas l'effort qui manque, c'est l'endroit où le mettre. On va le placer au bon endroit." },
-      { id: "debut", label: "Je commence tout juste", detail: "je viens de m'y mettre", note: "Parfait : tu n'as aucune mauvaise habitude à désapprendre." },
+      { id: "methode", label: "Le manque de méthode", detail: "je ne sais pas dans quel ordre faire", note: "Tu es sur la bonne voie : la méthode, c'est exactement ce qu'on te donne, étape par étape." },
+      { id: "concentration", label: "J'ai du mal à me concentrer", detail: "je pars dans tous les sens", note: "Bonne nouvelle : ton plan sera découpé en petites tâches, une seule à la fois. C'est ce qui marche." },
+      { id: "essaie", label: "J'essaie, mais je n'y arrive pas", detail: "je travaille sans résultat", note: "Ce n'est pas l'effort qui manque, c'est l'endroit où le mettre. On va le placer au bon endroit." },
+      { id: "debut", label: "Je commence tout juste", detail: "je viens de m'y mettre", note: "La meilleure position : aucune mauvaise habitude à désapprendre, tu pars directement dans le bon sens." },
     ],
   },
   {
     type: "scale",
     id: "persistence",
     kicker: "Ton tempérament",
-    title: "Je suis du genre à persévérer même quand c'est dur.",
-    help: "Personne ne te juge. Ta réponse règle simplement la longueur des étapes qu'on te donnera.",
+    title: "Je suis du genre à persévérer.",
+    help: "Même quand c'est dur. Réponds honnêtement, personne ne te juge.",
   },
   {
     type: "single",
     id: "hours",
-    kicker: "Ton carburant",
-    title: "Tu peux y consacrer combien d'heures par semaine ?",
-    help: "Sois honnête : un SaaS se construit avec de la régularité, pas avec trois nuits blanches.",
-    afterChoice:
-      "Un quart d'heure ou plusieurs heures, ce n'est pas la quantité qui décide, c'est ce que tu en fais. Et c'est là-dessus qu'on t'aide.",
+    kicker: "Ton temps",
+    title: "Combien de temps tu peux y consacrer par semaine ?",
     options: [
-      { id: "low", label: "Moins de 5 h", detail: "le soir, quand tout est calme" },
-      { id: "mid", label: "5 à 15 h", detail: "un vrai projet à côté" },
-      { id: "high", label: "Plus de 15 h", detail: "c'est mon projet principal" },
+      { id: "low", label: "Moins de 5 h", detail: "le soir, quand tout est calme", note: "Ce n'est pas un problème : l'important n'est pas combien tu travailles, c'est comment. Avec un plan précis, quelques heures suffisent." },
+      { id: "mid", label: "5 à 15 h", detail: "un vrai projet à côté", note: "Parfait : c'est largement assez pour lancer ton SaaS et trouver tes premiers clients en quelques semaines." },
+      { id: "high", label: "Plus de 15 h", detail: "c'est mon projet principal", note: "Excellent : avec ce rythme et la bonne méthode, tu peux avancer très vite." },
     ],
   },
   {
     type: "slider",
     id: "revenueGoal",
     kicker: "Ton objectif",
-    title: "Combien tu veux gagner par mois d'ici 3 mois ?",
-    help: "Glisse le curseur. Plus tu vas à droite, plus l'objectif est ambitieux, et plus le chemin change.",
+    title: "Combien veux-tu gagner par mois d'ici 3 mois ?",
+    help: "Glisse le curseur.",
     min: 1000,
     max: 50000,
     stepBy: 500,
     initial: 3000,
   },
   { type: "loading", id: "loading" },
+  { type: "projection", id: "projection" },
   { type: "diagnosis", id: "diagnosis" },
   {
     type: "message",
@@ -261,7 +232,7 @@ export const STEPS: Step[] = [
     illustration: "star",
     kicker: "Bienvenue",
     title: "Bienvenue dans SaaSFounder.",
-    sub: "Notre but : que tu crées ton SaaS et que tu encaisses dès maintenant. Ton idée, le prompt exact pour la construire avec l'IA et le plan pour trouver tes premiers clients, au même endroit.",
+    sub: "Une banque d'idées de SaaS, le prompt exact à coller dans Claude ou Base44, et le plan de tes 30 premiers jours. Rien d'autre.",
     cta: "Suivant",
   },
   {
@@ -269,8 +240,8 @@ export const STEPS: Step[] = [
     id: "ideaIntro",
     illustration: "bulb",
     kicker: "L'idée",
-    title: "On trouve l'idée faite pour toi.",
-    sub: "On part de problèmes que des gens paient déjà pour régler, et on garde celui qui colle à ton temps et à ton objectif.",
+    title: "Trouver des idées qui cartonnent.",
+    sub: "On part de ce qui marche déjà. On cherche ce que leurs clients leur reprochent. Cette faille devient ton angle.",
     cta: "Suivant",
   },
   {
@@ -278,8 +249,8 @@ export const STEPS: Step[] = [
     id: "ai",
     illustration: "phone",
     kicker: "Le prompt",
-    title: "L'IA écrit le code. Toi, tu pilotes.",
-    sub: "Pas besoin de savoir coder : ton prompt de build décrit tout, et ton coach IA t'aide dès que tu bloques, même sur une capture d'écran.",
+    title: "L'IA t'écrit tout. Toi, tu appliques.",
+    sub: "Pas besoin de savoir par où commencer : on écrit ton site en entier, prêt de A à Z et optimisé.",
     cta: "Suivant",
   },
   {
@@ -287,87 +258,160 @@ export const STEPS: Step[] = [
     id: "life",
     illustration: "podium",
     kicker: "L'objectif",
-    title: "Change de vie, une étape à la fois.",
-    sub: "Un SaaS qui tourne, ce sont des revenus qui ne dépendent plus de tes heures. Il est temps de t'y mettre.",
+    title: "Change ta vie.",
+    sub: "Un SaaS qui tourne, ce sont des revenus qui ne dépendent plus de tes heures à toi.",
     cta: "Continuer",
   },
-  // ───────── Le compte : il débloque les résultats.
+  // ───────── Le compte.
   { type: "account", id: "account" },
-  // ───────── Après le compte : l'idée (cherchée pendant le calcul), puis le business, le potentiel, la génération, les formules.
-  { type: "idea", id: "idea" },
+  // ───────── Après le compte : un clic = question suivante, sauf là où une réponse rassure.
   {
     type: "single",
-    id: "payments",
-    kicker: "Tes paiements",
-    title: "Sur quoi tu veux recevoir tes paiements ?",
-    help: "Rien n'est définitif : on prépare ton produit pour ce que tu choisis.",
+    id: "living",
+    kicker: "Ta situation",
+    title: "Aujourd'hui, tu gagnes ta vie comment ?",
+    free: { placeholder: "Ex : je fais des petits boulots…" },
     options: [
-      { id: "stripe", label: "Stripe", detail: "cartes, abonnements, le standard des SaaS", brand: "stripe" },
-      { id: "paypal", label: "PayPal", detail: "le plus connu des acheteurs", brand: "paypal" },
-      { id: "revolut", label: "Revolut", detail: "encaissement rapide, frais bas", brand: "revolut" },
-      { id: "banque", label: "Mon compte bancaire", detail: "les paiements arrivent par virement", icon: Landmark },
+      { id: "salarie", label: "Je suis salarié" },
+      { id: "independant", label: "Je suis indépendant" },
+      { id: "etudiant", label: "Je suis étudiant" },
+      { id: "entre", label: "Je suis entre deux choses" },
+      { id: "activite", label: "J'ai déjà une activité" },
     ],
   },
   {
     type: "single",
-    id: "price",
-    kicker: "Ton prix",
-    title: "Quel prix tu veux facturer à tes clients ?",
-    help: "Par mois et par client. Tu pourras le changer quand tu veux.",
+    id: "stage",
+    kicker: "Ton point de départ",
+    title: "Tu en es où avec le business ?",
     options: [
-      { id: "9", label: "9 €", detail: "par mois · beaucoup de petits clients" },
-      { id: "29", label: "29 €", detail: "par mois · le prix le plus courant" },
-      { id: "79", label: "79 €", detail: "par mois · pour des pros" },
-      { id: "199", label: "199 €", detail: "par mois · peu de clients, qui paient cher" },
+      { id: "rien", label: "Je n'ai jamais rien lancé" },
+      { id: "abandon", label: "J'ai lancé, puis abandonné" },
+      { id: "vendu", label: "J'ai déjà vendu quelque chose" },
+      { id: "tourne", label: "J'ai déjà un truc qui tourne" },
+    ],
+  },
+  {
+    type: "single",
+    id: "frustration",
+    kicker: "Ce qui t'énerve",
+    title: "Qu'est-ce qui t'énerve le plus dans ta situation ?",
+    free: { placeholder: "Ex : je me sens bloqué…" },
+    options: [
+      { id: "plafond", label: "Mes revenus sont plafonnés", note: "C'est normal de ressentir ça. Un SaaS, c'est justement des revenus qui n'ont pas de plafond : chaque client s'ajoute aux autres." },
+      { id: "temps", label: "Je n'ai plus de temps à moi", note: "Tu as raison de vouloir changer ça. Un business qui encaisse chaque mois, c'est du temps que tu récupères." },
+      { id: "autres", label: "Je vois des gens réussir", note: "C'est normal de penser ça, et c'est une bonne chose : si eux y arrivent, toi aussi. Il te manquait juste la méthode." },
+      { id: "peur", label: "J'ai peur de rater", note: "Tout le monde a peur au début. Avec un plan clair et la garantie 48 h, tu avances sans prendre de risque inutile." },
+    ],
+  },
+  {
+    type: "single",
+    id: "blocker",
+    kicker: "Le vrai blocage",
+    title: "Qu'est-ce qui t'a arrêté jusqu'ici ?",
+    free: { placeholder: "Ex : je ne savais pas par où commencer…" },
+    options: [
+      { id: "idees", label: "Trouver les bonnes idées" },
+      { id: "produit", label: "Construire le produit" },
+      { id: "clients", label: "Trouver les clients" },
+      { id: "bout", label: "Aller au bout" },
+    ],
+  },
+  {
+    type: "single",
+    id: "limits",
+    kicker: "Tes limites",
+    title: "Qu'est-ce que tu refuses de faire, même pour l'argent ?",
+    free: { placeholder: "Ex : démarcher mes proches…" },
+    options: [
+      { id: "appels", label: "Passer des appels de vente", note: "Pas de souci, c'est tout à fait normal : ton plan est fait pour trouver des clients sans appel." },
+      { id: "video", label: "Me montrer en vidéo", note: "Aucun problème : il existe plein de façons de faire du contenu sans te montrer, et ton plan en tient compte." },
+      { id: "rien", label: "Rien, je suis prêt à tout", note: "Cette énergie, c'est exactement ce qui fait la différence. On va la mettre au bon endroit." },
+    ],
+  },
+  {
+    type: "single",
+    id: "today",
+    kicker: "Aujourd'hui",
+    title: "À quoi t'attends-tu pour aujourd'hui ?",
+    options: [
+      { id: "vente", label: "Générer une première vente", note: "C'est possible, et c'est exactement le cap qu'on se fixe avec toi : tout va bien se passer." },
+      { id: "idee", label: "Trouver mon idée de SaaS gagnante", note: "Bonne nouvelle : ton idée est déjà en train d'être trouvée. Tu la découvres dans quelques instants." },
+      { id: "enligne", label: "Mettre mon premier SaaS en ligne", note: "Faisable aujourd'hui : ton prompt écrit ton site en entier, tu n'as plus qu'à le coller." },
+    ],
+  },
+  {
+    type: "single",
+    id: "deeper",
+    kicker: "La vie derrière l'argent",
+    title: "Au fond, tu cherches quoi ?",
+    free: { placeholder: "Ex : du temps avec ma famille…" },
+    options: [
+      { id: "seul", label: "Un business qui tourne tout seul", note: "C'est tout l'intérêt d'un SaaS : il encaisse chaque mois, même quand tu fais autre chose." },
+      { id: "quitter", label: "Quitter ma situation actuelle", note: "Tu as raison de viser ça. Un revenu qui tombe chaque mois, c'est ce qui te permettra de partir sereinement." },
+      { id: "liberte", label: "Une liberté totale", note: "La liberté de choisir ton temps et ton lieu : c'est exactement ce qu'un SaaS rend possible." },
+      { id: "prouver", label: "Prouver que j'en suis capable", note: "Tu l'es. Et ton premier client va te le prouver plus vite que tu ne le penses." },
     ],
   },
   {
     type: "single",
     id: "deadline",
-    kicker: "Ta première vente",
-    title: "Quand veux-tu faire ta première vente ?",
-    help: "Une date change tout : elle décide de la taille du produit qu'on vise et de ton rythme.",
+    kicker: "Ton échéance",
+    title: "D'ici quand ça doit marcher ?",
     options: [
-      { id: "aujourdhui", label: "Aujourd'hui" },
-      { id: "semaine", label: "Cette semaine" },
-      { id: "mois", label: "Dans le mois" },
+      { id: "aujourdhui", label: "Aujourd'hui", note: "Ambitieux, et c'est tant mieux : on va tout faire pour que ta première vente tombe vite." },
+      { id: "semaine", label: "Dans une semaine", note: "Tout à fait réaliste : une semaine, c'est le temps de lancer ton site et de faire tes premières vidéos." },
+      { id: "2semaines", label: "Dans 2 semaines", note: "Un objectif cohérent : tu as le temps de bien faire les choses et d'aller jusqu'à ta première vente." },
+      { id: "mois", label: "Dans 1 mois", note: "Très réaliste : en un mois, avec la méthode, tu as tout le temps de lancer et de vendre." },
     ],
   },
   {
     type: "single",
-    id: "autoClients",
-    kicker: "Ton temps",
-    title: "Tu veux un business qui tourne seul sans toi ?",
+    id: "audience",
+    kicker: "Tes clients",
+    title: "Tu préfères vendre à qui ?",
     options: [
-      {
-        id: "oui",
-        label: "Oui",
-        detail: "il encaisse pendant que je fais autre chose",
-        note: "Noté : un abonnement encaisse chaque mois sans toi, et ton plan marketing est taillé pour faire venir des clients sans démarchage.",
-      },
-      { id: "non", label: "Non", detail: "je veux m'en occuper tous les jours", note: "D'accord : ton plan te dit quoi faire chaque jour pour faire grandir ton business." },
+      { id: "b2c", label: "Aux particuliers", detail: "des personnes, pour leur vie perso (B2C)" },
+      { id: "b2b", label: "Aux professionnels", detail: "des entreprises, des artisans, des indépendants (B2B)" },
     ],
   },
   {
-    type: "single",
-    id: "doneForYou",
-    kicker: "Ton business",
-    title: "Tu veux qu'on le fasse à ta place ?",
-    help: "(automatisé)",
-    options: [
-      {
-        id: "oui",
-        label: "Oui",
-        detail: "je veux que ce soit fait pour moi",
-        note: "Noté : le Pilote auto crée ton dépôt, ta base de données et branche ton domaine pour toi. Toi, tu colles le prompt et tu valides.",
-      },
-      { id: "non", label: "Non", detail: "je veux le construire moi-même", note: "D'accord : tu construis avec le prompt, étape par étape, et l'IA t'explique tout." },
-    ],
+    type: "text",
+    id: "oneYear",
+    kicker: "Récap",
+    title: "Décris en une phrase la situation dans laquelle tu veux être dans 1 an.",
+    placeholder: "Ex : vivre de mon SaaS et avoir quitté mon job",
+    optional: true,
   },
-  { type: "potential", id: "potential" },
-  { type: "build", id: "build" },
-  { type: "value", id: "value" },
+  {
+    type: "message",
+    id: "cap",
+    illustration: "target",
+    kicker: "Ton cap",
+    title: "Tout à fait réaliste. Et on va le faire avec toi.",
+    cta: "Continuer",
+  },
+  { type: "roadmap", id: "roadmap" },
+  { type: "idea", id: "idea" },
+  {
+    type: "message",
+    id: "method",
+    illustration: "rocket",
+    kicker: "Ce qui te retient",
+    title: "Une seule chose te retient : une méthode claire.",
+    sub: "Ce n'est pas un problème de temps, de motivation ni de talent. C'est un problème de méthode, et une structure à appliquer.",
+    cta: "Voir les formules",
+  },
   { type: "commit", id: "commit" },
+  {
+    type: "message",
+    id: "guarantee",
+    illustration: "star",
+    kicker: "Notre promesse",
+    title: "On a une promesse à te faire.",
+    sub: "Si tu ne fais pas tes premiers résultats en 48 heures en appliquant la méthode, on te rembourse intégralement (sous conditions).",
+    cta: "J'ai compris",
+  },
   { type: "plans", id: "plans" },
 ];
 

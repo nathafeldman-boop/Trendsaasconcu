@@ -27,6 +27,7 @@ function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingS
 const PROMISE_DEADLINES: Record<string, string> = {
   aujourdhui: "aujourd'hui",
   semaine: "cette semaine",
+  "2semaines": "d'ici 2 semaines",
   mois: "dans le mois",
   "3mois": "d'ici 3 mois",
 };

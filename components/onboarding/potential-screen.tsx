@@ -8,7 +8,7 @@ import { StepShell } from "@/components/onboarding/step-shell";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
 import { PaymentsPhone } from "@/components/ui/payments-phone";
-import { DEFAULT_DIAGNOSIS, DIAGNOSIS, potential, type Answers } from "@/components/onboarding/funnel";
+import { DEFAULT_DIAGNOSIS, DIAGNOSIS, REFERENCE_PRICE, potential, type Answers } from "@/components/onboarding/funnel";
 import type { ShellProps } from "@/components/onboarding/funnel-screens";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,7 @@ const PAYMENT_LABEL: Record<string, string> = { stripe: "Stripe", paypal: "PayPa
 const FIRST_SALE_LABEL: Record<string, string> = {
   aujourdhui: "aujourd'hui",
   semaine: "cette semaine",
+  "2semaines": "d'ici 2 semaines",
   mois: "dans le mois",
   "3mois": "d'ici 3 mois",
 };
@@ -192,15 +193,40 @@ export function PhoneScreen({ shell, answers, onNext }: { shell: ShellProps; ans
  * their goal alone (always above it), at the reference price until their
  * idea is found. Labelled as a scenario.
  */
+/** Where the first month's revenue would come from, by lever (a "non" moves its share to the product). */
+function projection(answers: Answers) {
+  const goal = Number(answers.revenueGoal) || 3000;
+  const price = REFERENCE_PRICE;
+  const target = goal * 0.48;
+  const round = (n: number) => Math.round(n / 100) * 100;
+  const low = round(target * 0.86);
+  const high = round(target * 1.1);
+  const shares = [
+    { id: "produit", label: "Ton produit", share: 0.55, color: "#f4f4f5" },
+    { id: "influenceurs", label: "Influenceurs", share: answers.lever_influenceurs === "non" ? 0 : 0.27, color: "#a78bfa" },
+    { id: "clippers", label: "Clippers", share: answers.lever_clippers === "non" ? 0 : 0.18, color: "#3ee39b" },
+  ];
+  const others = shares.slice(1).reduce((s, x) => s + x.share, 0);
+  shares[0].share = 1 - others;
+  const parts = shares
+    .filter((x) => x.share > 0)
+    .map((x) => ({ ...x, low: round(low * x.share), high: round(high * x.share) }));
+  const customers = Math.round(target / price);
+  return { goal, price, low, high, customers, total: customers * price, parts };
+}
+
 export function ProjectionScreen({ shell, answers, onNext }: { shell: ShellProps; answers: Answers; onNext: () => void }) {
-  const { goal, amount, price, customers } = potential(answers);
+  const { low, high, customers, price, total, parts } = projection(answers);
   return (
     <StepShell
       {...shell}
       eyebrow="Ton potentiel"
       title={
         <>
-          Tu peux viser <span className="font-serif italic tracking-normal text-accent">{eur(amount)} par mois.</span>
+          Dès le 1er mois, tu peux viser{" "}
+          <span className="font-serif italic tracking-normal text-accent">
+            {eur(low)} à {eur(high)}.
+          </span>
         </>
       }
       footer={
@@ -213,27 +239,41 @@ export function ProjectionScreen({ shell, answers, onNext }: { shell: ShellProps
         initial={{ opacity: 0, y: 14, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-panel rounded-[24px] p-6 text-center"
+        className="glass-panel rounded-[24px] p-6"
       >
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-faint">Ton potentiel</p>
-        <p className="mt-2 font-display text-[52px] font-semibold leading-none tracking-[-0.04em] text-accent">
-          <CountUp value={amount} format={(n) => eur(n)} />
+        <p className="text-center font-display text-[44px] font-semibold leading-none tracking-[-0.04em] text-ink">
+          <CountUp value={customers} format={(n) => String(Math.round(n))} />
         </p>
-        <p className="mt-2 font-body text-[14px] text-ink-muted">par mois</p>
-        <div className="mt-6 grid grid-cols-3 gap-3 border-t border-ink/10 pt-5">
-          {[
-            { value: String(customers), label: "clients" },
-            { value: eur(price), label: "par mois" },
-            { value: eur(goal), label: "ton objectif" },
-          ].map((stat) => (
-            <div key={stat.label}>
-              <p className="font-display text-[20px] font-semibold text-ink">{stat.value}</p>
-              <p className="font-body text-[11.5px] text-ink-faint">{stat.label}</p>
-            </div>
+        <p className="mt-2 text-center font-body text-[14px] text-ink-muted">
+          clients à {eur(price)} par mois = <span className="font-semibold text-ink">{eur(total)} par mois</span>
+        </p>
+
+        <div className="mt-6 flex h-3 overflow-hidden rounded-full bg-ink/10">
+          {parts.map((p, i) => (
+            <motion.div
+              key={p.id}
+              initial={{ width: 0 }}
+              animate={{ width: `${p.share * 100}%` }}
+              transition={{ delay: 0.3 + i * 0.15, duration: 0.6 }}
+              style={{ background: p.color }}
+            />
           ))}
         </div>
+        <ul className="mt-5 flex flex-col gap-3">
+          {parts.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 font-body text-[14.5px]">
+              <span className="flex items-center gap-2.5 text-ink-muted">
+                <span className="size-3 rounded-full" style={{ background: p.color }} />
+                {p.label}
+              </span>
+              <span className="font-semibold tabular-nums text-ink">
+                {eur(p.low)} à {eur(p.high)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </motion.div>
-      <p className="mt-4 text-center font-body text-[11.5px] text-ink-faint">Scénario, pas une promesse.</p>
+      <p className="mt-6 text-center font-body text-[10.5px] text-ink-faint">Ceci est un scénario, pas une promesse.</p>
     </StepShell>
   );
 }
@@ -251,7 +291,7 @@ export function DiagnosisScreen({ shell, answers, onNext }: { shell: ShellProps;
           {diagnosis.strong} <span className="font-serif italic tracking-normal text-accent">{diagnosis.soft}</span>
         </>
       }
-      subtitle="Pas d'inquiétude : SaaSFounder te guide à chaque étape, et l'IA fait le gros du travail."
+      subtitle="Il te manque la méthode et les outils clés en main. Pas d'inquiétude : SaaSFounder s'occupe de tout à ta place."
       footer={
         <Button onClick={onNext} className="w-full">
           Continuer

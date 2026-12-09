@@ -1,5 +1,6 @@
 "use client";
 
+import { RoadmapScreen, TrustScreen } from "@/components/onboarding/trust-screens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -187,6 +188,10 @@ export function OnboardingWizard() {
         return <MessageScreen shell={shell} step={step} onNext={next} />;
       case "saas101":
         return <Saas101Screen shell={shell} onNext={next} />;
+      case "trust":
+        return <TrustScreen shell={shell} onNext={next} />;
+      case "roadmap":
+        return <RoadmapScreen shell={shell} onNext={next} />;
       case "analysis":
         return <AnalysisScreen shell={shell} answers={answers} onNext={next} />;
       case "loading":

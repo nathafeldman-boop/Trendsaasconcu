@@ -133,7 +133,7 @@ export function SingleScreen({ shell, step, answers, onAnswer, onNext }: ScreenP
           // Full width under a grid of tiles, like the other rows elsewhere.
           <div className={step.grid ? "col-span-2" : undefined}>
             <ChoiceOption
-              label="Autre chose"
+              label="Ma réponse n'est pas dans la liste"
               detail="je l'écris avec mes mots"
               icon={<PenLine className="size-5" strokeWidth={1.75} />}
               selected={picked === FREE_ID}
@@ -312,8 +312,8 @@ export function SliderScreen({ shell, step, answers, onAnswer, onNext }: ScreenP
 
         <div className="mt-6 h-px bg-ink/10" />
         <p className="mt-5 font-body text-[14px] leading-relaxed text-ink-muted">
-          {idea ? `Avec ${idea.title} à ${price} € par mois et par client` : `À ${price} € par mois et par client`}, ça fait{" "}
-          <span className="font-medium text-accent">{Math.ceil(value / price)} clients</span> à trouver.
+          Exemple : si tu factures tes clients {price} € par mois, il te faudra juste{" "}
+          <span className="font-medium text-accent">{Math.ceil(value / price)} clients</span>. C&apos;est bien plus accessible qu&apos;il n&apos;y paraît.
         </p>
         <AnimatePresence mode="wait">
           <motion.p
@@ -403,16 +403,21 @@ export function Saas101Screen({ shell, onNext }: { shell: ShellProps; onNext: ()
       {...shell}
       eyebrow="En trente secondes"
       title="Un SaaS, c'est quoi ?"
-      subtitle="Un site qui t'appartient, que tu construis avec l'IA, et sur lequel des gens paient un abonnement pour utiliser ton service. Tu le construis une fois, il encaisse chaque mois."
+      subtitle="Un SaaS, c'est un site qui t'appartient, que tu construis avec l'IA, et sur lequel des gens paient un abonnement pour utiliser ton service. Tu le construis une fois, et il encaisse chaque mois."
       footer={<ContinueButton onClick={onNext}>Compris</ContinueButton>}
     >
-      <RecurringRevenue />
-      <div className="glass-panel mt-4 flex gap-4 rounded-[16px] p-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-accent/40 font-mono text-sm text-accent">€</span>
-        <p className="font-body text-[14px] leading-relaxed text-ink-muted">
-          Un abonnement à {REFERENCE_PRICE} € rapporte {REFERENCE_PRICE} € <span className="text-ink">chaque mois</span>. Avec 60 clients, tu
-          dépasses 2 900 € par mois.
-        </p>
+      <div className="glass-panel flex gap-4 rounded-[16px] p-4">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-accent/40 font-display text-sm font-semibold text-accent">1</span>
+        <div>
+          <p className="font-display text-[17px] font-semibold text-ink">Les revenus s&apos;accumulent tous les mois.</p>
+          <p className="mt-1 font-body text-[14px] leading-relaxed text-ink-muted">
+            Un abonnement se répète le mois d&apos;après. Si tu factures {REFERENCE_PRICE} € par mois, chaque client te rapporte{" "}
+            {REFERENCE_PRICE} € <span className="text-ink">tous les mois</span>. Avec 60 clients, tu fais déjà près de 3 000 € par mois. Ultra simple.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4">
+        <RecurringRevenue />
       </div>
     </StepShell>
   );
@@ -474,7 +479,7 @@ export function LoadingScreen({ shell, answers, onAnswer, onNext }: Omit<ScreenP
 
   useEffect(() => {
     if (lever !== null) return;
-    const thresholds = [35, 70];
+    const thresholds = [30, 50];
     const id = window.setInterval(() => {
       const current = progressRef.current;
       const next = Math.min(100, current + 0.9);
@@ -649,6 +654,7 @@ export function PlansScreen({ shell, answers }: { shell: ShellProps; answers: An
 const PROMISE_DEADLINES: Record<string, string> = {
   aujourdhui: "aujourd'hui",
   semaine: "cette semaine",
+  "2semaines": "d'ici 2 semaines",
   mois: "dans le mois",
   "3mois": "d'ici 3 mois",
 };
