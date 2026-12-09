@@ -96,7 +96,7 @@ async function productFor(stripe: Stripe, plan: Plan, origin: string) {
   const product = await stripe.products.create(
     {
       ...PRODUCTS[plan.id],
-      images: [`${origin}/brand/stripe-icon.png`],
+      images: [`${origin}/brand/checkout-promise.png`],
       statement_descriptor: "SAASFOUNDER",
       metadata: { plan: plan.id },
     },

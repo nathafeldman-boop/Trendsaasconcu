@@ -16,7 +16,8 @@ function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingS
   return {
     display_name: "SaaSFounder",
     background_color: "#ffffff",
-    button_color: "#0fb5b1",
+    // Black on the white page: the pay button is what the eye must find.
+    button_color: "#000000",
     border_style: "rounded",
     font_family: "inter",
     icon: { type: "url", url: `${origin}/brand/stripe-icon.png` },
@@ -47,7 +48,7 @@ function promiseMessage(firstName: string | null, answers: Record<string, unknow
 }
 
 function submitMessage(plan: Plan, tier: PriceTier) {
-  const guarantee = "Satisfait ou remboursé 48 h ([conditions](https://www.saasfounder.fr/remboursement)).";
+  const guarantee = "✅ Satisfait ou remboursé : pas de résultat sous 48 h, tu es remboursé en totalité ([conditions](https://www.saasfounder.fr/remboursement)).";
   const bank = "Ta banque peut te demander de valider dans son appli.";
   if (plan.billing.mode === "payment") return `${guarantee} Paiement unique, accès à vie, immédiat. ${bank}`;
   const billing = plan.billing;
