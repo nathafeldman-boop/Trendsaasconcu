@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, Landmark, Loader2, RotateCcw } from "lucide-react";
 import { Beetle } from "@/components/simulation/beetle";
 import { CountUp } from "@/components/ui/count-up";
 import { potential } from "@/components/onboarding/funnel";
 import { cn } from "@/lib/utils";
+import { SaasLanding } from "@/components/simulation/landing-pages";
 
 // Replay of the creation flow for filming (on a computer or a phone):
 // goal → first sale → price → payments → time → done for you → potential
@@ -653,6 +654,38 @@ function BuildingPage({ idea, price, stage }: { idea: Idea; price: number; stage
   );
 }
 
+function AutoScroll({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let stop = false;
+    let raf = 0;
+    const halt = () => (stop = true);
+    el.addEventListener("pointerdown", halt);
+    el.addEventListener("wheel", halt);
+    el.addEventListener("touchstart", halt);
+    const start = performance.now() + 1800;
+    const tick = (now: number) => {
+      if (stop) return;
+      if (now > start) el.scrollTop += 0.9;
+      if (el.scrollTop + el.clientHeight < el.scrollHeight - 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointerdown", halt);
+      el.removeEventListener("wheel", halt);
+      el.removeEventListener("touchstart", halt);
+    };
+  }, []);
+  return (
+    <div ref={ref} className="max-h-[58vh] overflow-y-auto overscroll-contain [scrollbar-width:none] lg:max-h-[62vh]">
+      {children}
+    </div>
+  );
+}
+
 function LiveScreen({ idea, price, onReplay }: { idea: Idea; price: number; onReplay: () => void }) {
   const url = `${slug(idea.title)}.fr`;
   return (
@@ -694,58 +727,9 @@ function LiveScreen({ idea, price, onReplay }: { idea: Idea; price: number; onRe
           </span>
         </div>
 
-        <div className="px-5 pb-5 pt-4 lg:px-8 lg:pb-12 lg:pt-8">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 lg:gap-3">
-              <span
-                className="flex size-8 items-center justify-center rounded-[8px] text-[15px] font-bold text-white lg:size-8 lg:text-[15px]"
-                style={{ background: idea.color }}
-              >
-                {idea.title[0]}
-              </span>
-              <span className="text-[18px] font-bold text-black lg:text-[18px]">{idea.title}</span>
-            </span>
-            <span className="rounded-[8px] px-3 py-1.5 text-[13px] font-bold text-white lg:px-5 lg:py-2.5 lg:text-[14px]" style={{ background: idea.color }}>
-              Essai gratuit
-            </span>
-          </div>
-
-          <div className="lg:mt-6 lg:grid lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-12">
-            <div>
-              <h2 className="mt-5 font-display text-[26px] font-bold leading-[1.08] tracking-[-0.03em] text-black lg:text-[36px]">{idea.pitch}</h2>
-              <p className="mt-3 text-[16px] leading-snug text-neutral-600 lg:text-[16px]">{idea.target}</p>
-              <div className="mt-5 flex gap-2 lg:gap-3">
-                <span
-                  className="whitespace-nowrap rounded-[12px] px-4 py-3 text-[14px] font-bold text-white lg:px-6 lg:py-4 lg:text-[15px]"
-                  style={{ background: idea.color }}
-                >
-                  Commencer gratuitement
-                </span>
-                <span className="whitespace-nowrap rounded-[12px] border border-black/15 px-4 py-3 text-[14px] font-bold text-black lg:px-6 lg:py-4 lg:text-[15px]">
-                  Voir la démo
-                </span>
-              </div>
-            </div>
-            <div className="mt-5 rounded-[18px] border-2 p-4 text-center lg:mt-7 lg:p-8" style={{ borderColor: idea.color }}>
-              <p className="text-[14px] font-bold uppercase tracking-[0.12em] text-neutral-500 lg:text-[14px]">Abonnement</p>
-              <p className="mt-1 font-display text-[40px] font-bold leading-none text-black lg:text-[44px]">
-                {price} €<span className="text-[18px] font-medium text-neutral-500 lg:text-[17px]"> / mois</span>
-              </p>
-              <p className="mt-2 text-[14px] text-neutral-500 lg:text-[14px]">Sans engagement · paiement par carte</p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-2 lg:mt-6 lg:grid-cols-3 lg:gap-4">
-            {idea.features.map((f) => (
-              <div key={f} className="flex items-center gap-3 rounded-[12px] bg-neutral-50 px-4 py-3 lg:px-5 lg:py-5">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full lg:size-8" style={{ background: idea.color }}>
-                  <Check className="size-3.5 text-white lg:size-4" strokeWidth={3} />
-                </span>
-                <span className="text-[16px] font-medium text-black lg:text-[15px]">{f}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <AutoScroll>
+          <SaasLanding id={idea.title} price={price} url={url} />
+        </AutoScroll>
       </motion.div>
 
     </Frame>
