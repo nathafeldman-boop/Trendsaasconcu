@@ -21,10 +21,11 @@ import {
 } from "@/lib/stripe/plans";
 import { startOffer, syncOffer, useNow, useOfferDeadline } from "@/lib/offer";
 import { checkoutExtras, setChoice, useChoice } from "@/lib/checkout-choices";
-import { SUPPORT_EMAIL, whatsappLink } from "@/lib/legal";
+import { whatsappLink } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { InAppBrowserHint } from "@/components/pricing/in-app-browser-hint";
+import { PayContract } from "@/components/pricing/pay-contract";
 import { track } from "@/lib/analytics/track";
 
 const EXIT_SEEN_KEY = "sf_exit_offer_seen";
@@ -397,9 +398,13 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
       toSignup();
       return;
     }
-    // Signed in: straight to Stripe, no extra screen.
+    // Signed in: they sign the contract with their thumb, then Stripe opens.
+    setLoading(null);
     setExitOpen(false);
-    await pay(planId, offer, key);
+    setConfirm({ planId, offer });
+    track("contract_shown", { plan: planId, tier: offer ?? tier });
+    // In Stripe from this screen on, even if they stop here.
+    fetch("/api/checkout/customer", { method: "POST" }).catch(() => {});
   }
 
   /** From the last screen: open Stripe Checkout (retried once if the network hiccups). */
@@ -680,195 +685,26 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
 
       <AnimatePresence>
         {confirm && (
-          <LastStep
-            plan={confirm.offer ? { ...lifetime, price: euros(EXIT_OFFER_CENTS), period: "une fois" } : plans.find((p) => p.id === confirm.planId) ?? planFor(confirm.planId, tier)}
-            others={plans.filter((p) => confirm.offer || p.id !== confirm.planId)}
-            remaining={running ? remaining : null}
-            goal={goal ?? null}
+          <PayContract
+            {...(() => {
+              const p = confirm.offer ? { price: euros(EXIT_OFFER_CENTS), period: "une fois" } : (plans.find((x) => x.id === confirm.planId) ?? planFor(confirm.planId, tier));
+              return { price: p.price, period: p.period === "/ 3 mois" ? "tous les 3 mois" : p.period.replace(/^\/ /, "par ") };
+            })()}
             loading={loading === "pay"}
             error={error}
-            onPay={() => pay(confirm.planId, confirm.offer)}
+            onSigned={() => {
+              track("contract_signed", { plan: confirm.planId });
+              pay(confirm.planId, confirm.offer);
+            }}
             onClose={() => {
-              track("last_step_closed", { plan: confirm.planId });
+              track("contract_closed", { plan: confirm.planId });
               setConfirm(null);
               setError(null);
+              setLoading(null);
             }}
           />
         )}
       </AnimatePresence>
     </div>
-  );
-}
-
-/** Between the plan and Stripe: full screen, what happens next, the time left, the guarantee and the promise. */
-function LastStep({
-  plan,
-  others,
-  remaining,
-  goal,
-  loading,
-  error,
-  onPay,
-  onClose,
-}: {
-  plan: { label: string; price: string; period: string };
-  /** The other plans and what Stripe would show for each, so the amount on Stripe is never a surprise. */
-  others: { id: string; label: string; price: string; period: string }[];
-  remaining: number | null;
-  goal: number | null;
-  loading: boolean;
-  error: string | null;
-  onPay: () => void;
-  onClose: () => void;
-}) {
-  const lastMinute = remaining !== null && remaining <= 60_000;
-  const payLabel = `Payer ${plan.price} ${plan.period === "une fois" ? "maintenant" : plan.period}`;
-  const amountLine = `${plan.price}${plan.period === "une fois" ? " (paiement unique)" : ` ${plan.period}`}`;
-  // "Retour" asks once before letting go: going back is going back on the promise.
-  const [leaving, setLeaving] = useState(false);
-  return (
-    <motion.div
-      className="fixed inset-0 z-[140] overflow-y-auto bg-canvas"
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 30 }}
-      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="last-step-title"
-    >
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-5">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => (leaving ? onClose() : setLeaving(true))}
-            className="font-body text-[14px] text-ink-faint transition-colors hover:text-ink"
-          >
-            ← Retour
-          </button>
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">Dernière étape</span>
-        </div>
-
-        {leaving && (
-          <div className="mt-4 rounded-[18px] border border-amber-300/40 bg-amber-300/10 p-4">
-            <p className="font-display text-[17px] font-semibold text-ink">Ne reviens pas sur ta promesse.</p>
-            <p className="mt-1 font-body text-[14px] leading-relaxed text-ink-muted">
-              Tu as fait le plus dur : ton idée est prête. Revenir en arrière maintenant, c&apos;est laisser ton projet de côté. Il ne te reste que ce paiement.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setLeaving(false)} className="rounded-full bg-accent px-4 py-2 font-body text-[14px] font-semibold text-canvas">
-                Je reste et je paie
-              </button>
-              <button type="button" onClick={onClose} className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-faint">
-                Changer de formule
-              </button>
-            </div>
-          </div>
-        )}
-
-        <h3 id="last-step-title" className="mt-6 font-display text-[34px] font-semibold leading-[1.05] text-ink">
-          C&apos;est l&apos;heure du paiement.
-        </h3>
-        <p className="mt-2 font-body text-[15px] leading-relaxed text-ink-muted">
-          Formule {plan.label} · <span className="font-semibold text-ink">{plan.price} {plan.period}</span>
-        </p>
-
-        <div className="mt-4 rounded-[18px] border border-ink/15 bg-ink/[0.04] p-5">
-          <p className="font-body text-[14px] text-ink-muted">Sur la page Stripe, tu vas voir exactement :</p>
-          <p className="mt-1 font-display text-[40px] font-semibold leading-none text-ink">{plan.price}</p>
-          <p className="mt-1 font-body text-[14px] text-ink-muted">
-            {plan.period === "une fois" ? "en une seule fois, accès à vie" : `${plan.period}, résiliable à tout moment`} · formule {plan.label}
-          </p>
-          {others.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-1 border-t border-ink/10 pt-3 font-body text-[13px] text-ink-faint">
-              {others.map((o) => (
-                <li key={o.id}>
-                  Formule {o.label} : page Stripe de {o.price} {o.period === "une fois" ? "(une fois)" : o.period}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {remaining !== null && (
-          <div className={cn("mt-5 rounded-[18px] border px-5 py-4", lastMinute ? "border-red-400/40 bg-red-400/10" : "border-amber-300/30 bg-amber-300/10")}>
-            <p className="font-body text-[14px] text-ink-muted">Ton prix de bienvenue est réservé encore</p>
-            <p className={cn("font-display text-[44px] font-semibold leading-none tabular-nums", lastMinute ? "text-red-300" : "text-amber-200")}>
-              {formatCountdown(remaining)}
-            </p>
-            <p className="mt-1 font-body text-[12.5px] text-ink-faint">Ensuite, le prix remonte.</p>
-          </div>
-        )}
-
-        <div className="mt-4 rounded-[18px] border border-accent/35 bg-accent/[0.06] p-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">Ta promesse</p>
-          <p className="mt-2 font-display text-[19px] font-semibold leading-snug text-ink">
-            Tu t&apos;es engagé à {goal ? `atteindre ${goal.toLocaleString("fr-FR")} € par mois avec ton SaaS` : "lancer ton SaaS"}.
-          </p>
-          <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">
-            Tu as dit que tu irais jusqu&apos;au bout, et tu es à 2 clics de ton objectif. C&apos;est maintenant que ça se joue.
-          </p>
-        </div>
-
-        <div className="mt-4 rounded-[18px] border border-success/35 bg-success/10 p-5">
-          <p className="flex items-center gap-2 font-display text-[19px] font-semibold text-ink">
-            <ShieldCheck className="size-5 text-success" /> Satisfait ou remboursé
-          </p>
-          <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">
-            Tu appliques la méthode pendant 48 h, tu ne fais aucune vente : on te rembourse la totalité.{" "}
-            <Link href="/remboursement" target="_blank" className="underline underline-offset-2 hover:text-ink">
-              Voir les conditions
-            </Link>
-          </p>
-        </div>
-
-        <div className="mt-4 rounded-[18px] border border-ink/12 bg-ink/[0.03] p-5">
-          <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-ink">
-            <Lock className="size-4 text-accent" /> Tu vas arriver sur la page de paiement sécurisée Stripe
-          </p>
-          <ol className="mt-3 flex flex-col gap-2 font-body text-[14px] leading-snug text-ink-muted">
-            <li>
-              <span className="font-semibold text-ink">1.</span> Stripe, le leader mondial du paiement en ligne, encaisse pour nous : on ne voit jamais ta carte.
-            </li>
-            <li>
-              <span className="font-semibold text-ink">2.</span> Paie par carte ou PayPal. Garde ton téléphone à côté : ta banque peut te demander de valider dans son appli.
-            </li>
-            <li>
-              <span className="font-semibold text-ink">3.</span> Sur la page Stripe, le paiement est au nom de notre société, <span className="font-semibold text-ink">SMARTAPP</span> : c&apos;est normal, c&apos;est bien SaaSFounder.
-            </li>
-            <li>
-              <span className="font-semibold text-ink">4.</span> Paiement validé : tu reviens directement dans ton espace, accès immédiat.
-            </li>
-          </ol>
-        </div>
-
-        <div className="mt-4 rounded-[18px] border border-accent/35 bg-accent/[0.06] p-5">
-          <p className="font-display text-[19px] font-semibold leading-snug text-ink">Ne reviens pas sur ta décision.</p>
-          <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">
-            Le bouton ci-dessous, c&apos;est le paiement : tu cliques, tu arrives sur Stripe, tu paies {amountLine}, et ton SaaS démarre aujourd&apos;hui.
-            C&apos;est le moment. Tu as tout ce qu&apos;il faut pour réussir : ton idée, ta méthode, et 48 h de garantie si tu ne fais aucune vente.
-          </p>
-        </div>
-
-        <div className="sticky bottom-0 -mx-5 mt-5 bg-gradient-to-t from-canvas from-70% to-transparent px-5 pb-1 pt-4">
-          <Button showArrow={!loading} disabled={loading} onClick={onPay} className="w-full">
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <Loader2 className="size-4 animate-spin" /> Ouverture du paiement sécurisé...
-              </span>
-            ) : (
-              payLabel
-            )}
-          </Button>
-          {error && <p className="mt-2 text-center font-body text-[13px] text-red-400">{error}</p>}
-          <p className="mt-2 text-center font-body text-[12px] text-ink-faint">
-            Un doute ? Écris-nous :{" "}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2 hover:text-ink">
-              {SUPPORT_EMAIL}
-            </a>
-          </p>
-        </div>
-      </div>
-    </motion.div>
   );
 }
