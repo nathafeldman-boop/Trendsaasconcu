@@ -236,32 +236,17 @@ function Guarantee() {
   );
 }
 
-function ConsentBoxes({ highlight }: { highlight: boolean }) {
-  const terms = useChoice("terms");
+function ConsentBoxes() {
   const reminder = useChoice("reminder");
   return (
     <div className="flex flex-col gap-3">
-      <label
-        id="consent-terms"
-        className={cn(
-          "flex cursor-pointer items-start gap-2.5 font-body text-[13px] leading-relaxed text-ink-muted transition-colors",
-          highlight && !terms && "text-red-300"
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={terms}
-          onChange={(e) => setChoice("terms", e.target.checked)}
-          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]"
-        />
-        <span>
-          J&apos;ai 16 ans ou plus, j&apos;accepte les{" "}
-          <Link href="/conditions" className="underline underline-offset-2 hover:text-ink">
-            CGV
-          </Link>{" "}
-          et je demande l&apos;accès immédiat à mon espace : je renonce à mon délai de rétractation de 14 jours.
-        </span>
-      </label>
+      <p id="consent-terms" className="font-body text-[13px] leading-relaxed text-ink-muted">
+        En cliquant sur une formule, tu confirmes avoir 16 ans ou plus, tu acceptes les{" "}
+        <Link href="/conditions" className="underline underline-offset-2 hover:text-ink">
+          CGV
+        </Link>{" "}
+        et tu demandes l&apos;accès immédiat à ton espace : tu renonces au délai de rétractation de 14 jours.
+      </p>
       <label className="flex cursor-pointer items-start gap-2.5 font-body text-[13px] leading-relaxed text-ink-faint">
         <input
           type="checkbox"
@@ -301,14 +286,12 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const [selected, setSelected] = useState<PlanId>(DEFAULT_PLAN);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [highlightTerms, setHighlightTerms] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
   // The "dernière étape" screen between the plan click and Stripe.
   const [confirm, setConfirm] = useState<{ planId: PlanId; offer?: "exit" } | null>(null);
   const [ctaVisible, setCtaVisible] = useState(true);
   const rootRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
-  const terms = useChoice("terms");
   const reminder = useChoice("reminder");
   const cancelled = useCancelledPayment();
 
@@ -403,13 +386,6 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   async function choose(planId: PlanId, offer?: "exit") {
     if (loading) return;
     setError(null);
-    if (!terms) {
-      setHighlightTerms(true);
-      setError("Coche la case des CGV pour continuer.");
-      track("terms_missing", { plan: planId });
-      document.getElementById("consent-terms")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
     const key = offer ? `${planId}:${offer}` : planId;
     setLoading(key);
     const toSignup = () => router.push(`/inscription?plan=${planId}${offer ? `&offer=${offer}` : ""}`);
@@ -552,7 +528,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
           })}
         </div>
 
-        <ConsentBoxes highlight={highlightTerms} />
+        <ConsentBoxes />
 
         <div ref={ctaRef}>
           <Button showArrow={!loading} disabled={loading !== null} onClick={() => choose(selected)} className="w-full">
@@ -684,7 +660,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
                 l&apos;accompagnement. Au lieu de {lifetime.price} sur cette page.
               </p>
               <div className="mt-5">
-                <ConsentBoxes highlight={highlightTerms} />
+                <ConsentBoxes />
               </div>
               <Button className="mt-5 w-full" disabled={loading !== null} onClick={() => choose("lifetime", "exit")}>
                 {busy("lifetime:exit") ? redirecting : `Je prends l'accès à vie à ${euros(EXIT_OFFER_CENTS)}`}

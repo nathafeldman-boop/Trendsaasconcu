@@ -50,7 +50,8 @@ export function checkoutExtras() {
   return {
     offerRemainingMs: offerRemainingMs(),
     reminder: readChoice("reminder"),
-    termsAccepted: readChoice("terms"),
+    // Clicking a plan accepts the terms, as the sentence above the plans says.
+    termsAccepted: true,
     returnTo: window.location.pathname,
   };
 }
