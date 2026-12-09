@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { createStripeClient } from "@/lib/stripe/client";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { grantAccessFromCheckout } from "@/lib/stripe/grant-access";
+import { grantAccessFromCheckout, isPaidCheckout } from "@/lib/stripe/grant-access";
+import { isPlanId } from "@/lib/stripe/plans";
 import { logEvent } from "@/lib/analytics/server";
 import { sendCheckoutReminder } from "@/lib/email/checkout-reminder";
 
@@ -32,8 +33,15 @@ export async function POST(request: Request) {
   // A failed profile update must not return 200 — that tells Stripe the
   // event was handled and stops its retries, silently leaving has_access
   // stale (e.g. someone paid but never got unlocked).
-  if (event.type === "checkout.session.completed") {
+  // The Stripe account is shared with other sites: their sessions (no
+  // SaaSFounder plan in the metadata) are acknowledged and left alone.
+  const ours = (session: Stripe.Checkout.Session) => isPlanId(session.metadata?.plan);
+
+  // Paid now (card) or later (bank debit: async_payment_succeeded). A session
+  // completed but still unpaid unlocks nothing until its payment lands.
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
+    if (!ours(session) || !isPaidCheckout(session)) return NextResponse.json({ received: true });
     const { error } = await grantAccessFromCheckout(admin, session);
     if (error) {
       console.error("Failed to grant access after checkout:", error);
@@ -57,6 +65,7 @@ export async function POST(request: Request) {
   // retries: it's logged, and the event acknowledged.
   if (event.type === "checkout.session.expired") {
     const session = event.data.object as Stripe.Checkout.Session;
+    if (!ours(session)) return NextResponse.json({ received: true });
     await sendCheckoutReminder(admin, session, new URL(request.url).origin).catch((err) =>
       console.error("Checkout reminder failed:", err)
     );
