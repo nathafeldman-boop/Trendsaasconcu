@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, Landmark, Loader2, RotateCcw } from "lucide-react";
 import { Beetle } from "@/components/simulation/beetle";
@@ -654,85 +654,38 @@ function BuildingPage({ idea, price, stage }: { idea: Idea; price: number; stage
   );
 }
 
-function AutoScroll({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let stop = false;
-    let raf = 0;
-    const halt = () => (stop = true);
-    el.addEventListener("pointerdown", halt);
-    el.addEventListener("wheel", halt);
-    el.addEventListener("touchstart", halt);
-    const start = performance.now() + 1800;
-    const tick = (now: number) => {
-      if (stop) return;
-      if (now > start) el.scrollTop += 0.9;
-      if (el.scrollTop + el.clientHeight < el.scrollHeight - 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      el.removeEventListener("pointerdown", halt);
-      el.removeEventListener("wheel", halt);
-      el.removeEventListener("touchstart", halt);
-    };
-  }, []);
-  return (
-    <div ref={ref} className="max-h-[58vh] overflow-y-auto overscroll-contain [scrollbar-width:none] lg:max-h-[62vh]">
-      {children}
-    </div>
-  );
-}
-
 function LiveScreen({ idea, price, onReplay }: { idea: Idea; price: number; onReplay: () => void }) {
   const url = `${slug(idea.title)}.fr`;
+  // The real site, full width: the person scrolls through it like a visitor,
+  // and "Rejouer" waits at the very bottom.
+  useEffect(() => {
+    document.getElementById("simulation-scroll")?.scrollTo({ top: 0 });
+  }, []);
   return (
-    <Frame
-      footer={
+    <div className="bg-white">
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-black px-4 py-2.5 text-white sm:px-6">
+        <span className="flex min-w-0 items-center gap-2 text-[13px] sm:text-[14px]">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#22c55e]">
+            <Check className="size-3" strokeWidth={3.5} />
+          </span>
+          <span className="truncate">
+            <b>{idea.title}</b> est en ligne · <span className="text-white/60">🔒 {url}</span>
+          </span>
+        </span>
+        <span className="shrink-0 font-display text-[13px] font-bold tracking-[-0.02em] text-white/70">SaaSFounder.fr</span>
+      </div>
+      <SaasLanding id={idea.title} price={price} url={url} />
+      <div className="bg-[#f2f2ef] px-5 py-14 text-center">
+        <p className="font-display text-[22px] font-bold tracking-[-0.03em] text-black sm:text-[28px]">Ce site a été généré en 8 secondes.</p>
         <button
           type="button"
           onClick={onReplay}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-[16px] border-2 border-black/15 text-[18px] font-bold text-black lg:w-auto lg:px-8"
+          className="mx-auto mt-6 flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-[16px] bg-black text-[18px] font-bold text-white"
         >
           <RotateCcw className="size-5" /> Rejouer
         </button>
-      }
-    >
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
-        <div className="flex items-center gap-3 lg:justify-center lg:text-left">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#16a34a] lg:size-14">
-            <Check className="size-7 text-white lg:size-8" strokeWidth={3} />
-          </span>
-          <div>
-            <p className="font-display text-[26px] font-bold leading-tight tracking-[-0.03em] text-black lg:text-[34px]">{idea.title} est en ligne</p>
-            <p className="text-[16px] text-neutral-500 lg:text-[16px]">Généré en 8 secondes</p>
-          </div>
-        </div>
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 30, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.7, delay: 0.25, ease: EASE }}
-        className="mt-4 overflow-hidden rounded-[20px] border border-black/10 bg-white shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)] lg:mt-6 lg:text-left"
-      >
-        <div className="flex items-center gap-2 border-b border-black/10 bg-neutral-100 px-4 py-3 lg:px-6 lg:py-4">
-          <span className="size-3 rounded-full bg-[#ff5f57] lg:size-4" />
-          <span className="size-3 rounded-full bg-[#febc2e] lg:size-4" />
-          <span className="size-3 rounded-full bg-[#28c840] lg:size-4" />
-          <span className="ml-2 flex-1 truncate rounded-[10px] bg-white px-3 py-1.5 text-center text-[14px] text-neutral-600 lg:mx-auto lg:max-w-xl lg:text-[15px]">
-            🔒 {url}
-          </span>
-        </div>
-
-        <AutoScroll>
-          <SaasLanding id={idea.title} price={price} url={url} />
-        </AutoScroll>
-      </motion.div>
-
-    </Frame>
+      </div>
+    </div>
   );
 }
 
