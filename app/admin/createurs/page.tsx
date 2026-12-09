@@ -78,6 +78,9 @@ export default async function CreatorsAdminPage() {
     .flatMap((c) => c.posts.map((post) => ({ creator: c.name, post })))
     .sort((a, b) => b.post.postedAt.localeCompare(a.post.postedAt));
   const topRows = [...videoRows].filter((r) => r.post.counted).sort((a, b) => b.post.views - a.post.views).slice(0, 25);
+  const contestRows = creators
+    .filter((c) => c.contest.rank !== null)
+    .sort((a, b) => (a.contest.rank ?? 0) - (b.contest.rank ?? 0));
   const toPay = creators.filter((c) => payableCents(c.dueCents) > 0).length;
   const grid = (items: { label: string; value: string }[]) => (
     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -130,39 +133,73 @@ export default async function CreatorsAdminPage() {
           tabs={[
             { id: "createurs", label: "👤 Créateurs", badge: String(creators.length), content: <CreatorsTable creators={creators} /> },
             {
-              id: "classement",
-              label: "🏆 Classement",
+              id: "concours",
+              label: "🏆 Classement concours",
               content: (
                 <>
                   <Leaderboard board={contestBoard(creators)} compact />
-                  <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Depuis le début</h2>
-                  <div className="mt-3 overflow-x-auto">
-                    <table className="w-full min-w-[560px] font-body text-[14px]">
-                      <thead className="text-left text-[12px] text-ink-faint">
-                        <tr>
-                          <th className="py-2 pr-3">#</th>
-                          <th className="py-2 pr-3">Créateur</th>
-                          <th className="py-2 pr-3">Vues</th>
-                          <th className="py-2 pr-3">Gagné</th>
-                          <th className="py-2 pr-3">Posts 7 j</th>
-                          <th className="py-2">Vues 7 j</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ranking.map(({ c, s }, i) => (
-                          <tr key={c.id} className="border-t border-ink/10">
-                            <td className="py-2.5 pr-3 font-display font-bold text-ink">{i + 1}</td>
-                            <td className="py-2.5 pr-3 font-semibold text-ink">{c.name}</td>
-                            <td className="py-2.5 pr-3 text-ink">{formatViews(c.views)}</td>
-                            <td className="py-2.5 pr-3 text-ink">{formatEuros(c.earnedCents)}</td>
-                            <td className="py-2.5 pr-3 text-ink-muted">{s.posts7d}</td>
-                            <td className="py-2.5 text-ink-muted">{formatViews(s.views7d)}</td>
+                  <h2 className="mt-8 font-display text-[20px] font-semibold text-ink">Concours · noms complets</h2>
+                  {contestRows.length ? (
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="w-full min-w-[520px] font-body text-[14px]">
+                        <thead className="text-left text-[12px] text-ink-faint">
+                          <tr>
+                            <th className="py-2 pr-3">#</th>
+                            <th className="py-2 pr-3">Créateur</th>
+                            <th className="py-2 pr-3">Gagné pendant le concours</th>
+                            <th className="py-2 pr-3">Prime</th>
+                            <th className="py-2">Montant de la prime</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {contestRows.map((c) => (
+                            <tr key={c.id} className="border-t border-ink/10">
+                              <td className="py-2.5 pr-3 font-display font-bold text-ink">{c.contest.rank}</td>
+                              <td className="py-2.5 pr-3 font-semibold text-ink">{c.name}</td>
+                              <td className="py-2.5 pr-3 text-ink">{formatEuros(c.contest.earnedCents)}</td>
+                              <td className="py-2.5 pr-3 text-ink-muted">{c.contest.prizePct ? `+${c.contest.prizePct} %` : "—"}</td>
+                              <td className="py-2.5 text-ink">{c.contest.prizeCents ? formatEuros(c.contest.prizeCents) : "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="mt-3 font-body text-[14px] text-ink-muted">Personne n&apos;a encore gagné d&apos;argent depuis le début du concours.</p>
+                  )}
                 </>
+              ),
+            },
+            {
+              id: "classement",
+              label: "📈 Classement général",
+              content: (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] font-body text-[14px]">
+                    <thead className="text-left text-[12px] text-ink-faint">
+                      <tr>
+                        <th className="py-2 pr-3">#</th>
+                        <th className="py-2 pr-3">Créateur</th>
+                        <th className="py-2 pr-3">Vues</th>
+                        <th className="py-2 pr-3">Gagné</th>
+                        <th className="py-2 pr-3">Posts 7 j</th>
+                        <th className="py-2">Vues 7 j</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ranking.map(({ c, s }, i) => (
+                        <tr key={c.id} className="border-t border-ink/10">
+                          <td className="py-2.5 pr-3 font-display font-bold text-ink">{i + 1}</td>
+                          <td className="py-2.5 pr-3 font-semibold text-ink">{c.name}</td>
+                          <td className="py-2.5 pr-3 text-ink">{formatViews(c.views)}</td>
+                          <td className="py-2.5 pr-3 text-ink">{formatEuros(c.earnedCents)}</td>
+                          <td className="py-2.5 pr-3 text-ink-muted">{s.posts7d}</td>
+                          <td className="py-2.5 text-ink-muted">{formatViews(s.views7d)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ),
             },
             { id: "videos", label: "🎬 Vidéos", badge: String(videoRows.length), content: <CreatorVideos rows={videoRows} /> },
