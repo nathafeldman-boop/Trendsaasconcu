@@ -15,6 +15,7 @@ import {
   UNLOCKS,
   availability,
   euros,
+  planFor,
   type PlanId,
   type PriceTier,
 } from "@/lib/stripe/plans";
@@ -149,8 +150,8 @@ function AbandonReason({
     price: (
       <>
         <p>
-          La formule 1 mois est la plus petite pour commencer : tu payes un mois, et tu résilies en un clic depuis ton espace si
-          ça ne te convient pas.
+          Commence petit : la formule <span className="font-semibold text-ink">1 semaine à 10 €</span>, rien que pour toi. Ton idée et le
+          prompt qui écrit ton site, et tu résilies en un clic depuis ton espace si ça ne te convient pas.
         </p>
         {monthly}
       </>
@@ -479,9 +480,9 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
           <AbandonReason
             disabled={loading !== null}
             retryLabel={busy(current.id) ? redirecting : "Réessayer le paiement"}
-            monthlyLabel={busy("monthly") ? redirecting : "Prendre la formule 1 mois"}
+            monthlyLabel={busy("weekly") ? redirecting : "Prendre 1 semaine à 10 €"}
             onRetry={() => choose(current.id)}
-            onMonthly={() => choose("monthly")}
+            onMonthly={() => choose("weekly")}
             question={question}
           />
         )}
@@ -710,7 +711,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
       <AnimatePresence>
         {confirm && (
           <LastStep
-            plan={confirm.offer ? { ...lifetime, price: euros(EXIT_OFFER_CENTS), period: "une fois" } : plans.find((p) => p.id === confirm.planId) ?? current}
+            plan={confirm.offer ? { ...lifetime, price: euros(EXIT_OFFER_CENTS), period: "une fois" } : plans.find((p) => p.id === confirm.planId) ?? planFor(confirm.planId, tier)}
             others={plans.filter((p) => confirm.offer || p.id !== confirm.planId)}
             remaining={running ? remaining : null}
             goal={goal ?? null}

@@ -93,7 +93,7 @@ export const OFFER_MS = OFFER_MINUTES * 60_000;
 /** What the lifetime plan costs in the offer shown before leaving the page. */
 export const EXIT_OFFER_CENTS = 10000;
 
-export const CARD_PLAN_IDS = ["weekly", "monthly", "quarterly", "lifetime"] as const;
+export const CARD_PLAN_IDS = ["monthly", "quarterly", "lifetime"] as const;
 export const DEFAULT_PLAN: PlanId = "quarterly";
 
 export function isPlanId(value: unknown): value is PlanId {
