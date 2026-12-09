@@ -195,18 +195,53 @@ function liveRanks(accounts: CreatorAccount[]) {
   return new Map(ranked.map((a, i) => [a.id, i + 1]));
 }
 
-export type BoardRow = { id: string; name: string; handle: string; earnedCents: number; rank: number; prizePct: number; prizeCents: number };
+export type BoardRow = {
+  id: string;
+  name: string;
+  handle: string;
+  earnedCents: number;
+  /** Views of the videos published during the contest. */
+  views: number;
+  /** Views since they joined. */
+  totalViews: number;
+  rank: number;
+  prizePct: number;
+  prizeCents: number;
+};
 
-/** The public leaderboard: first name and initial, TikTok handle, contest earnings, prize. */
+function contestViews(posts: CreatorPost[]) {
+  const start = new Date(CONTEST.start).getTime();
+  const end = new Date(CONTEST.end).getTime();
+  return posts.filter((p) => p.counted && new Date(p.postedAt).getTime() >= start && new Date(p.postedAt).getTime() < end).reduce((sum, p) => sum + p.views, 0);
+}
+
+/**
+ * The public leaderboard: every creator who has posted at least one video,
+ * first to last. Those who earned during the contest come first, by contest
+ * rank; then the others, by contest views and total views (no prize for them).
+ * Names are first name and initial.
+ */
 export function contestBoard(accounts: CreatorAccount[]): BoardRow[] {
-  return accounts
-    .filter((a) => a.contest.rank)
-    .sort((a, b) => (a.contest.rank ?? 0) - (b.contest.rank ?? 0))
-    .map((a) => {
-      const [first, ...rest] = a.name.trim().split(/\s+/);
-      const initial = rest.length ? ` ${rest[rest.length - 1][0]?.toUpperCase()}.` : "";
-      return { id: a.id, name: `${first}${initial}`, handle: a.tiktok_handle, earnedCents: a.contest.earnedCents, rank: a.contest.rank!, prizePct: a.contest.prizePct, prizeCents: a.contest.prizeCents };
-    });
+  const posted = accounts.filter((a) => a.posts.some((p) => p.counted));
+  const ranked = posted.filter((a) => a.contest.rank).sort((a, b) => (a.contest.rank ?? 0) - (b.contest.rank ?? 0));
+  const others = posted
+    .filter((a) => !a.contest.rank)
+    .sort((a, b) => contestViews(b.posts) - contestViews(a.posts) || b.views - a.views || a.created_at.localeCompare(b.created_at));
+  return [...ranked, ...others].map((a, i) => {
+    const [first, ...rest] = a.name.trim().split(/\s+/);
+    const initial = rest.length ? ` ${rest[rest.length - 1][0]?.toUpperCase()}.` : "";
+    return {
+      id: a.id,
+      name: `${first}${initial}`,
+      handle: a.tiktok_handle,
+      earnedCents: a.contest.earnedCents,
+      views: contestViews(a.posts),
+      totalViews: a.views,
+      rank: i + 1,
+      prizePct: a.contest.prizePct,
+      prizeCents: a.contest.prizeCents,
+    };
+  });
 }
 
 /** One creator's account (the leaderboard ranks everyone, so all are loaded). */
