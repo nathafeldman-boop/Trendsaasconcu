@@ -136,3 +136,36 @@ export function RoadmapScreen({ shell, onNext }: { shell: ShellProps; onNext: ()
     </StepShell>
   );
 }
+
+/** Right after signup: a customer's Stripe dashboard, the day before launch and a month later. */
+export function BeforeAfterScreen({ shell, onNext }: { shell: ShellProps; onNext: () => void }) {
+  return (
+    <StepShell
+      {...shell}
+      eyebrow="Ils sont passés par là"
+      title="Ils sont passés par là."
+      footer={
+        <Button onClick={onNext} className="w-full">
+          Continuer
+        </Button>
+      }
+    >
+      <p className="font-display text-[22px] font-semibold text-ink">Avant</p>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="mt-3 overflow-hidden rounded-[16px] border border-ink/10">
+        <Image src="/temoignages/stripe-avant.png" alt="Tableau de bord Stripe d'un client avant son lancement : 0 €, 0 paiement, 0 client" width={2103} height={748} className="h-auto w-full" />
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5, duration: 0.4, ease: EASE }} className="my-5 flex justify-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-success/15 text-[26px] text-success">↓</span>
+      </motion.div>
+
+      <p className="font-display text-[22px] font-semibold text-ink">Un mois plus tard</p>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.45, ease: EASE }} className="mt-3 overflow-hidden rounded-[16px] border border-success/40">
+        <Image src="/temoignages/stripe-apres.jpg" alt="Le même tableau de bord un mois plus tard : 1 077,34 €, 44 paiements, 48 clients dans la journée" width={1080} height={333} className="h-auto w-full" />
+      </motion.div>
+      <p className="mt-5 font-body text-[14px] leading-relaxed text-ink-muted">
+        Le tableau de bord de paiement d&apos;un client, un mois après son lancement. C&apos;est le résultat que tu peux viser.
+      </p>
+    </StepShell>
+  );
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -554,7 +555,10 @@ export function LoadingScreen({ shell, answers, onAnswer, onNext }: Omit<ScreenP
             );
           })}
         </ol>
-        <Testimonials className="mt-8 max-w-sm" />
+        <div className="mt-8 w-full max-w-sm overflow-hidden rounded-[16px] border border-success/40">
+          <Image src="/temoignages/stripe-apres.jpg" alt="Tableau de bord Stripe d'un client : 1 077,34 € et 44 paiements dans la journée" width={1080} height={333} className="h-auto w-full" />
+        </div>
+        <Testimonials className="mt-4 max-w-sm" />
       </div>
 
       <AnimatePresence>

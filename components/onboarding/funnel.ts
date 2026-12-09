@@ -57,6 +57,7 @@ export type Step =
         | "saas101"
         | "trust"
         | "roadmap"
+        | "beforeAfter"
         | "analysis"
         | "projection"
         | "diagnosis"
@@ -264,6 +265,7 @@ export const STEPS: Step[] = [
   },
   // ───────── Le compte.
   { type: "account", id: "account" },
+  { type: "beforeAfter", id: "beforeAfter" },
   // ───────── Après le compte : un clic = question suivante, sauf là où une réponse rassure.
   {
     type: "single",
