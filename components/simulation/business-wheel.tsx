@@ -41,8 +41,14 @@ const SAAS: [string, string] = ["💻", "SaaS"];
 
 const ROW = 88; // px per row
 const VISIBLE = 5; // rows in the window (odd: the middle one is the pick)
-const SPIN_MS = 3500;
-const ROWS_BEFORE = 46; // rows scrolled before landing on SaaS
+
+// The cadence of the reference video: about 1.1 s of fast ticks (one row
+// every 50 ms), then each row takes longer, down to a slow crawl of nearly
+// a second for the last ones (≈ 5 s in all). One tick per row passing.
+const FAST = Array.from({ length: 22 }, () => 50);
+const TAIL = [60, 65, 70, 80, 85, 95, 100, 110, 130, 150, 175, 205, 240, 290, 370, 510, 720, 920];
+const INTERVALS = [...FAST, ...TAIL];
+const ROWS_BEFORE = INTERVALS.length + 2; // rows before SaaS (the window starts 2 rows above)
 
 function shuffled<T>(list: T[]) {
   const a = [...list];
@@ -57,7 +63,7 @@ function shuffled<T>(list: T[]) {
 function buildReel(): [string, string][] {
   const rows: [string, string][] = [];
   let pool: [string, string][] = [];
-  while (rows.length < ROWS_BEFORE + 2) {
+  while (rows.length < ROWS_BEFORE) {
     if (!pool.length) pool = shuffled(BUSINESSES);
     const next = pool.pop()!;
     if (rows.length && rows[rows.length - 1][1] === next[1]) continue;
@@ -67,8 +73,18 @@ function buildReel(): [string, string][] {
   return [...rows, SAAS, ...pad];
 }
 
-// Fast at first, slowing to a stop (ease-out quint).
-const ease = (t: number) => 1 - Math.pow(1 - t, 5);
+/** Tick times (ms from the start), one per row. */
+const TICKS = INTERVALS.reduce<number[]>((acc, ms) => [...acc, (acc[acc.length - 1] ?? 0) + ms], []);
+const SPIN_MS = TICKS[TICKS.length - 1];
+
+/** Rows travelled at a given time: linear between ticks, eased into the last one. */
+function rowsAt(ms: number) {
+  if (ms >= SPIN_MS) return TICKS.length;
+  const k = TICKS.findIndex((t) => t > ms);
+  const from = k === 0 ? 0 : TICKS[k - 1];
+  const f = (ms - from) / (TICKS[k] - from);
+  return k + (k === TICKS.length - 1 ? 1 - Math.pow(1 - f, 2) : f);
+}
 
 /** A short, soft wooden "touk", made on the fly (no audio file). */
 function useTick() {
@@ -85,19 +101,53 @@ function useTick() {
     const ac = ctx.current;
     if (!ac) return;
     const t = ac.currentTime;
+    // The click: a few ms of filtered noise.
+    const len = Math.floor(ac.sampleRate * 0.012);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const noise = ac.createBufferSource();
+    noise.buffer = buf;
+    const band = ac.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = final ? 1800 : 2600;
+    band.Q.value = 1.2;
+    const ng = ac.createGain();
+    ng.gain.value = final ? 0.55 : 0.4;
+    noise.connect(band).connect(ng).connect(ac.destination);
+    noise.start(t);
+    // The wooden body: a short falling tone.
     const osc = ac.createOscillator();
     const gain = ac.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(final ? 520 : 760, t);
-    osc.frequency.exponentialRampToValueAtTime(final ? 180 : 260, t + (final ? 0.12 : 0.045));
+    osc.frequency.setValueAtTime(final ? 420 : 620, t);
+    osc.frequency.exponentialRampToValueAtTime(final ? 160 : 240, t + (final ? 0.1 : 0.04));
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(final ? 0.5 : 0.32, t + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + (final ? 0.22 : 0.07));
+    gain.gain.exponentialRampToValueAtTime(final ? 0.45 : 0.25, t + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + (final ? 0.18 : 0.06));
     osc.connect(gain).connect(ac.destination);
     osc.start(t);
-    osc.stop(t + 0.25);
+    osc.stop(t + 0.2);
   };
-  return { ensure, tick };
+  /** A short, bright two-note chime when SaaS lights up. */
+  const chime = () => {
+    const ac = ctx.current;
+    if (!ac) return;
+    [880, 1320].forEach((f, i) => {
+      const t = ac.currentTime + i * 0.09;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = "triangle";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g).connect(ac.destination);
+      o.start(t);
+      o.stop(t + 0.55);
+    });
+  };
+  return { ensure, tick, chime };
 }
 
 export function BusinessWheel() {
@@ -105,7 +155,7 @@ export function BusinessWheel() {
   const [offset, setOffset] = useState(0);
   const [phase, setPhase] = useState<"idle" | "spinning" | "done">("idle");
   const frame = useRef<number | null>(null);
-  const { ensure, tick } = useTick();
+  const { ensure, tick, chime } = useTick();
 
   useEffect(() => () => {
     if (frame.current) cancelAnimationFrame(frame.current);
@@ -118,26 +168,25 @@ export function BusinessWheel() {
     setReel(next);
     setOffset(0);
     setPhase("spinning");
-    const target = next.length - 3; // index of SaaS
-    const half = Math.floor(VISIBLE / 2);
-    const distance = (target - half) * ROW;
     const start = performance.now();
     let lastRow = 0;
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / SPIN_MS);
-      const y = ease(t) * distance;
-      setOffset(y);
-      const row = Math.floor((y + ROW / 2) / ROW);
-      if (row !== lastRow) {
-        lastRow = row;
-        tick();
+      const ms = now - start;
+      const rows = rowsAt(ms);
+      setOffset(rows * ROW);
+      const passed = Math.floor(rows + 0.0001);
+      if (passed > lastRow) {
+        lastRow = passed;
+        tick(passed === TICKS.length);
         navigator.vibrate?.(4);
       }
-      if (t < 1) frame.current = requestAnimationFrame(step);
+      if (ms < SPIN_MS) frame.current = requestAnimationFrame(step);
       else {
-        tick(true);
         navigator.vibrate?.([20, 30, 40]);
-        setPhase("done");
+        window.setTimeout(() => {
+          setPhase("done");
+          chime();
+        }, 280);
       }
     };
     frame.current = requestAnimationFrame(step);
