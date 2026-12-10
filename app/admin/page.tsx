@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createStripeClient } from "@/lib/stripe/client";
 import { computeMrr } from "@/lib/stripe/mrr";
@@ -144,20 +143,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 sm:px-8">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-3xl font-semibold text-ink">Admin</h1>
-        <div className="flex gap-2">
-          <Link href="/simulation" className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink">
-            Simulation
-          </Link>
-          <Link href="/admin/entonnoir" className="rounded-full border border-accent/50 bg-accent/10 px-4 py-2 font-body text-[13px] font-semibold text-ink transition-colors hover:border-accent">
-            Entonnoir
-          </Link>
-          <Link href="/admin/createurs" className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink">
-            Créateurs
-          </Link>
-          <Link href="/admin/remboursements" className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink">
-            Remboursements
-          </Link>
-        </div>
       </div>
       <p className="mt-1 font-body text-ink-muted">Le parcours de tes visiteurs, tes revenus et la gestion des accès.</p>
       <div className="mt-8">

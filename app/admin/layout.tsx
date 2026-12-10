@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getAuth } from "@/lib/supabase/auth";
 import { Logo } from "@/components/ui/logo";
+import { AdminNav } from "@/components/admin/admin-nav";
 
 // Always re-check the session server-side — never cache an auth decision.
 export const dynamic = "force-dynamic";
@@ -26,7 +27,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Ouvrir l&apos;application
         </Link>
       </header>
-      {children}
+      <div className="mx-auto grid max-w-[1400px] gap-2 px-5 sm:px-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+        <AdminNav />
+        <main className="min-w-0 [&>div]:!mx-0 [&>div]:!max-w-none [&>div]:!px-0 [&>div]:!pt-2">{children}</main>
+      </div>
     </>
   );
 }

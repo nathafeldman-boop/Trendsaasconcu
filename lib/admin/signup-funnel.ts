@@ -27,7 +27,6 @@ export const SIGNUP_FUNNEL: FunnelStep[] = [
   { id: "guarantee", label: "La garantie 48 h", keys: ["step:guarantee"] },
   { id: "plans", label: "Page des formules", keys: ["step:plans", "pricing_viewed"] },
   { id: "checkout", label: "Clique sur une formule", keys: ["checkout_clicked", "plan_selected"] },
-  { id: "contract", label: "Signe le contrat (avant Stripe)", keys: ["contract_signed", "last_step_pay"] },
   { id: "stripe", label: "Ouvre la page Stripe", keys: ["terms_accepted"] },
   { id: "paid", label: "Paie", keys: ["payment_completed"] },
 ];
