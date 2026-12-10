@@ -12,7 +12,7 @@ import { ensureStripeCustomer } from "@/lib/stripe/customer";
 
 // While the Stripe account is shared with other projects: without this,
 // Checkout shows the account's business name instead of SaaSFounder.
-function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingSettings {
+function branding(origin: string, embedded = false): Stripe.Checkout.SessionCreateParams.BrandingSettings {
   return {
     display_name: "SaaSFounder",
     // Black like the app, with a white pay button that stands out.
@@ -20,7 +20,8 @@ function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingS
     button_color: "#ffffff",
     border_style: "rounded",
     font_family: "inter",
-    icon: { type: "url", url: `${origin}/brand/stripe-icon.png` },
+    // Stripe refuses an icon on the in-app (embedded) page; the window shows the name.
+    ...(embedded ? {} : { icon: { type: "url" as const, url: `${origin}/brand/stripe-icon.png` } }),
   };
 }
 
@@ -202,7 +203,7 @@ export async function POST(request: Request) {
 
     let session: Stripe.Checkout.Session;
     try {
-      session = await stripe.checkout.sessions.create({ ...params, branding_settings: branding(origin) });
+      session = await stripe.checkout.sessions.create({ ...params, branding_settings: branding(origin, body?.embedded === true) });
     } catch (err) {
       // Branding and the methods configuration are extras: if Stripe ever
       // refuses them, take the payment with a plain card-only session. A
