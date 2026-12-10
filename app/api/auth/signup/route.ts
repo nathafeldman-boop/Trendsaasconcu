@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_email" }, { status: 400 });
   }
   // bcrypt only reads the first 72 bytes of a password.
-  if (password.length < 8 || password.length > 72) {
+  if (password.length < 6 || password.length > 72) {
     return NextResponse.json({ error: "weak_password" }, { status: 400 });
   }
 

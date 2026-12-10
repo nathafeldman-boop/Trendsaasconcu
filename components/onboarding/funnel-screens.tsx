@@ -620,6 +620,7 @@ export function AccountScreen({ shell, answers, onDone }: { shell: ShellProps; a
           : "Ton idée, ta projection et ton plan t'attendent juste après, et restent dans ton espace."
       }
     >
+      <LockedResults answers={answers} />
       <SignupForm onSuccess={onDone} />
       <p className="mt-5 text-center font-body text-[13px] text-ink-faint">
         Déjà un compte ?{" "}
@@ -628,6 +629,37 @@ export function AccountScreen({ shell, answers, onDone }: { shell: ShellProps; a
         </Link>
       </p>
     </StepShell>
+  );
+}
+
+/** What's waiting behind the account: their results, blurred, with a lock. */
+function LockedResults({ answers }: { answers: Answers }) {
+  const idea = readFoundIdea(answers);
+  const goal = Number(answers.revenueGoal) || null;
+  const rows = [
+    { k: "Ton idée de SaaS", v: idea?.title ?? "Ton idée sur mesure" },
+    { k: "Ta projection", v: goal ? `${goal.toLocaleString("fr-FR")} € / mois` : "Tes revenus possibles" },
+    { k: "Ton plan", v: "3 étapes, jour par jour" },
+  ];
+  return (
+    <div className="mb-6 overflow-hidden rounded-[18px] border border-ink/10 bg-ink/[0.03]">
+      {rows.map((r, i) => (
+        <div key={r.k} className={`flex items-center justify-between gap-3 px-4 py-3 ${i ? "border-t border-ink/10" : ""}`}>
+          <span className="font-body text-[13px] text-ink-muted">{r.k}</span>
+          <span className="flex items-center gap-2">
+            <span className="select-none font-display text-[15px] font-semibold text-ink blur-[6px]" aria-hidden>
+              {r.v}
+            </span>
+            <span className="text-[14px]" aria-label="Verrouillé">
+              🔒
+            </span>
+          </span>
+        </div>
+      ))}
+      <p className="border-t border-ink/10 bg-accent/[0.07] px-4 py-2.5 text-center font-body text-[13px] font-medium text-ink">
+        Prêt en 20 secondes · gratuit · sans carte bancaire
+      </p>
+    </div>
   );
 }
 

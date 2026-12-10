@@ -9,7 +9,7 @@ import { contestBoard, listCreatorAccounts } from "@/lib/creators/store";
 import { Leaderboard } from "@/components/creators/leaderboard";
 import { AdminTabs } from "@/components/admin/admin-tabs";
 import { CreatorVideos, type VideoRow } from "@/components/admin/creator-videos";
-import { bonusLabel, formatEuros, formatViews, rateLabel, STREAK_BONUS_CENTS, payableCents } from "@/lib/creators/program";
+import { bonusLabel, formatEuros, formatViews, parisDay, rateLabel, STREAK_BONUS_CENTS, payableCents } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
   title: "Créateurs — Admin SaaSFounder",
@@ -27,6 +27,14 @@ async function salesSince(since: string | null) {
     out.count += 1;
   }
   return out;
+}
+
+/** Accounts created since the first creator video (only creators bring traffic). */
+async function signupsSince(since: string | null) {
+  const admin = createAdminClient();
+  if (!admin || !since) return 0;
+  const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since).eq("is_admin", false);
+  return count ?? 0;
 }
 
 export default async function CreatorsAdminPage() {
@@ -54,10 +62,19 @@ export default async function CreatorsAdminPage() {
   // Our RPM: what the creators cost us, and what we earn, per 1 000 views.
   // Sales are all SaaSFounder payments (not only the ones traced to a video).
   const firstVideo = creators.flatMap((c) => c.videos.map((v) => v.created_at)).sort()[0] ?? null;
-  const sales = await salesSince(firstVideo);
+  const [sales, signups] = await Promise.all([salesSince(firstVideo), signupsSince(firstVideo)]);
   const viewsAll = sum((c) => c.views);
   const rpm = viewsAll ? formatEuros(Math.round((sales.cents / viewsAll) * 1000)) : "—";
+  // Posted today and yesterday (Paris), and the views those videos have now.
+  const today = parisDay(new Date());
+  const yesterday = parisDay(new Date(new Date().getTime() - 86_400_000));
+  const postsOn = (day: string) => creators.flatMap((c) => c.posts).filter((p) => p.counted && parisDay(p.postedAt) === day);
+  const todayPosts = postsOn(today);
+  const yesterdayPosts = postsOn(yesterday);
   const headline = [
+    { label: "Vidéos postées aujourd'hui", value: String(todayPosts.length), sub: `hier : ${yesterdayPosts.length}` },
+    { label: "Vues des vidéos d'aujourd'hui", value: formatViews(todayPosts.reduce((t, p) => t + p.views, 0)), sub: `hier : ${formatViews(yesterdayPosts.reduce((t, p) => t + p.views, 0))}` },
+    { label: "Inscrits pour 1 000 vues", value: viewsAll ? ((signups / viewsAll) * 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "—", sub: `${signups} inscrits` },
     { label: "Vues des créateurs", value: formatViews(viewsAll) },
     { label: `Argent généré (${sales.count} paiement${sales.count > 1 ? "s" : ""})`, value: formatEuros(sales.cents) },
     { label: "RPM (argent généré / 1 000 vues)", value: rpm },
@@ -116,11 +133,12 @@ export default async function CreatorsAdminPage() {
         </p>
       ) : (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            {headline.map((t) => (
+          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {headline.map((t: { label: string; value: string; sub?: string }) => (
               <div key={t.label} className="glass-panel rounded-[16px] p-5">
                 <p className="font-body text-[13px] text-ink-faint">{t.label}</p>
                 <p className="mt-1 font-display text-[30px] font-semibold text-ink">{t.value}</p>
+                {t.sub && <p className="font-body text-[12px] text-ink-faint">{t.sub}</p>}
               </div>
             ))}
           </div>

@@ -12,7 +12,7 @@ import { checkoutExtras } from "@/lib/checkout-choices";
 
 const SIGNUP_ERRORS: Record<string, string> = {
   exists: "Ce compte existe déjà. Connecte-toi plutôt.",
-  weak_password: "Mot de passe trop faible : utilise au moins 8 caractères.",
+  weak_password: "Mot de passe trop court : 6 caractères minimum.",
   invalid_email: "Cet email n'a pas l'air valide. Vérifie-le.",
   rate_limited: "Trop de tentatives en peu de temps. Réessaie dans quelques minutes.",
 };
@@ -25,6 +25,7 @@ export function SignupForm({ onSuccess }: { onSuccess?: () => void }) {
   const next = searchParams.get("next");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const supabase = createClient();
 
   // Arriving from a pricing card (?plan=) skips the wizard entirely and goes
@@ -94,6 +95,17 @@ export function SignupForm({ onSuccess }: { onSuccess?: () => void }) {
       });
       if (!res.ok) {
         const result = await res.json().catch(() => ({}));
+        // Already has an account (came back, or tried before): just sign them
+        // in with what they typed instead of stopping them here.
+        if (result.error === "exists") {
+          const { error: again } = await supabase.auth.signInWithPassword({ email, password });
+          if (!again) {
+            track("login", { method: "email", from: "signup" });
+            navigating = true;
+            await complete();
+            return;
+          }
+        }
         setError(SIGNUP_ERRORS[result.error as string] ?? "Impossible de créer ton compte pour l'instant. Réessaie dans un instant.");
         return;
       }
@@ -122,10 +134,27 @@ export function SignupForm({ onSuccess }: { onSuccess?: () => void }) {
       <GoogleSignIn next={onSuccess ? "/commencer" : plan ? "/tarifs" : next || "/commencer"} onSignedIn={complete} />
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <Input label="Ton email" name="email" type="email" placeholder="camille@exemple.fr" autoComplete="email" required />
-        <Input label="Un mot de passe" name="password" type="password" placeholder="8 caractères minimum" autoComplete="new-password" minLength={8} required />
+        <div>
+          <Input
+            label="Un mot de passe"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            placeholder="6 caractères minimum"
+            autoComplete="new-password"
+            minLength={6}
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            className="mt-2 font-body text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink"
+          >
+            {showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+          </button>
+        </div>
 
         <p className="font-body text-[13px] leading-relaxed text-ink-faint">
-          Ton email sert uniquement à te renvoyer ton idée et ton plan.
+          Gratuit, sans carte bancaire. Ton email sert uniquement à te renvoyer ton idée et ton plan.
         </p>
 
         {error && (
