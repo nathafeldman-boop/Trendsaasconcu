@@ -87,21 +87,22 @@ export function PayContract({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[400] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[400] overflow-y-auto bg-white text-black"
     >
       <motion.div
-        initial={{ y: 40, opacity: 0 }}
+        initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 40, opacity: 0 }}
+        exit={{ y: 24, opacity: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="relative max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white px-6 pb-8 pt-6 text-black sm:rounded-[28px]"
+        className="relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-center px-6 pb-10 pt-16"
       >
-        <button type="button" onClick={onClose} aria-label="Fermer" className="absolute right-4 top-4 flex size-9 items-center justify-center rounded-full bg-black/5">
+        <p className="absolute left-6 top-5 font-display text-[20px] font-bold tracking-[-0.03em]">SaaSFounder.fr</p>
+        <button type="button" onClick={onClose} aria-label="Fermer" className="absolute right-5 top-4 flex size-10 items-center justify-center rounded-full bg-black/5">
           <X className="size-4" />
         </button>
 
         <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-black/50">Ton contrat</p>
-        <h2 className="mt-1.5 font-display text-[26px] font-bold leading-[1.1] tracking-[-0.03em]">Avant d&apos;ouvrir le paiement, tu t&apos;engages.</h2>
+        <h2 className="mt-1.5 font-display text-[30px] font-bold leading-[1.1] tracking-[-0.03em]">Avant d&apos;ouvrir le paiement, tu t&apos;engages.</h2>
 
         <div className="mt-5 rounded-[18px] border border-black/10 bg-[#fafaf7] p-4">
           <p className="font-body text-[13px] font-semibold text-black/60">En ouvrant ce paiement, je m&apos;engage :</p>
