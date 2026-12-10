@@ -148,6 +148,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Link href="/simulation" className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink">
             Simulation
           </Link>
+          <Link href="/admin/entonnoir" className="rounded-full border border-accent/50 bg-accent/10 px-4 py-2 font-body text-[13px] font-semibold text-ink transition-colors hover:border-accent">
+            Entonnoir
+          </Link>
           <Link href="/admin/createurs" className="rounded-full border border-ink/15 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink">
             Créateurs
           </Link>
