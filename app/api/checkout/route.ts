@@ -15,9 +15,9 @@ import { ensureStripeCustomer } from "@/lib/stripe/customer";
 function branding(origin: string): Stripe.Checkout.SessionCreateParams.BrandingSettings {
   return {
     display_name: "SaaSFounder",
-    background_color: "#ffffff",
-    // Black on the white page: the pay button is what the eye must find.
-    button_color: "#000000",
+    // Black like the app, with a white pay button that stands out.
+    background_color: "#0a0a0a",
+    button_color: "#ffffff",
     border_style: "rounded",
     font_family: "inter",
     icon: { type: "url", url: `${origin}/brand/stripe-icon.png` },
@@ -190,6 +190,16 @@ export async function POST(request: Request) {
         : {}),
     };
 
+    // In the app (a window over the paywall) when the browser asks for it:
+    // same session, mounted with Stripe.js instead of a redirect.
+    if (body?.embedded === true) {
+      params.ui_mode = "embedded_page";
+      params.return_url = params.success_url;
+      delete params.success_url;
+      delete params.cancel_url;
+      delete params.after_expiration;
+    }
+
     let session: Stripe.Checkout.Session;
     try {
       session = await stripe.checkout.sessions.create({ ...params, branding_settings: branding(origin) });
@@ -211,7 +221,7 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json({ url: session.url, tier, plan: plan.id });
+    return NextResponse.json({ url: session.url, clientSecret: session.client_secret, tier, plan: plan.id });
   } catch (err) {
     // Any Stripe-side failure would otherwise surface as a raw 500 with no
     // JSON body, breaking the client's res.json() with an unhelpful error.

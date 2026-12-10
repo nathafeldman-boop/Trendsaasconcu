@@ -15,7 +15,6 @@ import {
   UNLOCKS,
   availability,
   euros,
-  planFor,
   type PlanId,
   type PriceTier,
 } from "@/lib/stripe/plans";
@@ -25,6 +24,7 @@ import { whatsappLink } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { InAppBrowserHint } from "@/components/pricing/in-app-browser-hint";
+import { InAppCheckout, inAppCheckoutReady } from "@/components/pricing/in-app-checkout";
 import { track } from "@/lib/analytics/track";
 
 const EXIT_SEEN_KEY = "sf_exit_offer_seen";
@@ -292,7 +292,11 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const rootRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const reminder = useChoice("reminder");
-  const cancelled = useCancelledPayment();
+  const cancelledFromStripe = useCancelledPayment();
+  // Stripe open inside the app (client secret), and whether they closed it.
+  const [inApp, setInApp] = useState<string | null>(null);
+  const [closedInApp, setClosedInApp] = useState(false);
+  const cancelled = cancelledFromStripe || closedInApp;
 
   const deadline = useOfferDeadline();
   const now = useNow();
@@ -412,13 +416,18 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
         const res = await fetch("/api/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ planId, offer, ...checkoutExtras() }),
+          body: JSON.stringify({ planId, offer, embedded: inAppCheckoutReady, ...checkoutExtras() }),
         });
         if (res.status === 401) {
           toSignup();
           return;
         }
         const result = await res.json();
+        if (inAppCheckoutReady && result.clientSecret) {
+          setInApp(result.clientSecret);
+          setLoading(null);
+          return;
+        }
         if (result.url) {
           // Keep the button busy while Stripe loads.
           window.location.assign(result.url);
@@ -603,6 +612,19 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
       </div>
 
       {/* Sticky bar while the main button is off screen (phones). */}
+      <AnimatePresence>
+        {inApp && (
+          <InAppCheckout
+            clientSecret={inApp}
+            onClose={() => {
+              track("in_app_checkout_closed", { tier });
+              setInApp(null);
+              setClosedInApp(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {!ctaVisible && !exitOpen && (
           <motion.div
