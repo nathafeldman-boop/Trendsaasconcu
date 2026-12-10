@@ -1,0 +1,220 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { RotateCcw } from "lucide-react";
+
+// For the creators' videos: a vertical casino reel of business ideas that
+// spins about 3.5 s, with a soft "touk" each time a row passes the middle,
+// and always lands on SaaS. The rows before it are shuffled on every spin.
+
+const BUSINESSES: [string, string][] = [
+  ["📦", "Dropshipping"],
+  ["🍓", "Vente de fruits"],
+  ["🤖", "IA"],
+  ["🧸", "Vidéos pour enfants"],
+  ["▶️", "Monétisation YouTube"],
+  ["🎵", "Monétisation TikTok"],
+  ["📈", "Marketing digital"],
+  ["📣", "SMMA"],
+  ["🎬", "Montage vidéo"],
+  ["✂️", "Clipping"],
+  ["💾", "Produits digitaux"],
+  ["🧶", "Etsy"],
+  ["📸", "OFM"],
+  ["🤳", "OFM IA"],
+  ["👕", "Resell Vinted"],
+  ["🔁", "Achat-revente"],
+  ["💨", "Resell de puff"],
+  ["🖨️", "Print on demand"],
+  ["🛒", "Amazon FBA"],
+  ["🎥", "UGC"],
+  ["🏠", "Airbnb"],
+  ["🪙", "Crypto"],
+  ["📉", "Trading"],
+  ["🎓", "Formation en ligne"],
+  ["🧠", "Coaching"],
+  ["✉️", "Newsletter"],
+  ["📱", "Application mobile"],
+];
+const SAAS: [string, string] = ["💻", "SaaS"];
+
+const ROW = 88; // px per row
+const VISIBLE = 5; // rows in the window (odd: the middle one is the pick)
+const SPIN_MS = 3500;
+const ROWS_BEFORE = 46; // rows scrolled before landing on SaaS
+
+function shuffled<T>(list: T[]) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** A reel: padding rows, ROWS_BEFORE shuffled ideas (no two alike in a row), SaaS, padding. */
+function buildReel(): [string, string][] {
+  const rows: [string, string][] = [];
+  let pool: [string, string][] = [];
+  while (rows.length < ROWS_BEFORE + 2) {
+    if (!pool.length) pool = shuffled(BUSINESSES);
+    const next = pool.pop()!;
+    if (rows.length && rows[rows.length - 1][1] === next[1]) continue;
+    rows.push(next);
+  }
+  const pad = shuffled(BUSINESSES).slice(0, 2);
+  return [...rows, SAAS, ...pad];
+}
+
+// Fast at first, slowing to a stop (ease-out quint).
+const ease = (t: number) => 1 - Math.pow(1 - t, 5);
+
+/** A short, soft wooden "touk", made on the fly (no audio file). */
+function useTick() {
+  const ctx = useRef<AudioContext | null>(null);
+  const ensure = () => {
+    if (!ctx.current) {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      ctx.current = new AC();
+    }
+    if (ctx.current.state === "suspended") void ctx.current.resume();
+    return ctx.current;
+  };
+  const tick = (final = false) => {
+    const ac = ctx.current;
+    if (!ac) return;
+    const t = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(final ? 520 : 760, t);
+    osc.frequency.exponentialRampToValueAtTime(final ? 180 : 260, t + (final ? 0.12 : 0.045));
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(final ? 0.5 : 0.32, t + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + (final ? 0.22 : 0.07));
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + 0.25);
+  };
+  return { ensure, tick };
+}
+
+export function BusinessWheel() {
+  const [reel, setReel] = useState<[string, string][]>(() => BUSINESSES.slice(0, VISIBLE));
+  const [offset, setOffset] = useState(0);
+  const [phase, setPhase] = useState<"idle" | "spinning" | "done">("idle");
+  const frame = useRef<number | null>(null);
+  const { ensure, tick } = useTick();
+
+  useEffect(() => () => {
+    if (frame.current) cancelAnimationFrame(frame.current);
+  }, []);
+
+  function spin() {
+    if (phase === "spinning") return;
+    ensure();
+    const next = buildReel();
+    setReel(next);
+    setOffset(0);
+    setPhase("spinning");
+    const target = next.length - 3; // index of SaaS
+    const half = Math.floor(VISIBLE / 2);
+    const distance = (target - half) * ROW;
+    const start = performance.now();
+    let lastRow = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / SPIN_MS);
+      const y = ease(t) * distance;
+      setOffset(y);
+      const row = Math.floor((y + ROW / 2) / ROW);
+      if (row !== lastRow) {
+        lastRow = row;
+        tick();
+        navigator.vibrate?.(4);
+      }
+      if (t < 1) frame.current = requestAnimationFrame(step);
+      else {
+        tick(true);
+        navigator.vibrate?.([20, 30, 40]);
+        setPhase("done");
+      }
+    };
+    frame.current = requestAnimationFrame(step);
+  }
+
+  const half = Math.floor(VISIBLE / 2);
+  const centerRow = Math.round(offset / ROW) + half;
+
+  return (
+    <div className="fixed inset-0 z-[250] flex flex-col items-center justify-between overflow-hidden bg-black px-5 pb-8 pt-10 font-body text-white">
+      <div className="text-center">
+        <p className="font-display text-[22px] font-bold tracking-[-0.04em] text-white/60">SaaSFounder.fr</p>
+        <h1 className="mt-4 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.04em] sm:text-[44px]">
+          Quel business je devrais lancer ?
+        </h1>
+      </div>
+
+      <div className="relative w-full max-w-[420px]" style={{ height: ROW * VISIBLE }}>
+        {/* the reel */}
+        <div className="absolute inset-0 overflow-hidden rounded-[28px] border-2 border-white/15 bg-[#0d0d0f]">
+          <div style={{ transform: `translateY(${-offset}px)` }} className="will-change-transform">
+            {reel.map(([emoji, label], i) => {
+              const isCenter = i === centerRow;
+              const isWin = phase === "done" && isCenter;
+              return (
+                <div key={`${i}-${label}`} className="flex items-center justify-center gap-3" style={{ height: ROW }}>
+                  <span className="text-[34px]">{emoji}</span>
+                  <span
+                    className={`font-display text-[28px] font-bold tracking-[-0.03em] transition-colors duration-300 ${isWin ? "text-black" : isCenter ? "text-white" : "text-white/35"}`}
+                  >
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {/* fade top and bottom */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0d0d0f] to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0d0d0f] to-transparent" />
+        </div>
+        {/* the frame on the middle row */}
+        <motion.div
+          animate={phase === "done" ? { scale: [1, 1.06, 1], backgroundColor: "#ffffff" } : { scale: 1, backgroundColor: "rgba(255,255,255,0)" }}
+          transition={{ duration: 0.45 }}
+          className="pointer-events-none absolute inset-x-3 -z-0 rounded-[18px] border-2 border-white"
+          style={{ top: ROW * half, height: ROW }}
+        />
+        {phase === "done" && (
+          <div className="pointer-events-none absolute inset-x-3 flex items-center justify-center gap-3" style={{ top: ROW * half, height: ROW }}>
+            <span className="text-[34px]">{SAAS[0]}</span>
+            <span className="font-display text-[30px] font-bold tracking-[-0.03em] text-black">{SAAS[1]}</span>
+          </div>
+        )}
+        {/* side pointers */}
+        <span className="absolute -left-3 top-1/2 size-0 -translate-y-1/2 border-y-[12px] border-l-[16px] border-y-transparent border-l-white" />
+        <span className="absolute -right-3 top-1/2 size-0 -translate-y-1/2 border-y-[12px] border-r-[16px] border-y-transparent border-r-white" />
+      </div>
+
+      <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
+        <p className="h-6 text-center text-[17px] font-semibold text-white/80">
+          {phase === "done" ? "Le business qui te rapporte tous les mois." : phase === "spinning" ? "…" : ""}
+        </p>
+        <button
+          type="button"
+          onClick={spin}
+          disabled={phase === "spinning"}
+          className="flex h-16 w-full items-center justify-center gap-2 rounded-[18px] bg-white text-[20px] font-bold text-black transition-opacity disabled:opacity-40"
+        >
+          {phase === "done" ? (
+            <>
+              <RotateCcw className="size-5" /> Relancer
+            </>
+          ) : (
+            "Lancer la roue"
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
