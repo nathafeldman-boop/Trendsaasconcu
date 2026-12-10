@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { loadJourneys } from "@/lib/admin/load";
 import { createStripeClient } from "@/lib/stripe/client";
 import { computeMrr } from "@/lib/stripe/mrr";
 import { AdminPanel, type DailyFunnel } from "@/components/admin/admin-panel";
@@ -73,6 +74,16 @@ async function getPlatformRevenue() {
   }
 }
 
+/** Accounts created in each window, and how many of them have paid. */
+function conversionWindows(journeys: { created_at: string; keys: string[] }[]) {
+  const now = Date.now();
+  return [1, 7, 30, 90].map((d) => {
+    const cohort = journeys.filter((j) => new Date(j.created_at).getTime() >= now - d * 86_400_000);
+    const paid = cohort.filter((j) => j.keys.includes("payment_completed")).length;
+    return { label: d === 1 ? "24 h" : d === 90 ? "90 j" : `${d} j`, signups: cohort.length, paid };
+  });
+}
+
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const supabase = await createClient();
   if (!supabase) return null;
@@ -139,12 +150,33 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     who: e.user_id ? (names.get(e.user_id) ?? null) : null,
   }));
 
+  // Sign-up → paying, the number that matters most: accounts created in the
+  // window that have paid since.
+  const { journeys } = await loadJourneys(90);
+  const conv = conversionWindows(journeys);
+
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 sm:px-8">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-3xl font-semibold text-ink">Admin</h1>
       </div>
       <p className="mt-1 font-body text-ink-muted">Le parcours de tes visiteurs, tes revenus et la gestion des accès.</p>
+      <section className="mt-6 rounded-[20px] border-2 border-accent/50 bg-accent/[0.06] p-5">
+        <h2 className="font-display text-[20px] font-semibold text-ink">Taux de conversion inscrit → payant</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {conv.map((c) => (
+            <div key={c.label} className="rounded-[14px] bg-canvas/60 p-4">
+              <p className="font-body text-[12px] text-ink-faint">{c.label}</p>
+              <p className="mt-1 font-display text-[30px] font-semibold tabular-nums text-accent">
+                {c.signups ? `${((c.paid / c.signups) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "—"}
+              </p>
+              <p className="font-body text-[12px] text-ink-muted">
+                {c.paid} payant{c.paid > 1 ? "s" : ""} / {c.signups} inscrit{c.signups > 1 ? "s" : ""}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
       <div className="mt-8">
         <AnalyticsDashboard period={period} data={(analytics.data as Analytics | null) ?? null} feed={feed} />
       </div>
