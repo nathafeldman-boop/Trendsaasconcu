@@ -42,7 +42,7 @@ const BUSINESSES: [string, string][] = [
 ];
 const SAAS: [string, string] = ["", "SaaS"];
 
-const VISIBLE = 5; // rows in the window (odd: the middle one is the pick)
+const VISIBLE = 3; // rows in the window (odd: the middle one is the pick): few rows, huge letters
 
 // The cadence of the reference video: about 1.1 s of fast ticks (one row
 // every 50 ms), then each row takes longer, down to a slow crawl of nearly
@@ -50,7 +50,7 @@ const VISIBLE = 5; // rows in the window (odd: the middle one is the pick)
 const FAST = Array.from({ length: 22 }, () => 50);
 const TAIL = [60, 65, 70, 80, 85, 95, 100, 110, 130, 150, 175, 205, 240, 290, 370, 510, 720, 920];
 const INTERVALS = [...FAST, ...TAIL];
-const ROWS_BEFORE = INTERVALS.length + 2; // rows before SaaS (the window starts 2 rows above)
+const ROWS_BEFORE = INTERVALS.length + Math.floor(VISIBLE / 2); // rows before SaaS (the window starts half a window above)
 
 function shuffled<T>(list: T[]) {
   const a = [...list];
@@ -165,8 +165,8 @@ export function BusinessWheel() {
   useEffect(() => {
     // Five rows fill most of the screen, on a phone and on a computer.
     const fit = () => {
-      setRow(Math.round(Math.min(190, Math.max(76, (window.innerHeight - 260) / VISIBLE))));
-      setWidth(Math.min(1200, window.innerWidth) - 48);
+      setRow(Math.round(Math.max(110, (window.innerHeight - 200) / VISIBLE)));
+      setWidth(window.innerWidth - 32);
     };
     fit();
     window.addEventListener("resize", fit);
@@ -222,7 +222,7 @@ export function BusinessWheel() {
   const half = Math.floor(VISIBLE / 2);
   const centerRow = Math.round(pos) + half;
   const done = phase === "done";
-  const text = Math.round(row * 0.56);
+  const text = Math.round(row * 0.82);
 
   return (
     <div
@@ -242,7 +242,7 @@ export function BusinessWheel() {
         Laisse le destin <span className="text-[#ff5a3c]">décider.</span>
       </h1>
 
-      <div className="relative mx-auto my-auto w-full max-w-[1200px] px-3 sm:px-10" style={{ height: row * VISIBLE }}>
+      <div className="relative mx-auto my-auto w-full max-w-none px-3 sm:px-8" style={{ height: row * VISIBLE }}>
         <div
           className="relative h-full overflow-hidden"
           style={{ maskImage: "linear-gradient(transparent, #000 24%, #000 76%, transparent)", WebkitMaskImage: "linear-gradient(transparent, #000 24%, #000 76%, transparent)" }}
