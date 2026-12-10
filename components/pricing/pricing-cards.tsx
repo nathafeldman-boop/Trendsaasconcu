@@ -25,7 +25,6 @@ import { whatsappLink } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { InAppBrowserHint } from "@/components/pricing/in-app-browser-hint";
-import { PayContract } from "@/components/pricing/pay-contract";
 import { track } from "@/lib/analytics/track";
 
 const EXIT_SEEN_KEY = "sf_exit_offer_seen";
@@ -289,7 +288,6 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const [error, setError] = useState<string | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
   // The "dernière étape" screen between the plan click and Stripe.
-  const [confirm, setConfirm] = useState<{ planId: PlanId; offer?: "exit" } | null>(null);
   const [ctaVisible, setCtaVisible] = useState(true);
   const rootRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
@@ -398,13 +396,9 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
       toSignup();
       return;
     }
-    // Signed in: they sign the contract with their thumb, then Stripe opens.
-    setLoading(null);
+    // Signed in: straight to Stripe.
     setExitOpen(false);
-    setConfirm({ planId, offer });
-    track("contract_shown", { plan: planId, tier: offer ?? tier });
-    // In Stripe from this screen on, even if they stop here.
-    fetch("/api/checkout/customer", { method: "POST" }).catch(() => {});
+    await pay(planId, offer, key);
   }
 
   /** From the last screen: open Stripe Checkout (retried once if the network hiccups). */
@@ -683,28 +677,6 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {confirm && (
-          <PayContract
-            {...(() => {
-              const p = confirm.offer ? { price: euros(EXIT_OFFER_CENTS), period: "une fois" } : (plans.find((x) => x.id === confirm.planId) ?? planFor(confirm.planId, tier));
-              return { price: p.price, period: p.period === "/ 3 mois" ? "tous les 3 mois" : p.period.replace(/^\/ /, "par ") };
-            })()}
-            loading={loading === "pay"}
-            error={error}
-            onSigned={() => {
-              track("contract_signed", { plan: confirm.planId });
-              pay(confirm.planId, confirm.offer);
-            }}
-            onClose={() => {
-              track("contract_closed", { plan: confirm.planId });
-              setConfirm(null);
-              setError(null);
-              setLoading(null);
-            }}
-          />
-        )}
-      </AnimatePresence>
     </div>
   );
 }
