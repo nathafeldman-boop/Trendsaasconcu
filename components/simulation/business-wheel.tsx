@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { RotateCcw } from "lucide-react";
+import { Bebas_Neue } from "next/font/google";
+
+// The condensed, bold capitals of the reference video.
+const bebas = Bebas_Neue({ subsets: ["latin"], weight: "400", preload: false });
 
 // For the creators' videos: a vertical casino reel of business ideas that
 // spins about 3.5 s, with a soft "touk" each time a row passes the middle,
@@ -37,9 +40,8 @@ const BUSINESSES: [string, string][] = [
   ["✉️", "Newsletter"],
   ["📱", "Application mobile"],
 ];
-const SAAS: [string, string] = ["💻", "SaaS"];
+const SAAS: [string, string] = ["", "SaaS"];
 
-const ROW = 88; // px per row
 const VISIBLE = 5; // rows in the window (odd: the middle one is the pick)
 
 // The cadence of the reference video: about 1.1 s of fast ticks (one row
@@ -152,13 +154,26 @@ function useTick() {
 
 export function BusinessWheel() {
   const [reel, setReel] = useState<[string, string][]>(() => BUSINESSES.slice(0, VISIBLE));
-  const [offset, setOffset] = useState(0);
+  // Rows travelled (the reel's position), and the row height for this screen.
+  const [pos, setPos] = useState(0);
+  const [row, setRow] = useState(120);
+  const [width, setWidth] = useState(1000);
   const [phase, setPhase] = useState<"idle" | "spinning" | "done">("idle");
   const frame = useRef<number | null>(null);
   const { ensure, tick, chime } = useTick();
 
-  useEffect(() => () => {
-    if (frame.current) cancelAnimationFrame(frame.current);
+  useEffect(() => {
+    // Five rows fill most of the screen, on a phone and on a computer.
+    const fit = () => {
+      setRow(Math.round(Math.min(190, Math.max(76, (window.innerHeight - 260) / VISIBLE))));
+      setWidth(Math.min(1200, window.innerWidth) - 48);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      if (frame.current) cancelAnimationFrame(frame.current);
+    };
   }, []);
 
   function spin() {
@@ -166,14 +181,14 @@ export function BusinessWheel() {
     ensure();
     const next = buildReel();
     setReel(next);
-    setOffset(0);
+    setPos(0);
     setPhase("spinning");
     const start = performance.now();
     let lastRow = 0;
     const step = (now: number) => {
       const ms = now - start;
       const rows = rowsAt(ms);
-      setOffset(rows * ROW);
+      setPos(rows);
       const passed = Math.floor(rows + 0.0001);
       if (passed > lastRow) {
         lastRow = passed;
@@ -192,30 +207,71 @@ export function BusinessWheel() {
     frame.current = requestAnimationFrame(step);
   }
 
+  useEffect(() => {
+    // Space or Enter spins too, for filming without a visible click.
+    const key = (e: KeyboardEvent) => {
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        spin();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
   const half = Math.floor(VISIBLE / 2);
-  const centerRow = Math.round(offset / ROW) + half;
+  const centerRow = Math.round(pos) + half;
+  const done = phase === "done";
+  const text = Math.round(row * 0.56);
 
   return (
-    <div className="fixed inset-0 z-[250] flex flex-col items-center justify-between overflow-hidden bg-black px-5 pb-8 pt-10 font-body text-white">
-      <div className="text-center">
-        <p className="font-display text-[22px] font-bold tracking-[-0.04em] text-white/60">SaaSFounder.fr</p>
-        <h1 className="mt-4 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.04em] sm:text-[44px]">
-          Quel business je devrais lancer ?
-        </h1>
+    <div
+      className={`${bebas.className} fixed inset-0 z-[250] flex select-none flex-col overflow-hidden text-white`}
+      style={{ background: "radial-gradient(120% 90% at 50% 40%, #b3121b 0%, #7d0a10 45%, #3a0306 100%)" }}
+      onClick={phase === "idle" ? spin : undefined}
+    >
+      {/* window bar, like the reference */}
+      <div className="flex shrink-0 items-center gap-4 px-6 pt-6 sm:px-10 sm:pt-8">
+        <span className="flex gap-2">
+          <span className="size-3.5 rounded-full bg-[#ff5f57]" />
+          <span className="size-3.5 rounded-full bg-[#3b82f6]" />
+          <span className="size-3.5 rounded-full bg-[#28c840]" />
+        </span>
       </div>
+      <h1 className="shrink-0 px-6 text-center text-[clamp(34px,6vw,84px)] leading-none tracking-[0.02em]">
+        Laisse le destin <span className="text-[#ff5a3c]">décider.</span>
+      </h1>
 
-      <div className="relative w-full max-w-[420px]" style={{ height: ROW * VISIBLE }}>
-        {/* the reel */}
-        <div className="absolute inset-0 overflow-hidden rounded-[28px] border-2 border-white/15 bg-[#0d0d0f]">
-          <div style={{ transform: `translateY(${-offset}px)` }} className="will-change-transform">
-            {reel.map(([emoji, label], i) => {
-              const isCenter = i === centerRow;
-              const isWin = phase === "done" && isCenter;
+      <div className="relative mx-auto my-auto w-full max-w-[1200px] px-3 sm:px-10" style={{ height: row * VISIBLE }}>
+        <div
+          className="relative h-full overflow-hidden"
+          style={{ maskImage: "linear-gradient(transparent, #000 24%, #000 76%, transparent)", WebkitMaskImage: "linear-gradient(transparent, #000 24%, #000 76%, transparent)" }}
+        >
+          {/* the bar on the middle row */}
+          <motion.div
+            className="absolute inset-x-0 rounded-[14px]"
+            style={{ top: row * half + row * 0.08, height: row * 0.84 }}
+            animate={
+              done
+                ? { background: "linear-gradient(90deg,#0f9d4a,#22c55e,#0f9d4a)", boxShadow: "0 0 60px 6px rgba(34,197,94,0.65)" }
+                : { background: "linear-gradient(90deg,#d10f1c,#ff2a36,#d10f1c)", boxShadow: "0 0 50px 4px rgba(255,42,54,0.55)" }
+            }
+            transition={{ duration: 0.25 }}
+          />
+          <div className="relative will-change-transform" style={{ transform: `translateY(${-pos * row}px)` }}>
+            {reel.map(([, label], i) => {
+              const d = Math.abs(i - (pos + half));
               return (
-                <div key={`${i}-${label}`} className="flex items-center justify-center gap-3" style={{ height: ROW }}>
-                  <span className="text-[34px]">{emoji}</span>
+                <div key={`${i}-${label}`} className="flex items-center justify-center" style={{ height: row }}>
                   <span
-                    className={`font-display text-[28px] font-bold tracking-[-0.03em] transition-colors duration-300 ${isWin ? "text-black" : isCenter ? "text-white" : "text-white/35"}`}
+                    className="whitespace-nowrap uppercase leading-none tracking-[0.02em]"
+                    style={{
+                      // Long names shrink to fit the width (Bebas is about 0.42 em per letter).
+                      fontSize: Math.min(text, Math.floor(width / (label.length * 0.44))),
+                      color: "#fff",
+                      opacity: i === centerRow ? 1 : Math.max(0.18, 0.75 - d * 0.22),
+                      textShadow: i === centerRow ? "0 2px 18px rgba(0,0,0,0.35)" : "none",
+                    }}
                   >
                     {label}
                   </span>
@@ -223,45 +279,20 @@ export function BusinessWheel() {
               );
             })}
           </div>
-          {/* fade top and bottom */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0d0d0f] to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0d0d0f] to-transparent" />
         </div>
-        {/* the frame on the middle row */}
-        <motion.div
-          animate={phase === "done" ? { scale: [1, 1.06, 1], backgroundColor: "#ffffff" } : { scale: 1, backgroundColor: "rgba(255,255,255,0)" }}
-          transition={{ duration: 0.45 }}
-          className="pointer-events-none absolute inset-x-3 -z-0 rounded-[18px] border-2 border-white"
-          style={{ top: ROW * half, height: ROW }}
-        />
-        {phase === "done" && (
-          <div className="pointer-events-none absolute inset-x-3 flex items-center justify-center gap-3" style={{ top: ROW * half, height: ROW }}>
-            <span className="text-[34px]">{SAAS[0]}</span>
-            <span className="font-display text-[30px] font-bold tracking-[-0.03em] text-black">{SAAS[1]}</span>
-          </div>
-        )}
-        {/* side pointers */}
-        <span className="absolute -left-3 top-1/2 size-0 -translate-y-1/2 border-y-[12px] border-l-[16px] border-y-transparent border-l-white" />
-        <span className="absolute -right-3 top-1/2 size-0 -translate-y-1/2 border-y-[12px] border-r-[16px] border-y-transparent border-r-white" />
       </div>
 
-      <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
-        <p className="h-6 text-center text-[17px] font-semibold text-white/80">
-          {phase === "done" ? "Le business qui te rapporte tous les mois." : phase === "spinning" ? "…" : ""}
-        </p>
+      <div className="flex shrink-0 justify-center px-6 pb-8">
         <button
           type="button"
-          onClick={spin}
+          onClick={(e) => {
+            e.stopPropagation();
+            spin();
+          }}
           disabled={phase === "spinning"}
-          className="flex h-16 w-full items-center justify-center gap-2 rounded-[18px] bg-white text-[20px] font-bold text-black transition-opacity disabled:opacity-40"
+          className="h-14 w-full max-w-sm rounded-[14px] bg-white text-[28px] tracking-[0.04em] text-[#b3121b] transition-opacity disabled:opacity-0"
         >
-          {phase === "done" ? (
-            <>
-              <RotateCcw className="size-5" /> Relancer
-            </>
-          ) : (
-            "Lancer la roue"
-          )}
+          {done ? "Relancer" : "Lancer"}
         </button>
       </div>
     </div>
