@@ -43,11 +43,8 @@ export function AdminTabs({ tabs }: { tabs: AdminTab[] }) {
           ))}
         </div>
       </div>
-      {tabs.map((t) => (
-        <div key={t.id} hidden={active !== t.id} className="mt-4">
-          {t.content}
-        </div>
-      ))}
+      {/* Only the open tab is rendered: switching stays instant with lots of videos. */}
+      <div className="mt-4">{tabs.find((t) => t.id === active)?.content}</div>
     </div>
   );
 }

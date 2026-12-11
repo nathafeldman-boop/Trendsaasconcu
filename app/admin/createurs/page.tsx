@@ -8,8 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { contestBoard, listCreatorAccounts } from "@/lib/creators/store";
 import { Leaderboard } from "@/components/creators/leaderboard";
 import { AdminTabs } from "@/components/admin/admin-tabs";
-import { CreatorVideos, type VideoRow } from "@/components/admin/creator-videos";
-import { bonusLabel, formatEuros, formatViews, parisDay, rateLabel, STREAK_BONUS_CENTS, payableCents } from "@/lib/creators/program";
+import { CreatorVideos, SuspectVideos, type SuspectRow, type VideoRow } from "@/components/admin/creator-videos";
+import { bonusLabel, formatEuros, formatViews, parisDay, videoWarnings, rateLabel, STREAK_BONUS_CENTS, payableCents } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
   title: "Créateurs — Admin SaaSFounder",
@@ -98,6 +98,21 @@ export default async function CreatorsAdminPage() {
   const contestRows = creators
     .filter((c) => c.contest.rank !== null)
     .sort((a, b) => (a.contest.rank ?? 0) - (b.contest.rank ?? 0));
+  // Worth a look: 4 000+ views, someone else's account, posted before joining, too fast.
+  const suspects: SuspectRow[] = creators
+    .flatMap((c) =>
+      c.videos
+        .filter((v) => v.status === "active" && !v.verified_at)
+        .map((v) => {
+          const reasons = videoWarnings(v, c.tiktok_handle);
+          if (Number(v.views) >= 4000) reasons.push(`${formatViews(Number(v.views))} vues : à vérifier`);
+          const posted = v.posted_at ?? v.created_at;
+          if (new Date(posted).getTime() < new Date(c.created_at).getTime() - 86_400_000) reasons.push("Publiée avant que le créateur s'inscrive");
+          return { id: v.id, creator: c.name, handle: c.tiktok_handle, url: v.url, platform: v.platform, views: Number(v.views), postedAt: posted, reasons };
+        })
+    )
+    .filter((r) => r.reasons.length > 0)
+    .sort((a, b) => b.views - a.views);
   const toPay = creators.filter((c) => payableCents(c.dueCents) > 0).length;
   const grid = (items: { label: string; value: string }[]) => (
     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -220,6 +235,7 @@ export default async function CreatorsAdminPage() {
                 </div>
               ),
             },
+            { id: "verifier", label: "🚩 À vérifier", badge: suspects.length ? String(suspects.length) : undefined, content: <SuspectVideos rows={suspects} /> },
             { id: "videos", label: "🎬 Vidéos", badge: String(videoRows.length), content: <CreatorVideos rows={videoRows} /> },
             { id: "top", label: "🔥 Meilleures vidéos", content: <CreatorVideos rows={topRows} ranked /> },
             { id: "paie", label: "💸 À payer", badge: toPay ? String(toPay) : undefined, content: <PayrollPanel creators={creators} /> },

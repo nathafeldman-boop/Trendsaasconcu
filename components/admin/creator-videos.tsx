@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { VideoPlayer } from "@/components/admin/creators-admin";
 import type { CreatorPost } from "@/lib/creators/store";
 import { formatEuros, formatViews } from "@/lib/creators/program";
 
@@ -29,7 +28,6 @@ export function CreatorVideos({ rows, ranked = false }: { rows: VideoRow[]; rank
       )}
       <div className="flex flex-col gap-2">
         {shown.map(({ creator, post }, i) => {
-          const video = post.counted === "instagram" ? post.instagram : (post.tiktok ?? post.instagram);
           return (
             <div key={post.key} className="glass-panel rounded-[14px] px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-[14px]">
@@ -53,15 +51,66 @@ export function CreatorVideos({ rows, ranked = false }: { rows: VideoRow[]; rank
                   )}
                 </span>
               </div>
-              {video && (
-                <div className="mt-2">
-                  <VideoPlayer video={video} />
-                </div>
-              )}
             </div>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+export type SuspectRow = { id: string; creator: string; handle: string; url: string; platform: string; views: number; postedAt: string; reasons: string[] };
+
+/** Videos worth a look before they count: big view counts, someone else's account, posted before joining. */
+export function SuspectVideos({ rows }: { rows: SuspectRow[] }) {
+  const [done, setDone] = useState<Record<string, "ok" | "rejected">>({});
+  async function act(id: string, kind: "ok" | "rejected") {
+    const body =
+      kind === "ok"
+        ? { action: "video-verified", videoId: id, verified: true }
+        : { action: "video-status", videoId: id, status: "rejected", reason: "Vidéo qui n'est pas la sienne ou vues suspectes" };
+    const res = await fetch("/api/admin/creators", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    if (res?.ok) setDone((d) => ({ ...d, [id]: kind }));
+    else window.alert("Enregistrement impossible");
+  }
+  if (!rows.length) return <p className="font-body text-ink-muted">Aucune vidéo suspecte pour l&apos;instant.</p>;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="font-body text-[13px] text-ink-muted">
+        Vidéos à 4 000 vues ou plus, publiées par un autre compte, publiées avant l&apos;inscription du créateur, ou avec des vues qui montent trop vite. « C&apos;est bon » les retire de cette liste ; « Refuser » les retire des vues, du RPM et des gains.
+      </p>
+      {rows.map((r) => (
+        <div key={r.id} className={`glass-panel rounded-[14px] px-4 py-3 ${done[r.id] ? "opacity-50" : ""}`}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-[14px]">
+            <span className="font-semibold text-ink">{r.creator}</span>
+            <span className="text-ink-faint">@{r.handle}</span>
+            <span className="font-semibold text-ink">{formatViews(r.views)} vues</span>
+            <span className="text-ink-muted">{when(r.postedAt)}</span>
+            <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] text-accent underline underline-offset-2">
+              Ouvrir sur {r.platform === "tiktok" ? "TikTok" : "Instagram"} <ExternalLink className="size-3" />
+            </a>
+            <span className="ml-auto flex gap-2">
+              {done[r.id] ? (
+                <span className="text-[13px] font-semibold text-ink">{done[r.id] === "ok" ? "Validée" : "Refusée"}</span>
+              ) : (
+                <>
+                  <button type="button" onClick={() => act(r.id, "ok")} className="rounded-full bg-emerald-500/15 px-3 py-1 text-[13px] font-semibold text-emerald-400">
+                    C&apos;est bon
+                  </button>
+                  <button type="button" onClick={() => act(r.id, "rejected")} className="rounded-full bg-red-500/15 px-3 py-1 text-[13px] font-semibold text-red-400">
+                    Refuser
+                  </button>
+                </>
+              )}
+            </span>
+          </div>
+          <ul className="mt-1.5 font-body text-[12.5px] text-amber-400">
+            {r.reasons.map((x) => (
+              <li key={x}>⚠️ {x}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }
