@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, CalendarDays, Clapperboard, Dices, Filter, LayoutDashboard, ReceiptText, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, CalendarDays, Clapperboard, Dices, ListChecks, Filter, LayoutDashboard, ReceiptText, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // The admin modules: a column on the left on a computer, a scrolling row at
 // the top on a phone.
 const ITEMS = [
   { href: "/admin", label: "Vue d'ensemble", icon: LayoutDashboard },
+  { href: "/admin/todo", label: "To-do", icon: ListChecks },
   { href: "/admin/inscriptions", label: "Inscriptions", icon: UserPlus },
   { href: "/admin/entonnoir", label: "Entonnoir", icon: Filter },
   { href: "/admin/periodes", label: "Jours & périodes", icon: CalendarDays },
