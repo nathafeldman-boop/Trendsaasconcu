@@ -56,6 +56,15 @@ function useCancelledPayment() {
   );
 }
 
+/** ?offre=noel (the Christmas e-mail and DMs), until 24 December included. */
+function useChristmasOffer() {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => new URLSearchParams(window.location.search).get("offre") === "noel" && Date.now() < Date.parse("2026-12-25T00:00:00+01:00"),
+    () => false
+  );
+}
+
 function OfferBanner({ remaining }: { remaining: number }) {
   if (remaining <= 0) {
     return (
@@ -293,6 +302,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const ctaRef = useRef<HTMLDivElement>(null);
   const reminder = useChoice("reminder");
   const cancelledFromStripe = useCancelledPayment();
+  const christmas = useChristmasOffer();
   // Stripe open inside the app (client secret), and whether they closed it.
   const [inApp, setInApp] = useState<string | null>(null);
   const [closedInApp, setClosedInApp] = useState(false);
@@ -453,6 +463,19 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
       <InAppBrowserHint />
       <div className="flex flex-col gap-5">
         {remaining !== null && <OfferBanner remaining={remaining} />}
+
+        {christmas && (
+          <div className="rounded-[20px] border-2 border-accent bg-accent/[0.08] p-5 text-center">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">🎄 Offre de Noël · jusqu&apos;au 24 décembre</p>
+            <p className="mt-2 font-display text-[24px] font-semibold leading-tight text-ink">
+              L&apos;accès à vie à {euros(EXIT_OFFER_CENTS)} au lieu de {lifetime.price}
+            </p>
+            <p className="mt-1 font-body text-[14px] text-ink-muted">Paiement unique, sans abonnement. Garantie 48 h satisfait ou remboursé.</p>
+            <Button className="mt-4 w-full" disabled={loading !== null} onClick={() => choose("lifetime", "exit")}>
+              {busy("lifetime:exit") ? redirecting : `Je prends l'accès à vie à ${euros(EXIT_OFFER_CENTS)}`}
+            </Button>
+          </div>
+        )}
 
         {cancelled && (
           <AbandonReason
