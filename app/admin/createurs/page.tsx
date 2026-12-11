@@ -18,13 +18,15 @@ export const metadata: Metadata = {
 
 /** SaaSFounder sales (cents, count) since `since`: only creators post, so they all come from their videos. */
 async function salesSince(since: string | null) {
-  const out = { cents: 0, count: 0 };
+  const out = { cents: 0, count: 0, list: [] as { at: number; cents: number }[] };
   const admin = createAdminClient();
   if (!admin || !since) return out;
-  const { data } = await admin.from("events").select("props").eq("name", "payment_completed").gte("created_at", since);
+  const { data } = await admin.from("events").select("created_at, props").eq("name", "payment_completed").gte("created_at", since);
   for (const e of data ?? []) {
-    out.cents += Math.round(Number((e.props as { amount?: number } | null)?.amount ?? 0) * 100);
+    const cents = Math.round(Number((e.props as { amount?: number } | null)?.amount ?? 0) * 100);
+    out.cents += cents;
     out.count += 1;
+    out.list.push({ at: Date.parse(e.created_at as string), cents });
   }
   return out;
 }
@@ -64,20 +66,31 @@ export default async function CreatorsAdminPage() {
   const firstVideo = creators.flatMap((c) => c.videos.map((v) => v.created_at)).sort()[0] ?? null;
   const [sales, signups] = await Promise.all([salesSince(firstVideo), signupsSince(firstVideo)]);
   const viewsAll = sum((c) => c.views);
-  const rpm = viewsAll ? formatEuros(Math.round((sales.cents / viewsAll) * 1000)) : "—";
   // Posted today and yesterday (Paris), and the views those videos have now.
   const today = parisDay(new Date());
   const yesterday = parisDay(new Date(new Date().getTime() - 86_400_000));
   const postsOn = (day: string) => creators.flatMap((c) => c.posts).filter((p) => p.counted && parisDay(p.postedAt) === day);
   const todayPosts = postsOn(today);
   const yesterdayPosts = postsOn(yesterday);
+  // RPM per window: money in over the window ÷ views of the videos posted in it.
+  const nowMs = Date.parse(new Date().toISOString());
+  const rpmWindows = [
+    { label: "24 h", ms: 86_400_000 },
+    { label: "7 jours", ms: 7 * 86_400_000 },
+    { label: "30 jours", ms: 30 * 86_400_000 },
+    { label: "Depuis le début", ms: Infinity },
+  ].map((w) => {
+    const from = nowMs - w.ms;
+    const cents = sales.list.filter((x) => x.at >= from).reduce((t, x) => t + x.cents, 0);
+    const views = creators.flatMap((c) => c.posts).filter((p) => p.counted && Date.parse(p.postedAt) >= from).reduce((t, p) => t + p.views, 0);
+    return { label: w.label, cents, views, rpm: views ? formatEuros(Math.round((cents / views) * 1000)) : "—" };
+  });
   const headline = [
     { label: "Vidéos postées aujourd'hui", value: String(todayPosts.length), sub: `hier : ${yesterdayPosts.length}` },
     { label: "Vues des vidéos d'aujourd'hui", value: formatViews(todayPosts.reduce((t, p) => t + p.views, 0)), sub: `hier : ${formatViews(yesterdayPosts.reduce((t, p) => t + p.views, 0))}` },
     { label: "Inscrits pour 1 000 vues", value: viewsAll ? ((signups / viewsAll) * 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "—", sub: `${signups} inscrits` },
     { label: "Vues des créateurs", value: formatViews(viewsAll) },
     { label: `Argent généré (${sales.count} paiement${sales.count > 1 ? "s" : ""})`, value: formatEuros(sales.cents) },
-    { label: "RPM (argent généré / 1 000 vues)", value: rpm },
   ];
   const totals = [
     { label: "Créateurs", value: String(creators.length) },
@@ -156,6 +169,20 @@ export default async function CreatorsAdminPage() {
                 {t.sub && <p className="font-body text-[12px] text-ink-faint">{t.sub}</p>}
               </div>
             ))}
+          </div>
+          <div className="mt-4 rounded-[18px] border-2 border-accent/50 bg-accent/[0.06] p-4">
+            <p className="font-display text-[17px] font-semibold text-ink">RPM (argent généré pour 1 000 vues)</p>
+            <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {rpmWindows.map((w) => (
+                <div key={w.label} className="rounded-[14px] bg-canvas/60 p-4">
+                  <p className="font-body text-[12px] text-ink-faint">{w.label}</p>
+                  <p className="mt-1 font-display text-[28px] font-semibold tabular-nums text-accent">{w.rpm}</p>
+                  <p className="font-body text-[12px] text-ink-muted">
+                    {formatEuros(w.cents)} · {formatViews(w.views)} vues
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
           {firstVideo && (
             <p className="mt-2 font-body text-[12px] text-ink-faint">
