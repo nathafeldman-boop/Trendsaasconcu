@@ -244,6 +244,31 @@ export function contestBoard(accounts: CreatorAccount[]): BoardRow[] {
   });
 }
 
+export type FeedVideo = { key: string; name: string; handle: string; url: string; platform: "tiktok" | "instagram"; views: number; postedAt: string };
+
+/**
+ * The other creators' videos, for inspiration: newest first, plus the most
+ * viewed. Counted (not refused) posts only; first name and initial.
+ */
+export function creatorsFeed(accounts: CreatorAccount[], meId: string) {
+  const all: FeedVideo[] = accounts
+    .filter((a) => a.id !== meId)
+    .flatMap((a) => {
+      const [first, ...rest] = a.name.trim().split(/\s+/);
+      const name = `${first}${rest.length ? ` ${rest[rest.length - 1][0]?.toUpperCase()}.` : ""}`;
+      return a.posts
+        .filter((p) => p.counted)
+        .map((p) => {
+          const v = (p.counted === "instagram" ? p.instagram : p.tiktok) ?? p.tiktok ?? p.instagram!;
+          return { key: p.key, name, handle: a.tiktok_handle, url: v.url, platform: v.platform, views: p.views, postedAt: p.postedAt };
+        });
+    });
+  return {
+    latest: [...all].sort((a, b) => b.postedAt.localeCompare(a.postedAt)).slice(0, 24),
+    top: [...all].sort((a, b) => b.views - a.views).slice(0, 10),
+  };
+}
+
 /** One creator's account (the leaderboard ranks everyone, so all are loaded). */
 export async function getCreatorAccount(token: string): Promise<CreatorAccount | null> {
   return (await getCreatorWithBoard(token))?.creator ?? null;
@@ -256,7 +281,7 @@ export async function getCreatorWithBoard(token: string) {
   const creator = all.find((c) => c.token === token);
   if (!creator) return null;
   const sorted = (rows: CreatorVideo[]) => [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  return { creator: { ...creator, videos: sorted(creator.videos) }, board: contestBoard(all) };
+  return { creator: { ...creator, videos: sorted(creator.videos) }, board: contestBoard(all), feed: creatorsFeed(all, creator.id) };
 }
 
 export async function listCreatorAccounts(): Promise<CreatorAccount[]> {

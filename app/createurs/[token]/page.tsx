@@ -12,6 +12,7 @@ import { EmailForm } from "@/components/creators/email-form";
 import { RememberCreator } from "@/components/creators/creator-login";
 import { getCreatorWithBoard } from "@/lib/creators/store";
 import { Leaderboard } from "@/components/creators/leaderboard";
+import { CreatorsFeed } from "@/components/creators/creators-feed";
 import { CREATORS_DISCORD_URL, RATE_CENTS_PER_1000_VIEWS, boostDayLabel, upcomingBoost, bonusCents, bonusLabel, formatEuros, formatViews, payoutLabel, rateLabel, STREAK_BONUS_CENTS, STREAK_JOKERS_PER_MONTH, hasPaypal } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
@@ -40,7 +41,7 @@ export default async function CreatorAccountPage({
   const welcome = (await searchParams).bienvenue === "1";
   const found = await getCreatorWithBoard(token);
   if (!found) notFound();
-  const { creator, board } = found;
+  const { creator, board, feed } = found;
 
   const boost = upcomingBoost();
   const stats = [
@@ -112,6 +113,7 @@ export default async function CreatorAccountPage({
       )}
 
       <Leaderboard board={board} meId={creator.id} />
+      <CreatorsFeed latest={feed.latest} top={feed.top} />
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
