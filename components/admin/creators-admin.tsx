@@ -384,6 +384,18 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
       <p className="mt-1.5 pl-6 text-[12.5px] text-ink-faint">
         {stats.posts7d} post{stats.posts7d > 1 ? "s" : ""} cette semaine · {formatViews(stats.views7d)} vues · dernier post {ago(stats.lastPostAt)}
       </p>
+      {/* Their personal link, always visible: for a creator who lost it. */}
+      <div className="mt-2 flex flex-wrap items-center gap-2 pl-6">
+        <CopyButton value={`${SITE_URL}/createurs/${creator.token}`} label="Copier son lien" />
+        <a
+          href={whatsappUrl(creator.phone, `Salut ${creator.name.split(" ")[0]} ! Voici ton lien créateur SaaSFounder, garde-le bien : ${SITE_URL}/createurs/${creator.token}`)}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[12.5px] font-semibold text-emerald-400"
+        >
+          <MessageCircle className="size-3.5" /> Lui envoyer sur WhatsApp
+        </a>
+      </div>
       {done && <PaidNotice creator={creator} amountCents={done.amountCents} emailed={done.emailed} />}
 
       {open && (
