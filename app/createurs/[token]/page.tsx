@@ -13,6 +13,7 @@ import { RememberCreator } from "@/components/creators/creator-login";
 import { getCreatorWithBoard } from "@/lib/creators/store";
 import { Leaderboard } from "@/components/creators/leaderboard";
 import { CreatorsFeed } from "@/components/creators/creators-feed";
+import { CreatorGuide } from "@/components/creators/creator-guide";
 import { CREATORS_DISCORD_URL, RATE_CENTS_PER_1000_VIEWS, boostDayLabel, upcomingBoost, bonusCents, bonusLabel, formatEuros, formatViews, payoutLabel, rateLabel, STREAK_BONUS_CENTS, STREAK_JOKERS_PER_MONTH, hasPaypal } from "@/lib/creators/program";
 
 export const metadata: Metadata = {
@@ -92,6 +93,9 @@ export default async function CreatorAccountPage({
         {creator.instagram_handle && ` · Instagram @${creator.instagram_handle}`}
       </p>
       <h1 className="mt-2 font-display text-[32px] font-semibold tracking-[-0.04em] text-ink">Tes vues et tes gains</h1>
+      <a href="#guide" className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent/15 px-4 py-2 font-body text-[14px] font-semibold text-ink hover:bg-accent/25">
+        📘 Lire le guide créateur
+      </a>
       <p className="mt-1 font-body text-[14px] text-ink-muted">
         {rateLabel()} · vues mises à jour toutes les 10 minutes · paiement : {payoutLabel(creator.payout_method)}
       </p>
@@ -114,6 +118,7 @@ export default async function CreatorAccountPage({
 
       <Leaderboard board={board} meId={creator.id} />
       <CreatorsFeed latest={feed.latest} top={feed.top} />
+      <CreatorGuide />
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
