@@ -7,7 +7,7 @@ import { offerDeadline, priceTier } from "@/lib/stripe/offer";
 import { paymentMethodConfiguration } from "@/lib/stripe/payment-methods";
 import { resolvePrice } from "@/lib/stripe/prices";
 import { ensureStripeCustomer } from "@/lib/stripe/customer";
-import { EMAIL_OFFER_COUPON, EMAIL_OFFER_PLANS, readOfferToken } from "@/lib/stripe/email-offer";
+import { EMAIL_OFFER_PLANS, readOfferToken } from "@/lib/stripe/email-offer";
 import { logEvent } from "@/lib/analytics/server";
 
 // A plan button in the -20 % email: straight to Stripe, discount applied.
@@ -58,7 +58,7 @@ export async function GET(request: Request) {
       adaptive_pricing: { enabled: false },
       locale: "fr",
       line_items: [{ price: priceId, quantity: 1 }],
-      discounts: [{ coupon: EMAIL_OFFER_COUPON }],
+      discounts: [{ coupon: offer.coupon }],
       ...(methodsConfig ? { payment_method_configuration: methodsConfig } : { payment_method_types: ["card"] }),
       custom_text: {
         submit: { message: `${guarantee} ${terms} En payant, tu acceptes les [CGV](https://www.saasfounder.fr/conditions).` },

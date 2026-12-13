@@ -5,18 +5,19 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // A click opens Stripe with the discount already applied; after paying they
 // come back signed in, with access unlocked.
 
-/** The Stripe coupon applied to these sessions (-20 %, first payment). */
+/** The Stripe coupons (-20 %, first payment): the Dec 13 email, and the automatic paywall reminder (no end date: each link lasts 48 h). */
 export const EMAIL_OFFER_COUPON = "SF_EMAIL20_DEC13";
+export const RELANCE_COUPON = "SF_RELANCE20";
 export const EMAIL_OFFER_PLANS = ["monthly", "quarterly", "lifetime"] as const;
 
 /** The account a token was issued for, if it exists and hasn't expired. */
-export async function readOfferToken(token: string | null): Promise<{ userId: string; expiresAt: number } | null> {
+export async function readOfferToken(token: string | null): Promise<{ userId: string; expiresAt: number; coupon: string } | null> {
   if (!token || !/^[0-9a-f-]{36}$/i.test(token)) return null;
   const admin = createAdminClient();
   if (!admin) return null;
-  const { data } = await admin.from("email_offer_links").select("user_id, expires_at").eq("token", token).maybeSingle();
+  const { data } = await admin.from("email_offer_links").select("user_id, expires_at, coupon").eq("token", token).maybeSingle();
   if (!data) return null;
   const expiresAt = Date.parse(data.expires_at);
   if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) return null;
-  return { userId: data.user_id, expiresAt };
+  return { userId: data.user_id, expiresAt, coupon: data.coupon ?? EMAIL_OFFER_COUPON };
 }
