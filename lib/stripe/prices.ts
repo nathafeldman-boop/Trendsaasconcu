@@ -20,25 +20,24 @@ const KNOWN_PRICE_IDS: Record<string, string> = {
   weekly_launch: "price_1UeHAfRd6r34OMU6Wlthi2rP",
 };
 
-const PRODUCTS: Record<PlanId, { name: string; description: string }> = {
+// Shown under the product name on the Stripe page: the guarantee first.
+const GUARANTEE = "🛡️ Garantie 48 h : satisfait ou remboursé. ";
+export const PRODUCTS: Record<PlanId, { name: string; description: string }> = {
   monthly: {
     name: "SaaSFounder — Lance ton SaaS avec l'IA",
-    description:
-      "Ton idée de SaaS sur mesure, le prompt qui écrit ton site, la mise en ligne guidée et ton plan de lancement. Résiliable à tout moment.",
+    description: `${GUARANTEE}✓ Ton idée de SaaS sur mesure ✓ Le prompt qui écrit ton site ✓ La mise en ligne guidée ✓ Ton plan de lancement. Accès immédiat, résiliable en 1 clic.`,
   },
   quarterly: {
     name: "SaaSFounder — Lance ton SaaS avec l'IA",
-    description:
-      "Ton idée de SaaS sur mesure, le prompt qui écrit ton site, la mise en ligne guidée, ton plan de lancement, ton plan marketing et tes scripts vidéo. Résiliable à tout moment.",
+    description: `${GUARANTEE}✓ Ton idée de SaaS sur mesure ✓ Le prompt qui écrit ton site ✓ La mise en ligne guidée ✓ Tes plans de lancement et marketing ✓ Tes scripts vidéo. Accès immédiat, résiliable en 1 clic.`,
   },
   lifetime: {
     name: "SaaSFounder — Accès à vie",
-    description:
-      "Tout, pour toujours : ton idée sur mesure, le prompt qui écrit ton site, la mise en ligne guidée, tes plans, tes scripts vidéo et le coach IA. Paiement unique, sans abonnement.",
+    description: `${GUARANTEE}✓ Tout, pour toujours : ton idée sur mesure, le prompt qui écrit ton site, la mise en ligne guidée, tes plans, tes scripts vidéo et le coach IA. Paiement unique, sans abonnement.`,
   },
   weekly: {
     name: "SaaSFounder — 1 semaine",
-    description: "Pour commencer tout de suite : ton idée de SaaS sur mesure et le prompt qui écrit ton site. Résiliable à tout moment.",
+    description: `${GUARANTEE}✓ Ton idée de SaaS sur mesure ✓ Le prompt qui écrit ton site. Accès immédiat, résiliable en 1 clic.`,
   },
 };
 
@@ -96,7 +95,7 @@ async function productFor(stripe: Stripe, plan: Plan, origin: string) {
   const product = await stripe.products.create(
     {
       ...PRODUCTS[plan.id],
-      images: [`${origin}/brand/checkout-promise.png`],
+      images: [`${origin}/brand/checkout-trust.png`],
       statement_descriptor: "SAASFOUNDER",
       metadata: { plan: plan.id },
     },
