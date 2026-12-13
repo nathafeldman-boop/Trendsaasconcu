@@ -13,8 +13,12 @@ import { ShieldCheck, X } from "lucide-react";
 const KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 let stripePromise: ReturnType<typeof loadStripe> | null = null;
 
-/** False when the publishable key isn't set: the hosted page is used instead. */
-export const inAppCheckoutReady = Boolean(KEY);
+/**
+ * Off: the team chose the normal Stripe page (redirect). Set IN_APP to true to
+ * bring the in-app window back (it also needs the publishable key).
+ */
+const IN_APP = false;
+export const inAppCheckoutReady = IN_APP && Boolean(KEY);
 
 export function InAppCheckout({ clientSecret, onClose }: { clientSecret: string; onClose: () => void }) {
   const stripe = useMemo(() => {
