@@ -226,6 +226,18 @@ export default async function CreatorAccountPage({
         >
           Ouvrir la simulation
         </a>
+        <p className="mt-5 font-body text-[13.5px] leading-relaxed text-ink-muted">
+          Nouveau format : la roue des business. Elle défile comme une machine à sous et tombe toujours sur « SaaS ». Ouvre-la en
+          plein écran, appuie sur espace ou touche l&apos;écran, et filme.
+        </p>
+        <a
+          href="/roue"
+          target="_blank"
+          rel="noopener"
+          className="mt-3 inline-flex h-11 items-center justify-center rounded-full border border-ink/15 px-5 font-body text-[14px] font-semibold text-ink transition-transform hover:scale-[1.02]"
+        >
+          Ouvrir la roue des business
+        </a>
         <p className="mt-3 font-body text-[12.5px] text-ink-faint">
           Pense à indiquer « Collaboration commerciale » sur chaque vidéo, et à mentionner saasfounder.fr.
         </p>
