@@ -1,0 +1,22 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+
+// The -20 % email offer (Dec 2026): each recipient gets links carrying their
+// own random token (table email_offer_links, migration 0046), valid 48 h.
+// A click opens Stripe with the discount already applied; after paying they
+// come back signed in, with access unlocked.
+
+/** The Stripe coupon applied to these sessions (-20 %, first payment). */
+export const EMAIL_OFFER_COUPON = "SF_EMAIL20_DEC13";
+export const EMAIL_OFFER_PLANS = ["monthly", "quarterly", "lifetime"] as const;
+
+/** The account a token was issued for, if it exists and hasn't expired. */
+export async function readOfferToken(token: string | null): Promise<{ userId: string; expiresAt: number } | null> {
+  if (!token || !/^[0-9a-f-]{36}$/i.test(token)) return null;
+  const admin = createAdminClient();
+  if (!admin) return null;
+  const { data } = await admin.from("email_offer_links").select("user_id, expires_at").eq("token", token).maybeSingle();
+  if (!data) return null;
+  const expiresAt = Date.parse(data.expires_at);
+  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) return null;
+  return { userId: data.user_id, expiresAt };
+}
