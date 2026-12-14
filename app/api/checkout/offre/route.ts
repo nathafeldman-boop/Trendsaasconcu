@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       discounts: [{ coupon: offer.coupon }],
       ...(methodsConfig ? { payment_method_configuration: methodsConfig } : { payment_method_types: ["card"] }),
       custom_text: {
-        submit: { message: `${guarantee} ${terms} En payant, tu acceptes les [CGV](https://www.saasfounder.fr/conditions).` },
+        submit: { message: `${guarantee} ${terms} Pas de carte bancaire ? Paie avec PayPal (bouton jaune en haut). En payant, tu acceptes les [CGV](https://www.saasfounder.fr/conditions).` },
         after_submit: { message: "Paiement sécurisé par Stripe. Dès qu'il est validé, tu arrives directement dans ton espace." },
       },
       ...(oneTime
