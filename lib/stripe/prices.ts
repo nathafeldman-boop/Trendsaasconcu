@@ -21,23 +21,25 @@ const KNOWN_PRICE_IDS: Record<string, string> = {
 };
 
 // Shown under the product name on the Stripe page: the guarantee first.
-const GUARANTEE = "🛡️ Garantie 48 h : satisfait ou remboursé. ";
+const GUARANTEE = "🛡️ SATISFAIT OU REMBOURSÉ 48 H · ";
+// The landing page's hero title (components/landing/hero.tsx).
+const HERO = "Crée ton premier business et encaisse tes premiers revenus.";
 export const PRODUCTS: Record<PlanId, { name: string; description: string }> = {
   monthly: {
     name: "SaaSFounder — Lance ton SaaS avec l'IA",
-    description: `${GUARANTEE}✓ Ton idée de SaaS sur mesure ✓ Le prompt qui écrit ton site ✓ La mise en ligne guidée ✓ Ton plan de lancement. Accès immédiat, résiliable en 1 clic.`,
+    description: `${GUARANTEE}${HERO} Accès immédiat, résiliable en 1 clic.`,
   },
   quarterly: {
     name: "SaaSFounder — Lance ton SaaS avec l'IA",
-    description: `${GUARANTEE}✓ Ton idée de SaaS sur mesure ✓ Le prompt qui écrit ton site ✓ La mise en ligne guidée ✓ Tes plans de lancement et marketing ✓ Tes scripts vidéo. Accès immédiat, résiliable en 1 clic.`,
+    description: `${GUARANTEE}${HERO} Accès immédiat, résiliable en 1 clic.`,
   },
   lifetime: {
     name: "SaaSFounder — Accès à vie",
-    description: `${GUARANTEE}✓ Tout, pour toujours : ton idée sur mesure, le prompt qui écrit ton site, la mise en ligne guidée, tes plans, tes scripts vidéo et le coach IA. Paiement unique, sans abonnement.`,
+    description: `${GUARANTEE}${HERO} Paiement unique, accès à vie.`,
   },
   weekly: {
     name: "SaaSFounder — 1 semaine",
-    description: `${GUARANTEE}✓ Ton idée de SaaS sur mesure ✓ Le prompt qui écrit ton site. Accès immédiat, résiliable en 1 clic.`,
+    description: `${GUARANTEE}${HERO} Accès immédiat, résiliable en 1 clic.`,
   },
 };
 
