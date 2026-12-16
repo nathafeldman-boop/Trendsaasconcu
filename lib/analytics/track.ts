@@ -24,8 +24,16 @@ function newId() {
 
 let memoryAnonId: string | null = null;
 
+/** Set by the cookie banner (components/cookie-banner.tsx). */
+export const CONSENT_KEY = "sf_cookies";
+
+/** Refused: nothing kept from one visit to the next (only this tab's session). */
+function keep() {
+  return store("local")?.getItem(CONSENT_KEY) === "refused" ? store("session") : store("local");
+}
+
 function anonId() {
-  const local = store("local");
+  const local = keep();
   const existing = local?.getItem(ANON_KEY);
   if (existing) return existing;
   memoryAnonId ??= newId();
@@ -65,7 +73,7 @@ const IN_APP_SOURCES: [RegExp, string][] = [
 
 /** First-touch source, decided on the visitor's first page and kept. */
 function source() {
-  const local = store("local");
+  const local = keep();
   const saved = local?.getItem(SOURCE_KEY);
   if (saved) return saved;
 

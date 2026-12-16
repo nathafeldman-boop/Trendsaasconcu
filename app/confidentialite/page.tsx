@@ -67,7 +67,9 @@ export default function ConfidentialitePage() {
           Seuls des cookies techniques nécessaires à la connexion (session Supabase) sont utilisés. Pour
           nos statistiques de visite internes, ton navigateur garde un identifiant aléatoire (stockage
           local), qui ne sert qu&apos;à relier tes visites entre elles. Pas de cookies publicitaires ni de
-          traceurs tiers.
+          traceurs tiers. Tu choisis à ta première visite (bandeau « Accepter » ou « Refuser ») : si tu
+          refuses, cet identifiant n&apos;est plus gardé d&apos;une visite à l&apos;autre. Pour changer d&apos;avis, efface
+          les données du site dans ton navigateur : le bandeau reviendra.
         </p>
       </section>
 

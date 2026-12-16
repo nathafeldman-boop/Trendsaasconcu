@@ -4,6 +4,7 @@ import { AmbientGlow } from "@/components/ui/ambient-glow";
 import { GlobalSignOut } from "@/components/auth/global-sign-out";
 import { ActivityHeartbeat } from "@/components/activity-heartbeat";
 import { PageViewTracker } from "@/components/analytics/page-view-tracker";
+import { CookieBanner } from "@/components/cookie-banner";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -69,6 +70,7 @@ export default function RootLayout({
         <ActivityHeartbeat />
         <PageViewTracker />
         <GlobalSignOut />
+        <CookieBanner />
         {children}
       </body>
     </html>
