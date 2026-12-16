@@ -4,7 +4,7 @@ import { RELANCE_COUPON } from "@/lib/stripe/email-offer";
 import { paywallRelanceEmail } from "@/lib/email/paywall-relance";
 import { sendEmail } from "@/lib/email/send";
 
-// Every hour at :15 (pg_cron, migration 0047): whoever reached the plans page in the
+// Every 15 minutes (pg_cron, migrations 0047-0048): whoever reached the plans page in the
 // last 48 h, left at least an hour ago and hasn't paid gets one email with
 // -20 % for 48 h (a personal link per plan, Stripe opens with the discount).
 // Once per person, ever: a row in email_offer_links marks it.
@@ -17,7 +17,12 @@ export async function GET() {
   const admin = createAdminClient();
   if (!admin) return NextResponse.json({ error: "Not configured" }, { status: 503 });
 
-  const candidates = await findCandidates(admin).catch((err: Error) => {
+  const candidates = await Promise.all([findFailedPayers(admin), findCandidates(admin)])
+    .then(([failed, left]) => {
+      const ids = new Set(failed.map((c) => c.user_id));
+      return [...failed, ...left.filter((c) => !ids.has(c.user_id))];
+    })
+    .catch((err: Error) => {
     console.error("paywall relance: candidates failed:", err.message);
     return null;
   });
@@ -28,15 +33,15 @@ export async function GET() {
     const expiresAt = new Date(Date.now() + VALID_MS);
     const { data: link, error: linkError } = await admin
       .from("email_offer_links")
-      .insert({ user_id: c.user_id, campaign: "paywall_relance", coupon: RELANCE_COUPON, expires_at: expiresAt.toISOString() })
+      .insert({ user_id: c.user_id, campaign: c.kind === "failed" ? "payment_failed" : "paywall_relance", coupon: RELANCE_COUPON, expires_at: expiresAt.toISOString() })
       .select("token")
       .single();
     if (linkError || !link) {
       console.error("paywall relance: link failed:", linkError?.message);
       continue;
     }
-    const email = paywallRelanceEmail(c.first_name, link.token, expiresAt);
-    const ok = await sendEmail({ to: c.email, ...email, idempotencyKey: `paywall-relance-${c.user_id}` });
+    const email = paywallRelanceEmail(c.first_name, link.token, expiresAt, c.kind);
+    const ok = await sendEmail({ to: c.email, ...email, idempotencyKey: `${c.kind === "failed" ? "payment-failed" : "paywall-relance"}-${link.token}` });
     if (ok) sent++;
     else await admin.from("email_offer_links").delete().eq("token", link.token);
   }
@@ -85,5 +90,37 @@ async function findCandidates(admin: Admin) {
         (!p.last_seen_at || p.last_seen_at < since1h)
     )
     .slice(0, 100)
-    .map((p) => ({ user_id: p.id as string, email: p.email as string, first_name: (p.first_name as string | null) ?? null }));
+    .map((p) => ({ user_id: p.id as string, email: p.email as string, first_name: (p.first_name as string | null) ?? null, kind: "left" as const }));
+}
+
+/**
+ * A payment failed (card refused, bank not validated) 20 minutes to 24 h ago,
+ * and they still haven't paid: -20 % for 48 h. Not if they already hold a
+ * valid link, or got one in the last 3 days.
+ */
+async function findFailedPayers(admin: Admin) {
+  const now = Date.now();
+  const { data: failed, error } = await admin
+    .from("events")
+    .select("user_id, created_at")
+    .eq("name", "payment_failed")
+    .gte("created_at", new Date(now - 24 * 60 * 60 * 1000).toISOString())
+    .lte("created_at", new Date(now - 20 * 60 * 1000).toISOString())
+    .limit(1000);
+  if (error) throw new Error(error.message);
+  const ids = [...new Set((failed ?? []).map((r) => r.user_id as string).filter(Boolean))];
+  if (ids.length === 0) return [];
+
+  const [{ data: profiles, error: e1 }, { data: links, error: e2 }] = await Promise.all([
+    admin.from("profiles").select("id, email, first_name, has_access, is_admin").in("id", ids),
+    admin.from("email_offer_links").select("user_id, created_at, expires_at").in("user_id", ids),
+  ]);
+  if (e1 || e2) throw new Error((e1 ?? e2)!.message);
+  const recent = new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString();
+  const nowIso = new Date(now).toISOString();
+  const covered = new Set((links ?? []).filter((l) => l.expires_at > nowIso || l.created_at > recent).map((l) => l.user_id as string));
+
+  return (profiles ?? [])
+    .filter((p) => p.email && !p.has_access && !p.is_admin && !covered.has(p.id))
+    .map((p) => ({ user_id: p.id as string, email: p.email as string, first_name: (p.first_name as string | null) ?? null, kind: "failed" as const }));
 }

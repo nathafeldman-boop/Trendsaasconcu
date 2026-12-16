@@ -71,6 +71,26 @@ export async function POST(request: Request) {
     );
   }
 
+  // A card refused (or a bank that didn't validate): logged for the -20 %
+  // email that app/api/checkout/relance sends 20 minutes later if they still
+  // haven't paid. Only SaaSFounder customers (the account is shared).
+  if (event.type === "payment_intent.payment_failed") {
+    const intent = event.data.object as Stripe.PaymentIntent;
+    const customer = typeof intent.customer === "string" ? intent.customer : (intent.customer?.id ?? null);
+    let userId = typeof intent.metadata?.user_id === "string" ? intent.metadata.user_id : null;
+    if (!userId && customer) {
+      const { data: profile } = await admin.from("profiles").select("id").eq("stripe_customer_id", customer).maybeSingle();
+      userId = profile?.id ?? null;
+    }
+    if (userId) {
+      await logEvent({
+        name: "payment_failed",
+        user_id: userId,
+        props: { amount: (intent.amount ?? 0) / 100, reason: intent.last_payment_error?.decline_code ?? intent.last_payment_error?.code ?? null },
+      });
+    }
+  }
+
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const subscription = event.data.object as Stripe.Subscription;
     const active = subscription.status === "active" || subscription.status === "trialing";
