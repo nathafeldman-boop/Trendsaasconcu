@@ -42,6 +42,36 @@ const BUSINESSES: [string, string][] = [
 ];
 const SAAS: [string, string] = ["", "SaaS"];
 
+/** The Christmas wheel (/roue-noel): rich people's gifts, all over 5 000 €. Lands on one at random. */
+export const RICH_GIFTS: [string, string][] = [
+  ["", "Rolex Daytona"],
+  ["", "Tesla Model S"],
+  ["", "Porsche GT3 RS"],
+  ["", "Lamborghini Urus"],
+  ["", "Ferrari SF90"],
+  ["", "Patek Philippe"],
+  ["", "Royal Oak"],
+  ["", "Richard Mille"],
+  ["", "Birkin Hermès"],
+  ["", "Classe G"],
+  ["", "Range Rover"],
+  ["", "McLaren 720S"],
+  ["", "Rolls-Royce"],
+  ["", "Bentley"],
+  ["", "Porsche 911 Turbo"],
+  ["", "Audi RS6"],
+  ["", "Lingot d'or"],
+  ["", "Diamant 2 carats"],
+  ["", "Jet privé"],
+  ["", "Yacht"],
+  ["", "Appart à Dubaï"],
+  ["", "Maldives"],
+  ["", "Jet-ski"],
+  ["", "BMW S1000RR"],
+  ["", "Sac Chanel"],
+  ["", "Hublot"],
+];
+
 const VISIBLE = 3; // rows in the window (odd: the middle one is the pick): few rows, huge letters
 
 // The cadence of the reference video: about 1.1 s of fast ticks (one row
@@ -62,17 +92,19 @@ function shuffled<T>(list: T[]) {
 }
 
 /** A reel: padding rows, ROWS_BEFORE shuffled ideas (no two alike in a row), SaaS, padding. */
-function buildReel(): [string, string][] {
+function buildReel(items: [string, string][], target?: [string, string]): [string, string][] {
+  const pick = target ?? items[Math.floor(Math.random() * items.length)];
   const rows: [string, string][] = [];
   let pool: [string, string][] = [];
   while (rows.length < ROWS_BEFORE) {
-    if (!pool.length) pool = shuffled(BUSINESSES);
+    if (!pool.length) pool = shuffled(items);
     const next = pool.pop()!;
     if (rows.length && rows[rows.length - 1][1] === next[1]) continue;
     rows.push(next);
   }
-  const pad = shuffled(BUSINESSES).slice(0, 2);
-  return [...rows, SAAS, ...pad];
+  if (rows[rows.length - 1][1] === pick[1]) rows[rows.length - 1] = items.find((i) => i[1] !== pick[1])!;
+  const pad = shuffled(items).slice(0, 2);
+  return [...rows, pick, ...pad];
 }
 
 /** Tick times (ms from the start), one per row. */
@@ -152,8 +184,8 @@ function useTick() {
   return { ensure, tick, chime };
 }
 
-export function BusinessWheel() {
-  const [reel, setReel] = useState<[string, string][]>(() => BUSINESSES.slice(0, VISIBLE));
+export function BusinessWheel({ items = BUSINESSES, target = SAAS }: { items?: [string, string][]; target?: [string, string] | null } = {}) {
+  const [reel, setReel] = useState<[string, string][]>(() => items.slice(0, VISIBLE));
   // Rows travelled (the reel's position), and the row height for this screen.
   const [pos, setPos] = useState(0);
   const [row, setRow] = useState(120);
@@ -179,7 +211,7 @@ export function BusinessWheel() {
   function spin() {
     if (phase === "spinning") return;
     ensure();
-    const next = buildReel();
+    const next = buildReel(items, target ?? undefined);
     setReel(next);
     setPos(0);
     setPhase("spinning");

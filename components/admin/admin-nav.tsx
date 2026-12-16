@@ -18,6 +18,7 @@ const ITEMS = [
   { href: "/admin/remboursements", label: "Remboursements", icon: ReceiptText },
   { href: "/simulation", label: "Simulation", icon: Clapperboard },
   { href: "/roue", label: "Roue des business", icon: Dices },
+  { href: "/roue-noel", label: "Roue de Noël", icon: Dices },
 ];
 
 export function AdminNav() {

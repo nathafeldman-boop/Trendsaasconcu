@@ -238,6 +238,17 @@ export default async function CreatorAccountPage({
         >
           Ouvrir la roue des business
         </a>
+        <a
+          href="/roue-noel"
+          target="_blank"
+          rel="noopener"
+          className="ml-2 mt-3 inline-flex h-11 items-center justify-center rounded-full border border-ink/15 px-5 font-body text-[14px] font-semibold text-ink transition-transform hover:scale-[1.02]"
+        >
+          Ouvrir la roue de Noël
+        </a>
+        <p className="mt-2 font-body text-[12.5px] text-ink-faint">
+          Roue de Noël : des cadeaux de riches (Rolex, GT3 RS, Tesla…), elle tombe sur un cadeau au hasard à chaque tour.
+        </p>
         <p className="mt-3 font-body text-[12.5px] text-ink-faint">
           Pense à indiquer « Collaboration commerciale » sur chaque vidéo, et à mentionner saasfounder.fr.
         </p>
