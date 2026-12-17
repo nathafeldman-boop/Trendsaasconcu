@@ -120,6 +120,30 @@ comment créer un SaaS de CRM simple
 comment créer un SaaS de réservation
 comment rester motivé pendant le lancement de son SaaS
 combien d'heures par semaine pour lancer un SaaS
+quel est le meilleur site pour créer un SaaS sans savoir coder
+quel outil utiliser pour trouver une idée de SaaS
+quelle IA utiliser pour créer un SaaS de A à Z
+comment créer un SaaS avec ChatGPT sans savoir coder
+comment créer un SaaS avec Claude Code étape par étape
+comment créer un SaaS avec Lovable étape par étape
+comment lancer un SaaS avec moins de 50 euros
+comment lancer un SaaS en partant de zéro sans argent
+comment créer un revenu qui ne dépend pas d'un patron
+comment quitter son job grâce à un SaaS sans prendre de risque
+quel business en ligne lancer quand on ne sait rien faire
+quel business lancer en 2027 avec l'IA
+est-ce qu'on peut vraiment gagner de l'argent avec un SaaS
+combien de temps pour avoir ses premiers clients sur un SaaS
+combien coûte la création d'un SaaS avec l'IA
+SaaS ou dropshipping : lequel choisir pour débuter
+SaaS ou freelance : lequel choisir pour gagner de l'argent
+SaaS ou formation en ligne : lequel rapporte le plus
+les meilleurs outils no-code et IA pour créer un SaaS
+les meilleures plateformes pour apprendre à lancer un SaaS
+SaaSFounder : comment ça marche et pour qui c'est fait
+comment trouver ses 10 premiers clients pour un SaaS
+comment vendre un SaaS sur TikTok
+comment fixer le prix d'abonnement de son premier SaaS
 `;
 
 export function guideTopics() {
