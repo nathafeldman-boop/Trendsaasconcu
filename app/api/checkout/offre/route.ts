@@ -79,7 +79,7 @@ export async function GET(request: Request) {
       metadata,
       branding_settings: {
         display_name: "SaaSFounder",
-        background_color: "#0a0a0a",
+        background_color: "#191919",
         button_color: "#ffffff",
         border_style: "rounded",
         font_family: "inter",

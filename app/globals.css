@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  /* Canvas & surfaces — carbon black, like a premium car's bodywork */
-  --color-canvas: #09090a;
-  --color-canvas-raised: #121214;
-  --color-canvas-overlay: rgba(18, 18, 20, 0.86);
+  /* Canvas & surfaces — charcoal #191919, the logo background */
+  --color-canvas: #191919;
+  --color-canvas-raised: #222222;
+  --color-canvas-overlay: rgba(34, 34, 34, 0.88);
 
   /* Typography colors — crisp white and brushed-aluminium grays */
   --color-ink: #f4f4f5;
   --color-ink-muted: #a1a1aa;
   --color-ink-faint: #7a7a83;
 
-  /* Accent — electric cyan (the turquoise supercar of the brand photo),
-     used sparingly against all that black */
-  --color-accent: #33f4ef;
-  --color-accent-light: #9bfbf3;
-  --color-accent-deep: #0fb5b1;
+  /* Accent — SaaSFounder blue (logo: white over #335CAB),
+     used sparingly on the charcoal background */
+  --color-accent: #4a74c9;
+  --color-accent-light: #8fabe6;
+  --color-accent-deep: #335cab;
 
   /* Success — used for KPI deltas and "paid" states */
   --color-success: #3ee39b;

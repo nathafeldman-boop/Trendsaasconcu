@@ -16,7 +16,7 @@ function branding(origin: string, embedded = false): Stripe.Checkout.SessionCrea
   return {
     display_name: "SaaSFounder",
     // Black like the app, with a white pay button that stands out.
-    background_color: "#0a0a0a",
+    background_color: "#191919",
     button_color: "#ffffff",
     border_style: "rounded",
     font_family: "inter",
