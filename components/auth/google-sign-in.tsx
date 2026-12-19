@@ -7,14 +7,16 @@ import { translateAuthError } from "@/lib/supabase/auth-error";
 import { track } from "@/lib/analytics/track";
 
 // Two ways to sign in with Google:
-// - the official Google button (Google Identity Services), when
-//   NEXT_PUBLIC_GOOGLE_CLIENT_ID is set: the popup is opened from this
+// - the official Google button (Google Identity Services): the popup is opened from this
 //   site, so Google shows "SaaS Founder" / saasfounder.eu instead of the
 //   Supabase project domain. Needs the site listed in the OAuth client's
-//   "Authorized JavaScript origins" in Google Cloud, hence the opt-in.
-// - Supabase's OAuth redirect (/auth/callback), as before: used without
-//   the env var, or when Google's script is blocked or doesn't load.
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
+//   "Authorized JavaScript origins" in Google Cloud.
+// - Supabase's OAuth redirect (/auth/callback), as before: used when Google's script is blocked or doesn't load.
+// The OAuth client ID is public (it's in every Google sign-in URL); the env
+// var can override it.
+const GOOGLE_CLIENT_ID =
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ||
+  "771149665730-ccpitmn392v8a1av6coa3ukfuumm1fub.apps.googleusercontent.com";
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
 type GoogleIdentity = {
