@@ -79,6 +79,19 @@ const QUESTIONS = [
   "gagner de l'argent avec des sondages est-ce rentable", "gagner de l'argent en jouant est-ce possible",
   "gagner de l'argent en regardant des vidéos est-ce une arnaque", "gagner de l'argent avec les cryptos quand on est jeune",
   "gagner de l'argent en bourse à 18 ans", "argent de poche comment en gagner plus", "argent de poche à 15 ans combien",
+  // Search Console (Dec 2026): the "jeunes" pages rank 5-8 on Google. More of what already works, incl. seasonal.
+  "gagner de l'argent pendant les vacances d'hiver", "gagner de l'argent pendant les vacances scolaires",
+  "gagner de l'argent avant noël", "comment avoir de l'argent pour noël quand on est ado",
+  "quoi faire de son argent de noël", "gagner de l'argent en janvier", "objectifs argent pour la nouvelle année",
+  "business à lancer en 2027 quand on est jeune", "gagner de l'argent depuis chez soi quand on est mineur",
+  "gagner de l'argent avec son ordinateur quand on est ado", "gagner de l'argent avec son téléphone à 15 ans",
+  "créer un site internet à 15 ans", "créer une application à 15 ans", "créer un SaaS à 15 ans", "créer un SaaS à 16 ans",
+  "créer un SaaS à 18 ans", "créer un SaaS quand on est étudiant", "faire un business avec ChatGPT quand on est jeune",
+  "faire un business avec l'IA à 16 ans", "idées de business en ligne pour ado", "idées de business pour lycéen",
+  "idées de business pour collégien", "business en ligne sans argent pour ado", "comment devenir entrepreneur jeune",
+  "devenir entrepreneur à 16 ans", "devenir riche jeune est-ce possible", "gagner 500 euros par mois à 16 ans",
+  "gagner 1000 euros par mois quand on est étudiant", "ouvrir un compte stripe quand on est mineur",
+  "vendre en ligne quand on est mineur", "être auto-entrepreneur à 16 ans", "être auto-entrepreneur à 17 ans",
 ];
 
 export function jeunesTopics() {
