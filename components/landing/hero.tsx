@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { CtaButton, TwoTone } from "@/components/landing/cta-button";
+import { CtaButton, HeroTitle } from "@/components/landing/cta-button";
 import { PaymentsPhone } from "@/components/ui/payments-phone";
 
 // Lock-screen pushes worded like the Stripe app's. An illustration (and
@@ -21,7 +21,7 @@ export function Hero() {
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-ink-muted">Idée · Site · Premiers clients</p>
           <h1 className="mt-5 font-display text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[64px]">
-            <TwoTone strong="Crée ton premier business" soft="et encaisse tes premiers revenus." />
+            <HeroTitle />
           </h1>
           <p className="mt-6 max-w-[520px] font-body text-[17px] leading-relaxed text-ink-muted">
             Réponds à quelques questions : on te donne l&apos;idée faite pour toi, le prompt qui écrit ton site, et le plan pour
