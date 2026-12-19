@@ -11,6 +11,14 @@ import { ALTERNATIVES_2, APPLICATIONS_2, GLOSSAIRE_2, JEUNES_2, METIERS_3 } from
 
 export type SeoFamily = "idees" | "application" | "argent" | "glossaire" | "alternatives" | "comparatifs" | "jeunes" | "guides";
 
+/**
+ * Families kept online for visitors but out of Google's index: Search Console
+ * (Dec 2026) shows them at position 40-90 with no clicks, off our audience
+ * (tool comparisons). On a new domain they dilute the site's quality signal.
+ */
+export const PRUNED_FAMILIES: SeoFamily[] = ["alternatives", "comparatifs"];
+export const isPruned = (family: SeoFamily) => PRUNED_FAMILIES.includes(family);
+
 export const FAMILIES: Record<
   SeoFamily,
   { path: string; label: string; hubTitle: string; hubDescription: string; pageTitle: (topic: string) => string }

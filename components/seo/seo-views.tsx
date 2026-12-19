@@ -8,7 +8,7 @@ import { BlogCta } from "@/components/blog/blog-cta";
 import { SeoStickyCta, SeoTopCta } from "@/components/seo/seo-cta";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getSeoPage, listSeoPages, relatedSeoPages } from "@/lib/seo/store";
-import { FAMILIES, type SeoFamily } from "@/lib/seo/topics";
+import { FAMILIES, isPruned, type SeoFamily } from "@/lib/seo/topics";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // The generated SEO pages (lib/seo): one article view and one hub view,
@@ -25,6 +25,7 @@ export async function seoPageMetadata(family: SeoFamily, slug: string): Promise<
     title: page.title.length > 55 ? page.title : `${page.title} | SaaSFounder`,
     description: page.description,
     alternates: { canonical: path },
+    ...(isPruned(family) ? { robots: { index: false, follow: true } } : {}),
     openGraph: { type: "article", title: page.title, description: page.description, url: path, publishedTime: page.published_at },
   };
 }
@@ -92,6 +93,12 @@ export async function SeoArticle({ family, slug }: { family: SeoFamily; slug: st
 
         <article className="mt-6">
           <h1 className="font-display text-[32px] font-semibold leading-[1.1] tracking-[-0.04em] text-ink sm:text-[44px]">{page.title}</h1>
+          {page.description && (
+            <aside className="mt-5 rounded-2xl border border-accent/30 bg-accent/[0.06] p-4" aria-label="En bref">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent-light">En bref</p>
+              <p className="mt-1.5 font-body text-[15.5px] leading-relaxed text-ink">{page.description}</p>
+            </aside>
+          )}
           <div className="mt-5">
             <ArticleBody body={content.intro} />
           </div>
@@ -183,6 +190,7 @@ export function seoHubMetadata(family: SeoFamily): Metadata {
     title: `${meta.hubTitle} | SaaSFounder`,
     description: meta.hubDescription,
     alternates: { canonical: meta.path },
+    ...(isPruned(family) ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

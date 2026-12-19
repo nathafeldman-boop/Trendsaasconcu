@@ -32,7 +32,7 @@ const mono = JetBrains_Mono({
   weight: ["400", "500", "600", "700"],
 });
 
-const title = "SaaSFounder — Crée ton SaaS et encaisse dès maintenant";
+const title = "SaaS Founder — Crée ton SaaS avec l'IA, sans savoir coder";
 const description =
   "Notre but : que tu crées ton SaaS avec l'IA et que tu encaisses tes premiers paiements dès maintenant. Idée, prompt de build, coach IA et suivi de tes revenus Stripe. Sans expérience, sans code.";
 

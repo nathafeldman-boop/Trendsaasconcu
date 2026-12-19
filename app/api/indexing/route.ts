@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SITE_URL } from "@/lib/site";
 import { publishedPosts } from "@/lib/blog";
 import { listSeoPages } from "@/lib/seo/store";
-import { FAMILIES, type SeoFamily } from "@/lib/seo/topics";
+import { FAMILIES, isPruned, type SeoFamily } from "@/lib/seo/topics";
 import { indexingConfigured, notifyGoogle } from "@/lib/seo/google-indexing";
 
 // Once a day (pg_cron, migration 0049): sends Google up to 200 pages not
@@ -14,18 +14,18 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const DAILY = 190;
-const FAMILY_ORDER: SeoFamily[] = ["jeunes", "guides", "argent", "idees", "application", "glossaire", "comparatifs", "alternatives"];
+const FAMILY_ORDER: SeoFamily[] = ["jeunes", "guides", "argent", "idees", "application", "glossaire"];
 
 export async function GET() {
   if (!(await indexingConfigured())) return NextResponse.json({ skipped: "GOOGLE_INDEXING_KEY missing" });
   const admin = createAdminClient();
   if (!admin) return NextResponse.json({ error: "Not configured" }, { status: 503 });
 
-  const main = ["", "/commencer", "/tarifs", "/blog", "/a-propos", ...Object.values(FAMILIES).map((f) => f.path)].map((p) => `${SITE_URL}${p}`);
+  const main = ["", "/commencer", "/tarifs", "/blog", "/a-propos", ...(Object.keys(FAMILIES) as SeoFamily[]).filter((f) => !isPruned(f)).map((f) => FAMILIES[f].path)].map((p) => `${SITE_URL}${p}`);
   const posts = publishedPosts().map((p) => `${SITE_URL}/blog/${p.slug}`);
   const seo = await listSeoPages();
   const rank = (f: SeoFamily) => FAMILY_ORDER.indexOf(f);
-  const generated = [...seo]
+  const generated = seo.filter((p) => !isPruned(p.family))
     .sort((a, b) => rank(a.family) - rank(b.family) || b.published_at.localeCompare(a.published_at))
     .map((p) => `${SITE_URL}${FAMILIES[p.family].path}/${p.slug}`);
   const all = [...new Set([...main, ...posts, ...generated])];
