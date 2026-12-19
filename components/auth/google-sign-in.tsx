@@ -199,7 +199,11 @@ export function GoogleSignIn({ next, onSignedIn }: { next: string; onSignedIn?: 
       ) : (
         <div className="relative flex h-[52px] items-center justify-center">
           {/* Google draws its button (an iframe) inside this slot. */}
-          <div ref={slot} className={busy ? "invisible flex w-full justify-center" : "flex w-full justify-center"} />
+          {/* color-scheme: light keeps Google's iframe transparent on our dark page. */}
+          <div
+            ref={slot}
+            className={busy ? "invisible flex w-full justify-center [color-scheme:light]" : "flex w-full justify-center [color-scheme:light]"}
+          />
           {mode === "loading" && (
             <div
               aria-hidden

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, CalendarDays, Clapperboard, Dices, ListChecks, Filter, LayoutDashboard, ReceiptText, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, CalendarDays, Clapperboard, Dices, Flame, ListChecks, Filter, LayoutDashboard, ReceiptText, UserPlus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // The admin modules: a column on the left on a computer, a scrolling row at
@@ -15,6 +15,7 @@ const ITEMS = [
   { href: "/admin/periodes", label: "Jours & périodes", icon: CalendarDays },
   { href: "/admin/bottleneck", label: "Bottleneck", icon: AlertTriangle },
   { href: "/admin/createurs", label: "Créateurs", icon: Users },
+  { href: "/admin/formats", label: "Formats viraux", icon: Flame },
   { href: "/admin/remboursements", label: "Remboursements", icon: ReceiptText },
   { href: "/simulation", label: "Simulation", icon: Clapperboard },
   { href: "/roue", label: "Roue des business", icon: Dices },
