@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BusinessWheel, RICH_GIFTS } from "@/components/simulation/business-wheel";
 
 export const metadata: Metadata = {
-  title: "SaaSFounder.fr",
+  title: "SaaSFounder.eu",
   robots: { index: false, follow: false },
 };
 

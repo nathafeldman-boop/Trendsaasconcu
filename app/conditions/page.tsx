@@ -18,7 +18,7 @@ export default function ConditionsPage() {
   return (
     <LegalPage title="Conditions générales de vente" updatedAt={LEGAL_UPDATED_AT}>
       <p>
-        Les présentes conditions régissent l&apos;utilisation du site saasfounder.fr et la souscription aux formules payantes de
+        Les présentes conditions régissent l&apos;utilisation du site saasfounder.eu et la souscription aux formules payantes de
         SaaSFounder. En créant un compte ou en souscrivant une formule, tu les acceptes.
       </p>
 

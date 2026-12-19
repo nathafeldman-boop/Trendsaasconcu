@@ -141,7 +141,7 @@ function readme(inputs: RepoInputs) {
 
 ${idea.pitch ?? ""}
 
-Projet préparé avec [SaaSFounder](https://www.saasfounder.fr). Le plan de construction est dans \`CLAUDE.md\`.
+Projet préparé avec [SaaSFounder](https://www.saasfounder.eu). Le plan de construction est dans \`CLAUDE.md\`.
 `;
 }
 

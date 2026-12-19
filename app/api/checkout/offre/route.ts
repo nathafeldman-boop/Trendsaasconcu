@@ -46,7 +46,7 @@ export async function GET(request: Request) {
     const now = new Date().toISOString();
     const metadata = { user_id: offer.userId, plan: plan.id, price_tier: tier, terms_accepted_at: now, offer: "email20" };
     const oneTime = plan.billing.mode === "payment";
-    const guarantee = "✅ -20 % appliqués. Satisfait ou remboursé : pas de résultat sous 48 h, tu es remboursé en totalité ([conditions](https://www.saasfounder.fr/remboursement)).";
+    const guarantee = "✅ -20 % appliqués. Satisfait ou remboursé : pas de résultat sous 48 h, tu es remboursé en totalité ([conditions](https://www.saasfounder.eu/remboursement)).";
     const terms = oneTime
       ? "Paiement unique, accès à vie, immédiat."
       : `Accès immédiat. -20 % sur le 1er paiement, puis renouvellement ${plan.id === "quarterly" ? "tous les 3 mois" : "chaque mois"}, résiliable en un clic.`;
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       discounts: [{ coupon: offer.coupon }],
       ...(methodsConfig ? { payment_method_configuration: methodsConfig } : { payment_method_types: ["card"] }),
       custom_text: {
-        submit: { message: `${guarantee} ${terms} Pas de carte bancaire ? Paie avec PayPal (bouton jaune en haut). En payant, tu acceptes les [CGV](https://www.saasfounder.fr/conditions).` },
+        submit: { message: `${guarantee} ${terms} Pas de carte bancaire ? Paie avec PayPal (bouton jaune en haut). En payant, tu acceptes les [CGV](https://www.saasfounder.eu/conditions).` },
         after_submit: { message: "Paiement sécurisé par Stripe. Dès qu'il est validé, tu arrives directement dans ton espace." },
       },
       ...(oneTime

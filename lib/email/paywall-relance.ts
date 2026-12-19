@@ -2,7 +2,7 @@
 // hour after someone left the plans page without paying, with -20 % for 48 h.
 // Each button opens Stripe with the discount already applied.
 
-const BASE = "https://www.saasfounder.fr/api/checkout/offre";
+const BASE = "https://www.saasfounder.eu/api/checkout/offre";
 
 function deadline(expiresAt: Date) {
   return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", hour: "numeric" })

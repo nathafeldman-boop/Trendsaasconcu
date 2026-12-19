@@ -53,7 +53,7 @@ export type SeoContent = z.infer<typeof SeoContentSchema>;
 
 const YEAR = new Date().getFullYear();
 
-const COMMON = `Tu écris pour SaaSFounder (saasfounder.fr), qui aide des débutants (souvent jeunes, sans compétence technique) à créer un petit logiciel en ligne (SaaS) avec l'IA et à le vendre par abonnement.
+const COMMON = `Tu écris pour SaaSFounder (saasfounder.eu), qui aide des débutants (souvent jeunes, sans compétence technique) à créer un petit logiciel en ligne (SaaS) avec l'IA et à le vendre par abonnement.
 
 Règles d'écriture :
 - Longueur : une page complète d'environ 1 000 à 1 400 mots au total, en 5 ou 6 sections et 3 à 5 questions de FAQ.
@@ -117,7 +117,7 @@ Lecteur : un débutant (souvent 16-30 ans, pas développeur) qui veut lancer son
 Contenu attendu :
 - Réponds directement à la question dès l'introduction, en deux ou trois phrases.
 - Puis 4 sections concrètes : les étapes, les options possibles avec leurs avantages et limites, les erreurs à éviter, des exemples précis (situations, pas de faux témoignages ni de chiffres inventés). Pour une liste (« les 10 meilleures… »), donne vraiment le nombre d'éléments annoncé, chacun avec une explication utile.
-- Dernière section, intitulée par exemple « Le raccourci : … avec SaaSFounder » : explique en 4 à 6 phrases comment SaaSFounder fait exactement ce que la question demande pour le lecteur, en t'appuyant uniquement sur la liste ci-dessous, et termine par l'invitation à faire le questionnaire gratuit de 2 minutes sur saasfounder.fr.
+- Dernière section, intitulée par exemple « Le raccourci : … avec SaaSFounder » : explique en 4 à 6 phrases comment SaaSFounder fait exactement ce que la question demande pour le lecteur, en t'appuyant uniquement sur la liste ci-dessous, et termine par l'invitation à faire le questionnaire gratuit de 2 minutes sur saasfounder.eu.
 ${PRODUCT}
 Titre : très cliquable, reprend la question avec un bénéfice concret ou un nombre, 50 à 80 caractères maximum (ex. « Les 10 meilleures idées de SaaS à lancer en ${YEAR} (et comment choisir) », « Quel paiement choisir pour ton SaaS ? Stripe, PayPal… le comparatif »).`,
   jeunes: (t) => `Sujet : « ${t} ». C'est la question exacte que le lecteur a tapée dans Google : toute la page doit y répondre, à elle et à rien d'autre.

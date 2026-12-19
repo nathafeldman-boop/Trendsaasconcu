@@ -178,7 +178,7 @@ function Frame({
   return (
     <div className="mx-auto flex h-[100dvh] w-full max-w-xl flex-col px-5 pt-4 lg:h-auto lg:min-h-screen lg:max-w-3xl lg:pb-8 lg:pt-7">
       <div className="flex shrink-0 items-center justify-between gap-4 lg:flex-col lg:gap-4">
-        <span className="font-display text-[26px] font-bold leading-none tracking-[-0.04em] text-black lg:text-[48px]">SaaSFounder.fr</span>
+        <span className="font-display text-[26px] font-bold leading-none tracking-[-0.04em] text-black lg:text-[48px]">SaaSFounder.eu</span>
         {index !== undefined && (
           <span className="font-mono text-[15px] font-semibold text-neutral-500 lg:hidden">
             {index} / {COUNTED}
@@ -681,7 +681,7 @@ function LiveScreen({ idea, price, onReplay }: { idea: Idea; price: number; onRe
             <b>{idea.title}</b> est en ligne · <span className="text-white/60">🔒 {url}</span>
           </span>
         </span>
-        <span className="shrink-0 font-display text-[13px] font-bold tracking-[-0.02em] text-white/70">SaaSFounder.fr</span>
+        <span className="shrink-0 font-display text-[13px] font-bold tracking-[-0.02em] text-white/70">SaaSFounder.eu</span>
       </div>
       <SaasLanding id={idea.title} price={price} url={url} />
       <div className="bg-[#f2f2ef] px-5 py-14 text-center">

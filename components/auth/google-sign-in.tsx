@@ -9,7 +9,7 @@ import { track } from "@/lib/analytics/track";
 // Two ways to sign in with Google:
 // - the official Google button (Google Identity Services), when
 //   NEXT_PUBLIC_GOOGLE_CLIENT_ID is set: the popup is opened from this
-//   site, so Google shows "SaaS Founder" / saasfounder.fr instead of the
+//   site, so Google shows "SaaS Founder" / saasfounder.eu instead of the
 //   Supabase project domain. Needs the site listed in the OAuth client's
 //   "Authorized JavaScript origins" in Google Cloud, hence the opt-in.
 // - Supabase's OAuth redirect (/auth/callback), as before: used without

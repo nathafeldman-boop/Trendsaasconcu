@@ -57,7 +57,7 @@ export function reminderEmail(creator: CreatorAccount, slot: ReminderSlot, video
       },
       {
         subject: `🎬 ${first}, 10 minutes pour ta vidéo du jour`,
-        lines: [`Hello ${first},`, `Ta vidéo du jour t'attend : filme la simulation (saasfounder.fr/simulation), poste-la sur TikTok, puis colle le lien sur ta page.`, `Une vidéo par jour tout le mois = ${formatEuros(STREAK_BONUS_CENTS)} de bonus, en plus de tes vues.`],
+        lines: [`Hello ${first},`, `Ta vidéo du jour t'attend : filme la simulation (saasfounder.eu/simulation), poste-la sur TikTok, puis colle le lien sur ta page.`, `Une vidéo par jour tout le mois = ${formatEuros(STREAK_BONUS_CENTS)} de bonus, en plus de tes vues.`],
       },
       {
         subject: `⏰ Pas encore de vidéo aujourd'hui, ${first}`,
@@ -178,7 +178,7 @@ export function boostReminderEmail(creator: CreatorAccount, slot: 0 | ReminderSl
     },
     1: {
       subject: videosToday === 0 ? `⏰ ${first}, ta 1re vidéo du jour boosté ?` : `🔥 Vidéo n°${videosToday + 1} = ${rate} les 1 000 vues`,
-      lines: [`Hello ${first},`, next, "Filme la simulation (saasfounder.fr/simulation), poste, et colle le lien sur ta page."],
+      lines: [`Hello ${first},`, next, "Filme la simulation (saasfounder.eu/simulation), poste, et colle le lien sur ta page."],
     },
     2: {
       subject: `💸 Jour boosté : encore quelques heures à ${rate} les 1 000 vues`,

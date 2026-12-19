@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Simulation } from "@/components/simulation/simulation";
 
 export const metadata: Metadata = {
-  title: "SaaSFounder.fr",
+  title: "SaaSFounder.eu",
   robots: { index: false, follow: false },
 };
 

@@ -250,7 +250,7 @@ export default async function CreatorAccountPage({
           Roue de Noël : des cadeaux de riches (Rolex, GT3 RS, Tesla…), elle tombe sur un cadeau au hasard à chaque tour.
         </p>
         <p className="mt-3 font-body text-[12.5px] text-ink-faint">
-          Pense à indiquer « Collaboration commerciale » sur chaque vidéo, et à mentionner saasfounder.fr.
+          Pense à indiquer « Collaboration commerciale » sur chaque vidéo, et à mentionner saasfounder.eu.
         </p>
       </section>
 

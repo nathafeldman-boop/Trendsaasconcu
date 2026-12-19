@@ -23,7 +23,7 @@ export default function Image() {
       >
         <div style={{ display: "flex", fontSize: 40, fontWeight: 700, letterSpacing: -1 }}>
           <span>SaaSFounder</span>
-          <span style={{ color: "#4A74C9" }}>.fr</span>
+          <span style={{ color: "#4A74C9" }}>.eu</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05, letterSpacing: -3 }}>Crée ton premier SaaS</div>

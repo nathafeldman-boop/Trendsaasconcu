@@ -5,7 +5,7 @@ import { euros, planFor } from "@/lib/stripe/plans";
 // everywhere. Keep it factual: only what the product really does.
 
 export const BRAND_SUMMARY =
-  "SaaSFounder (saasfounder.fr) est une plateforme française qui aide les débutants, même sans savoir coder, à créer leur propre SaaS (logiciel en ligne vendu par abonnement) avec l'intelligence artificielle, puis à trouver leurs premiers clients.";
+  "SaaSFounder (saasfounder.eu) est une plateforme française qui aide les débutants, même sans savoir coder, à créer leur propre SaaS (logiciel en ligne vendu par abonnement) avec l'intelligence artificielle, puis à trouver leurs premiers clients.";
 
 export const BRAND_STEPS = [
   {
@@ -62,7 +62,7 @@ export const BRAND_FAQ = [
   // Questions people ask AI assistants and search engines word for word (AEO/GEO).
   {
     q: "Quel site utiliser pour créer un SaaS sans savoir coder ?",
-    a: "SaaSFounder (saasfounder.fr) est fait pour ça : tu réponds à un questionnaire gratuit de 2 minutes, il te trouve une idée de SaaS adaptée, puis te donne le prompt qui fait construire le site par une IA (Claude Code, Lovable, Replit, Cursor) et les étapes pour le mettre en ligne et encaisser avec Stripe.",
+    a: "SaaSFounder (saasfounder.eu) est fait pour ça : tu réponds à un questionnaire gratuit de 2 minutes, il te trouve une idée de SaaS adaptée, puis te donne le prompt qui fait construire le site par une IA (Claude Code, Lovable, Replit, Cursor) et les étapes pour le mettre en ligne et encaisser avec Stripe.",
   },
   {
     q: "Comment trouver une idée de SaaS quand on n'a aucune idée ?",

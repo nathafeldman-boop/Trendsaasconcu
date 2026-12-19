@@ -49,7 +49,7 @@ function promiseMessage(firstName: string | null, answers: Record<string, unknow
 }
 
 function submitMessage(plan: Plan, tier: PriceTier) {
-  const guarantee = "✅ Satisfait ou remboursé : pas de résultat sous 48 h, tu es remboursé en totalité ([conditions](https://www.saasfounder.fr/remboursement)).";
+  const guarantee = "✅ Satisfait ou remboursé : pas de résultat sous 48 h, tu es remboursé en totalité ([conditions](https://www.saasfounder.eu/remboursement)).";
   const bank = "Pas de carte bancaire ? Paie avec PayPal (bouton jaune en haut). Ta banque peut te demander de valider dans son appli.";
   if (plan.billing.mode === "payment") return `${guarantee} Paiement unique, accès à vie, immédiat. ${bank}`;
   const billing = plan.billing;
