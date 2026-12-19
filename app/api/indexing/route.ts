@@ -17,7 +17,7 @@ const DAILY = 190;
 const FAMILY_ORDER: SeoFamily[] = ["jeunes", "guides", "argent", "idees", "application", "glossaire", "comparatifs", "alternatives"];
 
 export async function GET() {
-  if (!indexingConfigured()) return NextResponse.json({ skipped: "GOOGLE_INDEXING_KEY missing" });
+  if (!(await indexingConfigured())) return NextResponse.json({ skipped: "GOOGLE_INDEXING_KEY missing" });
   const admin = createAdminClient();
   if (!admin) return NextResponse.json({ error: "Not configured" }, { status: 503 });
 

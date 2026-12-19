@@ -1,4 +1,5 @@
 import { createSign } from "node:crypto";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Google Indexing API with a service account (GOOGLE_INDEXING_KEY: the
 // account's JSON key, pasted as is in Vercel). The account must be an Owner
@@ -7,8 +8,16 @@ import { createSign } from "node:crypto";
 
 type ServiceAccount = { client_email: string; private_key: string; token_uri?: string };
 
-function serviceAccount(): ServiceAccount | null {
-  const raw = process.env.GOOGLE_INDEXING_KEY;
+// The key comes from GOOGLE_INDEXING_KEY, or else from the private
+// app_secrets table (service role only, no policies).
+async function rawKey() {
+  if (process.env.GOOGLE_INDEXING_KEY) return process.env.GOOGLE_INDEXING_KEY;
+  const { data } = (await createAdminClient()?.from("app_secrets").select("value").eq("name", "google_indexing_key").maybeSingle()) ?? { data: null };
+  return (data?.value as string | undefined) ?? null;
+}
+
+async function serviceAccount(): Promise<ServiceAccount | null> {
+  const raw = await rawKey();
   if (!raw) return null;
   try {
     const key = JSON.parse(raw) as ServiceAccount;
@@ -40,13 +49,13 @@ async function accessToken(key: ServiceAccount) {
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
-export function indexingConfigured() {
-  return serviceAccount() !== null;
+export async function indexingConfigured() {
+  return (await serviceAccount()) !== null;
 }
 
 /** Tells Google each URL was updated. Returns the URLs Google accepted. */
 export async function notifyGoogle(urls: string[]) {
-  const key = serviceAccount();
+  const key = await serviceAccount();
   if (!key || urls.length === 0) return { accepted: [] as string[], errors: [] as string[] };
   const token = await accessToken(key);
   const accepted: string[] = [];
