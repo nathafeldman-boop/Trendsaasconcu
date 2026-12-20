@@ -26,7 +26,7 @@ export function AdminNav() {
   const path = usePathname();
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
   return (
-    <nav className="sticky top-0 z-30 -mx-5 overflow-x-auto bg-canvas/90 px-5 py-2 backdrop-blur [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:top-6 lg:mx-0 lg:h-fit lg:overflow-visible lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+    <nav className="sticky top-0 z-30 -mx-5 overflow-x-auto bg-canvas/90 px-5 py-2 backdrop-blur [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:top-6 lg:mx-0 lg:h-fit lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin] lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
       <ul className="flex w-max gap-2 lg:w-full lg:flex-col lg:gap-1">
         {ITEMS.map(({ href, label, icon: Icon }) => (
           <li key={href}>

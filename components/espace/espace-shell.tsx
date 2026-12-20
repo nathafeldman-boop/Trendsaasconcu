@@ -47,10 +47,18 @@ export function EspaceShell({
   return (
     <div className="lg:flex">
       {/* Desktop: big tabs on the left, Stripe-style. */}
-      <aside className="sticky top-9 hidden h-[calc(100vh-2.25rem)] w-[288px] shrink-0 flex-col border-r border-ink/8 bg-canvas-raised/40 px-4 py-6 backdrop-blur-xl lg:flex">
+      <aside className="sticky top-9 hidden h-[calc(100vh-2.25rem)] w-[288px] shrink-0 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin] border-r border-ink/8 bg-canvas-raised/40 px-4 py-6 backdrop-blur-xl lg:flex">
         <Link href="/espace" className="px-2">
           <Logo />
         </Link>
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="mx-2 mt-4 flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 font-body text-[12px] text-accent transition-colors hover:bg-accent/20"
+          >
+            <ShieldCheck className="size-3.5" /> Dashboard admin
+          </Link>
+        )}
         <p className="mt-6 px-2 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
           {firstName ? `Espace de ${firstName}` : "Ton espace"}
         </p>
@@ -100,14 +108,6 @@ export function EspaceShell({
           >
             <Clapperboard className="size-3.5 text-accent" /> Revoir le tuto
           </button>
-          {isAdmin && (
-            <Link
-              href="/admin"
-              className="flex items-center gap-1.5 font-body text-[12px] text-ink-muted transition-colors hover:text-ink"
-            >
-              <ShieldCheck className="size-3.5 text-accent" /> Dashboard admin
-            </Link>
-          )}
           {hasStripeSubscription && <ManageSubscriptionLink />}
           <Link href="/acces" className="font-body text-[12px] text-ink-faint transition-colors hover:text-ink-muted">
             J&apos;ai un code d&apos;accès
