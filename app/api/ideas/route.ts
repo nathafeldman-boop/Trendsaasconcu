@@ -4,6 +4,7 @@ import { generateParsed } from "@/lib/claude/generate";
 import { isOverBudget, openAiSession, OVER_BUDGET_MESSAGE, recordUsage, budgetUsedPercent } from "@/lib/claude/guard";
 import { buildProjectContext } from "@/lib/claude/project-context";
 import { IdeasSchema } from "@/lib/espace/ideas";
+import { IDEA_KIFF_RULES, ideaSpark } from "@/lib/claude/idea-variety";
 
 // Three detailed ideas can take a while.
 export const maxDuration = 60;
@@ -19,7 +20,10 @@ Règles :
 - « why_you » explique en une phrase pourquoi cette idée colle à SA situation, en citant ses réponses.
 - « first_customers » : où et comment trouver les 10 premiers clients, concrètement.
 - N'invente aucun chiffre de marché ni témoignage. Français, tutoiement, phrases courtes.
-- Exactement 3 idées, différentes entre elles.`;
+- Exactement 3 idées, vraiment différentes entre elles (3 cibles et 3 mécaniques différentes).
+- S'il a déjà une idée dans son projet, propose 3 idées nouvelles, plus excitantes, sans la recopier.
+
+${IDEA_KIFF_RULES}`;
 
 export async function POST(request: Request) {
   const opened = await openAiSession("ideas");
@@ -52,7 +56,7 @@ export async function POST(request: Request) {
       messages: [
         {
           role: "user",
-          content: `Voici mon profil et mon projet :\n\n${context.text}\n\nPropose-moi mes 3 idées de SaaS.`,
+          content: `Voici mon profil et mon projet :\n\n${context.text}\n\n${ideaSpark()}\n\nPropose-moi mes 3 idées de SaaS, des idées qui me font kiffer.`,
         },
       ],
     });

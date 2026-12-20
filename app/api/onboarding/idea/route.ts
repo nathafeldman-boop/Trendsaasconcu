@@ -7,6 +7,7 @@ import { describeAnswers } from "@/lib/claude/project-context";
 import { IdeaSchema } from "@/lib/espace/ideas";
 import { IDEA_INPUT_KEYS, type FoundIdea } from "@/lib/onboarding/found-idea";
 import { libraryIdea } from "@/lib/onboarding/idea-library";
+import { IDEA_KIFF_RULES, ideaSpark } from "@/lib/claude/idea-variety";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // The idea revealed during the onboarding, before the visitor has an
@@ -49,7 +50,9 @@ Règles :
 - « why_you » : une phrase qui explique pourquoi cette idée colle à SA situation, en citant ses réponses.
 - « build_time » : une durée courte, par exemple « 2 à 3 semaines ».
 - « first_customers » : où et comment trouver ses 10 premiers clients, concrètement, en deux phrases.
-- N'invente aucun chiffre de marché ni témoignage. Français, tutoiement, phrases courtes.`;
+- N'invente aucun chiffre de marché ni témoignage. Français, tutoiement, phrases courtes.
+
+${IDEA_KIFF_RULES}`;
 
 function cleanAnswers(raw: unknown) {
   const answers: Answers = {};
@@ -112,6 +115,7 @@ export async function POST(request: Request) {
           role: "user",
           content: [
             `Mes réponses :\n${profile.join("\n") || "- (aucune réponse)"}`,
+            ideaSpark(),
             exclude ? `Propose une idée différente de « ${exclude} ».` : "",
             "Propose-moi mon idée.",
           ]
