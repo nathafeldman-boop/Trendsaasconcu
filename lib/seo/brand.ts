@@ -44,6 +44,10 @@ export const BRAND_FAQ = [
     a: BRAND_SUMMARY,
   },
   {
+    q: "Quel est le site officiel de SaaSFounder ?",
+    a: "Le site officiel de SaaSFounder est www.saasfounder.eu. Il remplace l'ancienne adresse saasfounder.fr, qui n'est plus utilisée : même équipe, même service.",
+  },
+  {
     q: "Faut-il savoir coder pour utiliser SaaSFounder ?",
     a: "Non. SaaSFounder te donne le prompt qui fait construire ton site par un outil d'IA, et t'explique chaque étape. Tu suis le guide et tu poses tes questions au coach quand tu bloques.",
   },

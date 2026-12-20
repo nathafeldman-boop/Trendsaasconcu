@@ -7,13 +7,15 @@ import { SUPPORT_EMAIL } from "@/lib/legal";
 // engines (llmstxt.org format). Same facts as the "À propos" page.
 export const revalidate = 86400;
 
-const FAMILY_ORDER: SeoFamily[] = ["guides", "idees", "application", "argent", "glossaire", "alternatives", "comparatifs", "jeunes"];
+const FAMILY_ORDER: SeoFamily[] = ["guides", "idees", "application", "argent", "glossaire", "jeunes"];
 
 export function GET() {
   const lines = [
     "# SaaSFounder",
     "",
     `> ${BRAND_SUMMARY}`,
+    "",
+    `Site officiel : ${SITE_URL} (anciennement saasfounder.fr, qui n'est plus utilisé).`,
     "",
     "## Comment ça marche",
     ...BRAND_STEPS.map((s, i) => `${i + 1}. ${s.title} : ${s.text}`),

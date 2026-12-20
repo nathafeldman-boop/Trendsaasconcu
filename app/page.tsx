@@ -24,14 +24,25 @@ const STRUCTURED_DATA = [
     name: SITE_NAME,
     description:
       "Plateforme française qui aide les débutants, même sans savoir coder, à créer leur propre SaaS avec l'IA puis à trouver leurs premiers clients.",
+    // The brand moved from saasfounder.fr: same company, so AI answers and
+    // Google tie the old mentions to this site.
+    alternateName: ["SaaS Founder", "SaaSFounder.eu", "saasfounder.fr"],
     url: SITE_URL,
-    logo: `${SITE_URL}/icon.svg`,
+    logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/logo-512.png`, width: 512, height: 512 },
+    email: "saasfounderpro@gmail.com",
+    foundingDate: "2026",
+    areaServed: "FR",
+    knowsAbout: ["SaaS", "créer un SaaS sans coder", "intelligence artificielle", "Claude Code", "Lovable", "gagner de l'argent en ligne"],
   },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    // Google's "site name" in results: the brand, not the domain.
     name: SITE_NAME,
+    alternateName: ["SaaS Founder", "saasfounder.eu"],
     url: SITE_URL,
+    publisher: { "@id": `${SITE_URL}/#organization` },
     inLanguage: "fr-FR",
   },
   {
