@@ -43,7 +43,7 @@ export function FormatDetail({ format, attempts: initial }: { format: FormatView
   return (
     <div className="mx-auto max-w-[1100px] px-4 pb-10 pt-2 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
       <Link href="/espace/formats" className="inline-flex items-center gap-1.5 font-body text-[13px] text-ink-muted hover:text-ink">
-        <ArrowLeft className="size-4" /> Tous les formats
+        <ArrowLeft className="size-4" /> Formats viraux
       </Link>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">

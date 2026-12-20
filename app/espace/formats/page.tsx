@@ -29,7 +29,7 @@ export default async function FormatsPage() {
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-7 px-4 pb-8 pt-2 sm:gap-8 sm:px-8 sm:py-8 lg:px-12 lg:py-12">
       <TabHeader
-        eyebrow="Formats viraux"
+        eyebrow="Marketing · Formats viraux"
         title="Copie ce qui marche déjà."
         sub="Choisis un format, on te le décortique seconde par seconde. Tourne ta version, compare-la : tu sais exactement quoi corriger."
       />

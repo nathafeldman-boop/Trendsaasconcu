@@ -25,6 +25,8 @@ export type TourStep = {
   /** Extra lines shown as a numbered list. */
   list?: string[];
   kind?: "pick-tool" | "generate" | "reset";
+  /** Centered card shown on whatever page the user is on (no navigation). */
+  anywhere?: boolean;
   /** The label of the last step's button. */
   finish?: string;
 };
@@ -134,6 +136,14 @@ export const FULL_TOUR: TourStep[] = [
     body: "Choisis ton canal, puis suis les idées de vidéos qui accrochent et les messages prêts à envoyer à ta cible.",
   },
   {
+    id: "formats",
+    path: "/espace/marketing",
+    target: '[data-tour="formats"]',
+    chapter: "Marketing · Formats viraux",
+    title: "Copie les vidéos qui cartonnent.",
+    body: "Choisis un format viral : on te le décortique seconde par seconde (hook, texte, rythme, appel à l'action). Tourne ta version, clique sur Comparer : tu as ton score de fidélité et ce qu'il faut couper, à la seconde près.",
+  },
+  {
     id: "autopilot",
     path: "/espace/lancement",
     target: '[data-tour="launch-head"]',
@@ -160,6 +170,7 @@ export const FULL_TOUR: TourStep[] = [
   {
     id: "habit",
     path: "/espace",
+    anywhere: true,
     chapter: "Le bon rythme",
     title: "20 minutes par jour suffisent.",
     body: "Ceux qui lancent leur SaaS ne codent pas des nuits entières : ils avancent un peu chaque jour. Une étape cochée par jour, et ton site est en ligne avant la fin de la semaine.",
@@ -172,6 +183,7 @@ export const FULL_TOUR: TourStep[] = [
   {
     id: "end",
     path: "/espace",
+    anywhere: true,
     chapter: "À toi",
     title: "À toi de jouer.",
     body: "Ton plan pour aujourd'hui :",

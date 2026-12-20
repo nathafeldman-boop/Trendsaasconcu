@@ -7,6 +7,7 @@ import { TabHeader } from "@/components/espace/kit";
 import { MarketingPanel, type MarketingProgress } from "@/components/espace/marketing-panel";
 import { ContentGuide } from "@/components/espace/content-guide";
 import { SiteAnalysis } from "@/components/espace/site-analysis";
+import { FormatsCard } from "@/components/formats/formats-card";
 
 export function MarketingTab({
   userId,
@@ -56,6 +57,7 @@ export function MarketingTab({
       <div data-tour="marketing">
         <MarketingPanel userId={userId} state={marketing} onChange={setMarketing} />
       </div>
+      <FormatsCard />
       <ContentGuide />
     </div>
   );

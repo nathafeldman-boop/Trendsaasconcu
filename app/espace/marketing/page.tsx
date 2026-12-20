@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getAuth } from "@/lib/supabase/auth";
 import { lacksFeature } from "@/lib/espace/access";
 import { PlanLock } from "@/components/espace/plan-lock";
+import { FormatsCard } from "@/components/formats/formats-card";
 import { MarketingTab } from "@/components/espace/marketing-tab";
 
 export const metadata: Metadata = {
@@ -13,7 +14,16 @@ const HAS_SAAS_EXISTING = "J'ai déjà un SaaS en ligne";
 export default async function MarketingPage() {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) return null;
-  if (await lacksFeature(supabase, user.id, "marketing")) return <PlanLock feature="marketing" />;
+  // Formats viraux stays open to every paid plan, even when the rest of Marketing is locked.
+  if (await lacksFeature(supabase, user.id, "marketing"))
+    return (
+      <>
+        <div className="mx-auto max-w-[940px] px-4 pt-4 sm:px-8 sm:pt-8 lg:px-12">
+          <FormatsCard />
+        </div>
+        <PlanLock feature="marketing" />
+      </>
+    );
 
   const [onboardingRes, builderRes, marketingRes] = await Promise.all([
     supabase.from("onboarding_responses").select("answers").eq("user_id", user.id).maybeSingle(),

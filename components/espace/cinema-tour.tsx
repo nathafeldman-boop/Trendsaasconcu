@@ -113,10 +113,14 @@ export function CinemaTour() {
     [mode, steps.length, stop, tool]
   );
 
-  // Go to the step's page.
+  // Go to the step's page, and load the next one in advance so it opens instantly.
   useEffect(() => {
-    if (step && pathname !== step.path) router.push(step.path);
+    if (step && !step.anywhere && pathname !== step.path) router.push(step.path);
   }, [step, pathname, router]);
+  const nextPath = steps[index + 1]?.path;
+  useEffect(() => {
+    if (nextPath) router.prefetch(nextPath);
+  }, [nextPath, router]);
 
   useEffect(() => {
     if (step) track("tour_step", { mode, step: step.id, index });
@@ -141,8 +145,19 @@ export function CinemaTour() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mode, step, index, go, stop]);
 
-  const onPage = !!step && pathname === step.path;
+  const onPage = !!step && (!!step.anywhere || pathname === step.path);
   const rect = useSpotlight(onPage ? `${step.path}|${step.id}` : null, onPage ? step.target : undefined);
+
+  // Hold the caption until its spotlight is in place (no centered card that
+  // jumps a second later); give up after a short wait if the target is missing.
+  const [waited, setWaited] = useState<string | null>(null);
+  const stepKey = step ? `${mode}|${index}` : null;
+  useEffect(() => {
+    if (!stepKey) return;
+    const id = window.setTimeout(() => setWaited(stepKey), 1600);
+    return () => window.clearTimeout(id);
+  }, [stepKey]);
+  const ready = !!step && onPage && (!step.target || !!rect || waited === stepKey);
 
   function chooseTool(id: string) {
     setTool(id);
@@ -193,17 +208,19 @@ export function CinemaTour() {
               </span>
             </div>
 
-            <Caption
-              step={step}
-              rect={rect}
-              index={index}
-              total={steps.length}
-              fill={fill}
-              tool={tool}
-              onTool={chooseTool}
-              onPrev={() => go(index - 1)}
-              onNext={() => go(index + 1)}
-            />
+            {ready && (
+              <Caption
+                step={step}
+                rect={rect}
+                index={index}
+                total={steps.length}
+                fill={fill}
+                tool={tool}
+                onTool={chooseTool}
+                onPrev={() => go(index - 1)}
+                onNext={() => go(index + 1)}
+              />
+            )}
           </motion.div>
         )}
       </AnimatePresence>
