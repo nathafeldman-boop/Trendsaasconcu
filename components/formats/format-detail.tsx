@@ -16,6 +16,9 @@ export type FormatView = {
   breakdown: Breakdown;
   fingerprint: Fingerprint;
   videoUrl: string | null;
+  posterUrl: string | null;
+  /** The platform's player when the format links to the original post. */
+  embedUrl: string | null;
 };
 
 export type Attempt = { id: string; score: number; createdAt: string; result: CompareResult };
@@ -50,7 +53,14 @@ export function FormatDetail({ format, attempts: initial }: { format: FormatView
         {/* Video + Compare, side by side on a computer, stacked on a phone. */}
         <div className="lg:sticky lg:top-6 lg:h-fit">
           <div className="relative mx-auto aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-[22px] border border-ink/10 bg-black">
-            {format.videoUrl ? (
+            {format.embedUrl ? (
+              <iframe
+                src={format.embedUrl}
+                title={format.title}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                className="size-full border-0"
+              />
+            ) : format.videoUrl ? (
               <video ref={video} src={format.videoUrl} controls playsInline loop className="size-full object-contain" />
             ) : (
               <p className="p-6 text-center font-body text-[13px] text-white/70">Vidéo indisponible pour le moment.</p>

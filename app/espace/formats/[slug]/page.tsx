@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAuth } from "@/lib/supabase/auth";
 import { signedVideoUrls } from "@/lib/formats/server";
+import { embedUrl } from "@/lib/formats/embed";
 import { FormatDetail } from "@/components/formats/format-detail";
 import type { Breakdown, CompareResult, Fingerprint } from "@/lib/formats/types";
 
@@ -14,13 +15,13 @@ export default async function FormatPage({ params }: { params: Promise<{ slug: s
 
   const { data: format } = await supabase
     .from("viral_formats")
-    .select("id, slug, title, niche, platform, video_path, duration_s, breakdown, fingerprint")
+    .select("id, slug, title, niche, platform, video_path, source_url, poster_path, duration_s, breakdown, fingerprint")
     .eq("slug", slug)
     .maybeSingle();
   if (!format) notFound();
 
   const [urls, { data: attempts }] = await Promise.all([
-    signedVideoUrls([format.video_path]),
+    signedVideoUrls([format.video_path, format.poster_path]),
     supabase
       .from("format_attempts")
       .select("id, score, result, created_at")
@@ -39,7 +40,9 @@ export default async function FormatPage({ params }: { params: Promise<{ slug: s
         duration: Number(format.duration_s),
         breakdown: format.breakdown as Breakdown,
         fingerprint: format.fingerprint as Fingerprint,
-        videoUrl: urls.get(format.video_path) ?? null,
+        videoUrl: (format.video_path && urls.get(format.video_path)) || null,
+        posterUrl: (format.poster_path && urls.get(format.poster_path)) || null,
+        embedUrl: embedUrl(format.source_url),
       }}
       attempts={(attempts ?? []).map((a) => ({
         id: a.id,

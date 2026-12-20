@@ -17,12 +17,12 @@ export default async function FormatsPage() {
   const [{ data: formats }, { data: attempts }] = await Promise.all([
     supabase
       .from("viral_formats")
-      .select("id, slug, title, niche, platform, video_path, duration_s, fingerprint")
+      .select("id, slug, title, niche, platform, video_path, poster_path, duration_s, fingerprint")
       .order("sort")
       .order("created_at", { ascending: false }),
     supabase.from("format_attempts").select("format_id, score").eq("user_id", user.id),
   ]);
-  const urls = await signedVideoUrls((formats ?? []).map((f) => f.video_path));
+  const urls = await signedVideoUrls((formats ?? []).flatMap((f) => [f.video_path, f.poster_path]));
   const best = new Map<string, number>();
   for (const a of attempts ?? []) best.set(a.format_id, Math.max(best.get(a.format_id) ?? 0, a.score));
 
@@ -50,7 +50,7 @@ export default async function FormatsPage() {
                   className="group block overflow-hidden rounded-[18px] border border-ink/10 bg-raised transition-all hover:-translate-y-0.5 hover:border-accent/50"
                 >
                   <div className="relative aspect-[9/16] bg-black">
-                    {urls.get(f.video_path) && (
+                    {f.video_path && urls.get(f.video_path) ? (
                       <video
                         src={`${urls.get(f.video_path)}#t=0.5`}
                         muted
@@ -58,7 +58,10 @@ export default async function FormatsPage() {
                         preload="metadata"
                         className="size-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
                       />
-                    )}
+                    ) : f.poster_path && urls.get(f.poster_path) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={urls.get(f.poster_path)} alt="" className="size-full object-cover opacity-90 transition-opacity group-hover:opacity-100" />
+                    ) : null}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                     <span className="absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white">
                       {f.platform}

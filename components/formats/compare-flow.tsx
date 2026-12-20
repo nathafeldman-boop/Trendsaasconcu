@@ -163,7 +163,7 @@ export function CompareFlow({
         {phase === "analyzing" && (
           <div className="flex flex-1 flex-col items-center py-6">
             <div className="grid w-full max-w-[640px] grid-cols-2 gap-3 sm:gap-6">
-              <VideoPanel label="Le format" src={format.videoUrl} />
+              <VideoPanel label="Le format" src={format.videoUrl} poster={format.posterUrl} />
               <VideoPanel label="Ta vidéo" src={mineUrl} />
             </div>
 
@@ -272,10 +272,15 @@ export function CompareFlow({
   );
 }
 
-function VideoPanel({ label, src }: { label: string; src: string | null }) {
+function VideoPanel({ label, src, poster }: { label: string; src: string | null; poster?: string | null }) {
   return (
     <div className="relative aspect-[9/16] overflow-hidden rounded-[18px] border border-accent/30 bg-black shadow-[0_0_40px_-12px_rgba(74,116,201,0.7)]">
-      {src && <video src={src} autoPlay muted loop playsInline className="size-full object-cover" />}
+      {src ? (
+        <video src={src} autoPlay muted loop playsInline className="size-full object-cover" />
+      ) : poster ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={poster} alt="" className="size-full animate-pulse object-cover [animation-duration:2.6s]" />
+      ) : null}
       {/* Scanning line + grid: the "being analysed" look. */}
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(74,116,201,0.10)_1px,transparent_1px),linear-gradient(90deg,rgba(74,116,201,0.10)_1px,transparent_1px)] bg-[size:24px_24px]" />
       <div className="pointer-events-none absolute inset-x-0 h-16 -translate-y-1/2 animate-[sf-scan_2.6s_ease-in-out_infinite] bg-gradient-to-b from-transparent via-accent-light/45 to-transparent">

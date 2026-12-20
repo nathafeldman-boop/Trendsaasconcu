@@ -1,7 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Short-lived links to private videos in the "viral-formats" bucket. */
-export async function signedVideoUrls(paths: string[], expiresIn = 60 * 60 * 3) {
+export async function signedVideoUrls(list: (string | null | undefined)[], expiresIn = 60 * 60 * 3) {
+  const paths = list.filter((p): p is string => !!p);
   const admin = createAdminClient();
   const out = new Map<string, string>();
   if (!admin || paths.length === 0) return out;

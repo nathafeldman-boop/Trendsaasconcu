@@ -52,7 +52,9 @@ export type ViralFormat = {
   title: string;
   niche: string | null;
   platform: string;
-  video_path: string;
+  video_path: string | null;
+  source_url: string | null;
+  poster_path: string | null;
   duration_s: number;
   breakdown: Breakdown;
   fingerprint: Fingerprint;

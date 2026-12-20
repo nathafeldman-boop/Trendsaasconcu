@@ -5,6 +5,7 @@ import { getAuth } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateParsed } from "@/lib/claude/generate";
 import { openAiSession, recordUsage } from "@/lib/claude/guard";
+import { embedUrl } from "@/lib/formats/embed";
 import { BreakdownSchema, FORMAT_SYSTEM, FormatAnalysisSchema, FramesInput, formatAnalysisMessage } from "@/lib/formats/ai";
 
 // Admin side of "Formats viraux": upload a reference video, let Claude break
@@ -35,7 +36,11 @@ const SaveSchema = z.object({
   title: z.string().trim().min(2).max(120),
   niche: z.string().trim().max(60).nullable().optional(),
   platform: z.string().trim().max(30).default("TikTok"),
-  video_path: z.string().min(3).max(300),
+  video_path: z.string().min(3).max(300).nullable(),
+  // Link to the original TikTok / Instagram post: shown with the platform's
+  // player, and our analysis copy of the video is then deleted.
+  source_url: z.string().trim().url().max(300).nullable().optional(),
+  poster_path: z.string().min(3).max(300).nullable().optional(),
   breakdown: BreakdownSchema,
   fingerprint: FramesInput.shape.fingerprint,
   published: z.boolean().default(false),
@@ -81,7 +86,17 @@ export async function POST(request: Request) {
     const input = SaveSchema.safeParse(body);
     if (!input.success) return NextResponse.json({ error: "Champs invalides" }, { status: 400 });
     const { id, ...f } = input.data;
-    const row = { ...f, niche: f.niche || null, duration_s: f.fingerprint.duration };
+    const embedded = !!f.source_url && !!embedUrl(f.source_url);
+    if (f.source_url && !embedded) return NextResponse.json({ error: "Lien TikTok ou Instagram non reconnu" }, { status: 400 });
+    if (embedded && f.video_path) await admin.storage.from(BUCKET).remove([f.video_path]);
+    const row = {
+      ...f,
+      niche: f.niche || null,
+      source_url: embedded ? f.source_url : null,
+      video_path: embedded ? null : f.video_path,
+      duration_s: f.fingerprint.duration,
+    };
+    if (!row.video_path && !row.source_url) return NextResponse.json({ error: "Vidéo manquante" }, { status: 400 });
     if (id) {
       const { error } = await admin.from("viral_formats").update(row).eq("id", id);
       return error ? NextResponse.json({ error: error.message }, { status: 400 }) : NextResponse.json({ ok: true, id });
@@ -97,9 +112,10 @@ export async function POST(request: Request) {
   }
 
   if (action === "delete" && typeof body.id === "string") {
-    const { data } = await admin.from("viral_formats").select("video_path").eq("id", body.id).maybeSingle();
+    const { data } = await admin.from("viral_formats").select("video_path, poster_path").eq("id", body.id).maybeSingle();
     const { error } = await admin.from("viral_formats").delete().eq("id", body.id);
-    if (!error && data?.video_path) await admin.storage.from(BUCKET).remove([data.video_path]);
+    const files = [data?.video_path, data?.poster_path].filter((x): x is string => !!x);
+    if (!error && files.length) await admin.storage.from(BUCKET).remove(files);
     return error ? NextResponse.json({ error: error.message }, { status: 400 }) : NextResponse.json({ ok: true });
   }
 

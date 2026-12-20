@@ -7,14 +7,16 @@ import { createClient } from "@/lib/supabase/client";
 import { analyzeVideo } from "@/lib/formats/analyze-video";
 import { fmtTime, type Breakdown, type Fingerprint, type ViralFormat } from "@/lib/formats/types";
 
-type Row = ViralFormat & { videoUrl: string | null };
+type Row = ViralFormat & { videoUrl: string | null; posterUrl: string | null };
 
 type Draft = {
   id?: string;
   title: string;
   niche: string;
   platform: string;
-  video_path: string;
+  video_path: string | null;
+  source_url: string;
+  poster_path: string | null;
   fingerprint: Fingerprint;
   breakdownJson: string;
   previewUrl: string | null;
@@ -55,6 +57,16 @@ export function FormatsAdmin({ initial }: { initial: Row[] }) {
       const up = await supabase.storage.from("viral-formats").uploadToSignedUrl(path, token, file, { contentType: file.type || "video/mp4" });
       if (up.error) throw new Error(up.error.message);
 
+      // Catalog image: a frame from early in the video.
+      const still = analysis.frames[Math.min(1, analysis.frames.length - 1)];
+      let posterPath: string | null = null;
+      if (still) {
+        const poster = await post({ action: "upload-url", name: `${file.name}-poster.jpg` });
+        const blob = await (await fetch(still.dataUrl)).blob();
+        const upPoster = await supabase.storage.from("viral-formats").uploadToSignedUrl(poster.path, poster.token, blob, { contentType: "image/jpeg" });
+        if (!upPoster.error) posterPath = poster.path;
+      }
+
       setStatus("L'IA décortique le format…");
       const ai = await post({ action: "analyze", ...analysis });
       setDraft({
@@ -62,6 +74,8 @@ export function FormatsAdmin({ initial }: { initial: Row[] }) {
         niche: ai.niche,
         platform: "TikTok",
         video_path: path,
+        source_url: "",
+        poster_path: posterPath,
         fingerprint: analysis.fingerprint,
         breakdownJson: JSON.stringify(ai.breakdown, null, 2),
         previewUrl: local,
@@ -82,6 +96,8 @@ export function FormatsAdmin({ initial }: { initial: Row[] }) {
       niche: row.niche ?? "",
       platform: row.platform,
       video_path: row.video_path,
+      source_url: row.source_url ?? "",
+      poster_path: row.poster_path,
       fingerprint: row.fingerprint,
       breakdownJson: JSON.stringify(row.breakdown, null, 2),
       previewUrl: row.videoUrl,
@@ -108,6 +124,8 @@ export function FormatsAdmin({ initial }: { initial: Row[] }) {
         niche: draft.niche,
         platform: draft.platform,
         video_path: draft.video_path,
+        source_url: draft.source_url.trim() || null,
+        poster_path: draft.poster_path,
         fingerprint: draft.fingerprint,
         breakdown,
         published: publish,
@@ -181,6 +199,15 @@ export function FormatsAdmin({ initial }: { initial: Row[] }) {
                 </select>
               </label>
             </div>
+            <label className="font-body text-[12px] text-ink-muted">
+              Lien d&apos;origine TikTok / Instagram (conseillé si la vidéo n&apos;est pas à vous : on affiche le lecteur officiel et notre copie est supprimée)
+              <input
+                className={field}
+                placeholder="https://www.tiktok.com/@…/video/…"
+                value={draft.source_url}
+                onChange={(e) => setDraft({ ...draft, source_url: e.target.value })}
+              />
+            </label>
             <p className="font-mono text-[11px] text-ink-faint">
               {fmtTime(draft.fingerprint.duration)} · {draft.fingerprint.cuts.length} coupes · {draft.fingerprint.shotsPer10s} plans / 10 s
             </p>
@@ -210,7 +237,12 @@ export function FormatsAdmin({ initial }: { initial: Row[] }) {
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {rows.map((r) => (
           <li key={r.id} className="overflow-hidden rounded-[16px] border border-ink/10 bg-raised">
-            {r.videoUrl && <video src={`${r.videoUrl}#t=0.5`} muted playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-cover" />}
+            {r.videoUrl ? (
+              <video src={`${r.videoUrl}#t=0.5`} muted playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-cover" />
+            ) : r.posterUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={r.posterUrl} alt="" className="aspect-[9/16] w-full bg-black object-cover" />
+            ) : null}
             <div className="p-3">
               <p className="font-display text-[14px] font-semibold text-ink">{r.title}</p>
               <p className="mt-0.5 font-body text-[11px] text-ink-faint">
