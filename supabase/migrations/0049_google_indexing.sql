@@ -5,11 +5,11 @@ create table if not exists public.google_indexing (
 );
 alter table public.google_indexing enable row level security;
 
--- Every day at 7:20 UTC, after the night's generated pages.
+-- Every day at 9:05 UTC: after midnight Pacific, when Google's daily Indexing API quota resets.
 select cron.unschedule('google-indexing') where exists (select 1 from cron.job where jobname = 'google-indexing');
 select cron.schedule(
   'google-indexing',
-  '20 7 * * *',
+  '5 9 * * *',
   $$ select net.http_get(url := 'https://www.saasfounder.eu/api/indexing', timeout_milliseconds := 290000) $$
 );
 

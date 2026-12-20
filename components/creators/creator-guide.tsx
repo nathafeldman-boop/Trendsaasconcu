@@ -7,6 +7,7 @@ import { BONUSES, CONTEST, formatEuros, formatViews } from "@/lib/creators/progr
 // (lib/creators/program.ts), so the guide always matches what is paid.
 
 const CONCEPTS = {
+  latest: ["https://www.tiktok.com/@lucy.trs0/video/7720168775919668502"],
   solo: ["https://www.instagram.com/reel/DeumUWEokno/", "https://www.instagram.com/reel/DgW7p4aswVW/"],
   reaction: ["https://www.instagram.com/reel/DgFKclmIOyu/", "https://www.instagram.com/reel/DgWhInJM0xS/"],
   hooks: [
@@ -69,6 +70,10 @@ export function CreatorGuide({ standalone = false }: { standalone?: boolean }) {
       <div className="mt-4 flex flex-col gap-2">
         <Section n="01" title="Concepts viraux" open={standalone}>
           <p>Les formats qui marchent, à reproduire. Ouvre l&apos;exemple, puis refais le concept à ta façon sur Instagram ou TikTok.</p>
+          <p>
+            <strong>🔥 Le format du moment</strong>
+          </p>
+          <VideoLinks urls={CONCEPTS.latest} />
           <p>
             <strong>Vidéo solo</strong>
           </p>
