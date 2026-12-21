@@ -30,11 +30,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const ref = { breakdown: format.breakdown as Breakdown, fingerprint: format.fingerprint as Fingerprint };
 
   try {
-    const response = await generateParsed({
-      max_tokens: 6000,
-      output_config: { effort: "medium", format: betaZodOutputFormat(CompareSchema) },
-      system: COMPARE_SYSTEM,
-      messages: [compareMessage(ref, input.data)],
+    // One retry: a rare malformed answer shouldn't cost the member an error.
+    const ask = () =>
+      generateParsed({
+        // Room for the whole JSON: a cut-off answer can't be parsed.
+        max_tokens: 12000,
+        output_config: { effort: "low", format: betaZodOutputFormat(CompareSchema) },
+        system: COMPARE_SYSTEM,
+        messages: [compareMessage(ref, input.data)],
+      });
+    const response = await ask().catch((error) => {
+      console.error("formats/compare: retrying after", error instanceof Error ? error.message : error);
+      return ask();
     });
     if (!response) return NextResponse.json({ error: "L'analyse n'est pas disponible pour le moment." }, { status: 503 });
     await recordUsage(session, response.model, response.usage);

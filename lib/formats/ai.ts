@@ -39,11 +39,11 @@ export const CompareSchema = z.object({
 
 const BREAKDOWN_RULES = `Décris la CONSTRUCTION de la vidéo, jamais son sujet :
 - hook : jusqu'à quelle seconde va l'accroche (hook.end), ce qui se passe (plan, texte, geste, question choc…) et pourquoi ça retient.
-- beats : la vidéo découpée seconde par seconde en moments (start/end en secondes, du début à la fin, sans trou), avec ce qu'on voit (type de plan, cadrage, action) et le texte affiché à l'écran ("" si aucun).
+- beats : la vidéo découpée seconde par seconde en moments (start/end en secondes, du début à la fin, sans trou), 4 à 10 moments maximum, avec ce qu'on voit (type de plan, cadrage, action) et le texte affiché à l'écran ("" si aucun).
 - onScreenText : le style du texte à l'écran (taille, position, quantité, rythme d'apparition).
 - rhythm : le rythme (durée des plans, coupes, accélérations), en t'appuyant sur les coupes mesurées.
 - cta : la seconde de l'appel à l'action (null s'il n'y en a pas) et sa forme.
-Écris en français, tutoiement, phrases courtes et concrètes. N'invente rien que les images ne montrent pas ; le son n'est pas fourni.`;
+Écris en français, tutoiement, phrases courtes et concrètes (une ou deux phrases par champ). N'invente rien que les images ne montrent pas ; le son n'est pas fourni.`;
 
 function framesContent(frames: Frame[], label: string): Anthropic.ContentBlockParam[] {
   const blocks: Anthropic.ContentBlockParam[] = [];

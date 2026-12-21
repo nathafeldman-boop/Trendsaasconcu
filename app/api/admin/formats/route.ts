@@ -58,8 +58,9 @@ export async function POST(request: Request) {
     const input = FramesInput.safeParse(body);
     if (!input.success) return NextResponse.json({ error: "Images invalides" }, { status: 400 });
     const response = await generateParsed({
-      max_tokens: 6000,
-      output_config: { effort: "medium", format: betaZodOutputFormat(FormatAnalysisSchema) },
+      // Room for the whole JSON: a cut-off answer can't be parsed.
+      max_tokens: 12000,
+      output_config: { effort: "low", format: betaZodOutputFormat(FormatAnalysisSchema) },
       system: FORMAT_SYSTEM,
       messages: [formatAnalysisMessage(input.data.frames, input.data.fingerprint)],
     });

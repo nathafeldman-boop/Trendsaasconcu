@@ -66,13 +66,23 @@ export function FormatDetail({ format, attempts: initial }: { format: FormatView
               <p className="p-6 text-center font-body text-[13px] text-white/70">Vidéo indisponible pour le moment.</p>
             )}
           </div>
+          {/* The main action: big, glowing, with what you get. */}
           <button
             type="button"
             onClick={openCompare}
-            className="mx-auto mt-4 flex h-[52px] w-full max-w-[340px] items-center justify-center gap-2.5 rounded-pill bg-accent font-body text-[15px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(74,116,201,0.8)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+            className="group relative mx-auto mt-4 flex w-full max-w-[340px] items-center gap-3 overflow-hidden rounded-[20px] bg-gradient-to-r from-accent-deep via-accent to-accent-light px-5 py-4 text-left text-white shadow-[0_0_0_1px_rgba(143,171,230,0.5),0_18px_50px_-12px_rgba(74,116,201,0.95)] transition-transform hover:scale-[1.03] active:scale-[0.98]"
           >
-            <GitCompareArrows className="size-5" />
-            {attempts.length ? "Comparer une nouvelle version" : "Comparer"}
+            <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent [animation:sf-shine_2.8s_ease-in-out_infinite]" />
+            <span className="relative flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-white/20">
+              <GitCompareArrows className="size-6" />
+            </span>
+            <span className="relative min-w-0">
+              <span className="block font-display text-[18px] font-semibold leading-tight">
+                {attempts.length ? "Comparer une nouvelle version" : "Comparer ma vidéo"}
+              </span>
+              <span className="mt-0.5 block font-body text-[12.5px] text-white/85">Ton score de fidélité + quoi corriger, à la seconde</span>
+            </span>
+            <style>{`@keyframes sf-shine { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }`}</style>
           </button>
           {attempts.length > 0 && (
             <div className="mx-auto mt-3 max-w-[340px] rounded-[16px] border border-ink/10 bg-raised p-4">
@@ -165,6 +175,17 @@ export function FormatDetail({ format, attempts: initial }: { format: FormatView
           )}
         </div>
       </div>
+
+      {/* Phone: the button stays in reach while reading the breakdown. */}
+      {!comparing && (
+        <button
+          type="button"
+          onClick={openCompare}
+          className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-30 flex h-[52px] items-center justify-center gap-2 rounded-pill bg-accent font-body text-[15px] font-semibold text-white shadow-[0_12px_40px_-8px_rgba(74,116,201,0.95)] lg:hidden"
+        >
+          <GitCompareArrows className="size-5" /> Comparer ma vidéo
+        </button>
+      )}
 
       {comparing && (
         <CompareFlow
