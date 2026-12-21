@@ -5,26 +5,29 @@ import { boostReminderEmail, reminderEmail, type ReminderSlot } from "@/lib/emai
 import { sendEmail } from "@/lib/email/send";
 import { SITE_URL } from "@/lib/site";
 
-// The creators' reminder agent. pg_cron (migration 0045) calls this at minute 0
-// of 10, 11, 17, 18, 20 and 21 h UTC, so that whatever the season it runs at
-// 12:00, 19:00 and 22:00 Paris time; the other calls do nothing.
-//   12 h and 19 h: every creator with an email, with a message that depends on
+// The creators' reminder agent, every 7 hours while they're awake. pg_cron
+// (migration 0053) calls this at minute 0 of 7, 8, 14, 15, 21 and 22 h UTC, so
+// that whatever the season it runs at 9:00, 16:00 and 23:00 Paris time; the
+// other calls do nothing.
+//   9 h and 16 h: every creator with an email, with a message that depends on
 //     today's videos (none: post; one: one more?; two or more: keep going).
-//   22 h: only the creators who posted nothing today ("tomorrow, post").
+//   23 h: only the creators who posted nothing today ("tomorrow, post").
+// ?slot=1|2|3 sends that slot now (still once per creator, day and slot).
 // Boosted days: the boost emails, to everyone, at the same three times.
 // Each email goes out at most once per creator, day and slot (Resend idempotency).
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const SLOTS: Record<number, ReminderSlot> = { 12: 1, 19: 2, 22: 3 };
+const SLOTS: Record<number, ReminderSlot> = { 9: 1, 16: 2, 23: 3 };
 
 function parisHour(now = new Date()) {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hour12: false }).format(now));
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const hour = parisHour();
-  const slot: ReminderSlot | undefined = SLOTS[hour];
+  const forced = Number(new URL(request.url).searchParams.get("slot"));
+  const slot: ReminderSlot | undefined = forced === 1 || forced === 2 || forced === 3 ? forced : SLOTS[hour];
   if (!slot) return NextResponse.json({ hour, skipped: true });
 
   const today = parisDay(new Date());

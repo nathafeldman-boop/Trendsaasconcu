@@ -53,7 +53,7 @@ export function reminderEmail(creator: CreatorAccount, slot: ReminderSlot, video
     options = [
       {
         subject: run > 0 ? `🔥 ${run} jour${run > 1 ? "s" : ""} d'affilée : ta vidéo du jour ?` : `🔥 ${first}, ta vidéo du jour ?`,
-        lines: [`Salut ${first} !`, `Il est midi et on n'a pas encore vu ta vidéo du jour. Poste-la avant ce soir pour garder ${series}.`, moneyLine()],
+        lines: [`Salut ${first} !`, `On n'a pas encore vu ta vidéo du jour. Poste-la dès maintenant pour garder ${series}.`, moneyLine()],
       },
       {
         subject: `🎬 ${first}, 10 minutes pour ta vidéo du jour`,
@@ -61,14 +61,14 @@ export function reminderEmail(creator: CreatorAccount, slot: ReminderSlot, video
       },
       {
         subject: `⏰ Pas encore de vidéo aujourd'hui, ${first}`,
-        lines: [`${first}, petite relance de midi : toujours pas de vidéo aujourd'hui.`, `Les créateurs qui postent tôt font plus de vues : l'algo a toute la journée pour pousser ta vidéo.`, moneyLine()],
+        lines: [`${first}, petite relance du matin : toujours pas de vidéo aujourd'hui.`, `Les créateurs qui postent tôt font plus de vues : l'algo a toute la journée pour pousser ta vidéo.`, moneyLine()],
       },
     ];
   } else if (videosToday === 0 && slot === 2) {
     options = [
       {
         subject: `⏳ ${first}, il te reste la soirée pour ta vidéo`,
-        lines: [`${first}, il est 19 h et ta vidéo du jour n'est pas encore là.`, `Il te reste la soirée : 10 minutes pour filmer, poster, et coller le lien sur ta page. Ça garde ${series}.`, ...(milestone ? [milestone] : [])],
+        lines: [`${first}, il est 16 h et ta vidéo du jour n'est pas encore là.`, `Il te reste la soirée : 10 minutes pour filmer, poster, et coller le lien sur ta page. Ça garde ${series}.`, ...(milestone ? [milestone] : [])],
       },
       {
         subject: `🚨 Ta vidéo du jour, c'est maintenant ${first}`,
