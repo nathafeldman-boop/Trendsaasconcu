@@ -12,11 +12,9 @@ import { track } from "@/lib/analytics/track";
 //   Supabase project domain. Needs the site listed in the OAuth client's
 //   "Authorized JavaScript origins" in Google Cloud.
 // - Supabase's OAuth redirect (/auth/callback), as before: used when Google's script is blocked or doesn't load.
-// The OAuth client ID is public (it's in every Google sign-in URL); the env
-// var can override it.
-const GOOGLE_CLIENT_ID =
-  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ||
-  "771149665730-ccpitmn392v8a1av6coa3ukfuumm1fub.apps.googleusercontent.com";
+// Off by default (Supabase redirect flow); set NEXT_PUBLIC_GOOGLE_CLIENT_ID
+// to switch to the official Google button.
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
 type GoogleIdentity = {
