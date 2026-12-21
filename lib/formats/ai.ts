@@ -74,8 +74,9 @@ export function formatAnalysisMessage(frames: Frame[], fp: Fingerprint): Anthrop
 
 export const COMPARE_SYSTEM = `Tu es le coach vidéo de SaaSFounder. Un membre essaie de reproduire un format viral. Tu compares SA vidéo au format de référence sur la CONSTRUCTION uniquement : accroche, enchaînement des moments, texte à l'écran, rythme, appel à l'action. Le sujet de sa vidéo est libre : ne le juge jamais et ne le pénalise jamais.
 
-1. mine : décris sa vidéo avec la même structure que la référence.
+1. mine : décris sa vidéo avec la même structure que la référence, en version courte (réponse rapide attendue).
 ${BREAKDOWN_RULES}
+- Pour mine : 3 à 6 moments maximum, une phrase courte par champ.
 - steps : [].
 2. Notes de 0 à 100 (100 = construite exactement comme la référence) :
 - hookStyle : la forme de l'accroche (même mécanique, même immédiateté).

@@ -6,10 +6,10 @@ import type { Analysis, Fingerprint, Frame } from "./types";
 // cuts by comparing small frames, and keeps ~1 frame per second, small and
 // compressed, for Claude to read the structure (hook, text on screen, CTA).
 
-const DIFF_FPS = 4; // samples per second for cut detection
+const DIFF_FPS = 3; // samples per second for cut detection
 const DIFF_W = 48;
-const MAX_FRAMES = 40;
-const FRAME_W = 288;
+const MAX_FRAMES = 24;
+const FRAME_W = 256;
 const MAX_DURATION = 180;
 
 function loadVideo(src: string) {
@@ -35,7 +35,7 @@ function seek(v: HTMLVideoElement, t: number) {
     v.addEventListener("seeked", done);
     v.currentTime = Math.min(t, Math.max(0, v.duration - 0.05));
     // Some browsers skip "seeked" for a no-op seek.
-    setTimeout(done, 1500);
+    setTimeout(done, 800);
   });
 }
 
@@ -66,8 +66,8 @@ export async function analyzeVideo(src: string, onProgress?: (p: number, frame?:
   const bctx = big.getContext("2d");
   if (!sctx || !bctx) throw new Error("Ton navigateur ne peut pas analyser la vidéo.");
 
-  // Long videos: fewer samples, so the analysis stays under ~300 seeks.
-  const step = Math.max(1 / DIFF_FPS, duration / 300);
+  // Long videos: fewer samples, so the analysis stays under ~150 seeks.
+  const step = Math.max(1 / DIFF_FPS, duration / 150);
   const frameEvery = Math.max(1, duration / MAX_FRAMES);
   let nextFrameAt = 0;
   let prev: Uint8ClampedArray | null = null;
