@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, ExternalLink } from "lucide-react";
 import { BONUSES, CONTEST, formatEuros, formatViews } from "@/lib/creators/program";
+import { COMPETITOR_BREAKDOWNS, HOOK_BANK, RESOURCE_SECTIONS, SCRIPTS } from "@/lib/creators/breakdowns";
 
 // Marceau's creator SOP (Notion), rewritten here so creators read it in one
 // click, without a Notion account. Amounts come from the program itself
@@ -171,6 +172,66 @@ export function CreatorGuide({ standalone = false }: { standalone?: boolean }) {
               Voir le site SaaSFounder
             </Link>
           </p>
+        </Section>
+
+        <Section n="05" title="Vidéos concurrentes décortiquées">
+          <p>Les vidéos qui font des vues chez le concurrent, seconde par seconde. Ouvre-la, lis le découpage, puis refais-la pour SaaSFounder.</p>
+          {COMPETITOR_BREAKDOWNS.map((v) => (
+            <div key={v.url} className="rounded-[14px] border border-ink/10 bg-ink/[0.03] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="font-display text-[16px]">{v.title}</strong>
+                <a href={v.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-ink/15 px-3 py-1 text-[12.5px] text-ink hover:border-accent/50">
+                  Voir sur {v.platform} <ExternalLink className="size-3" />
+                </a>
+              </div>
+              <p className="mt-1 font-mono text-[11px] text-ink-faint">{v.length}</p>
+              <p className="mt-2">
+                <strong>Pourquoi ça marche :</strong> {v.why}
+              </p>
+              <ol className="mt-2 flex flex-col gap-1.5">
+                {v.timeline.map((t) => (
+                  <li key={t.at} className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">
+                    <span className="font-mono text-[12px] text-accent">{t.at}</span>
+                    <span>
+                      {t.what}
+                      {t.text && <span className="ml-1 rounded bg-white px-1.5 py-0.5 text-[12px] font-semibold text-black">« {t.text} »</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-2">
+                <strong>Rythme :</strong> {v.rhythm}
+              </p>
+              <p className="mt-2">
+                <strong>À refaire pour SaaSFounder :</strong>
+              </p>
+              <List items={v.remake} />
+            </div>
+          ))}
+        </Section>
+
+        <Section n="06" title="Ressources gratuites pour faire des vues">
+          <p>
+            <strong>Banque d&apos;accroches</strong> (copie, adapte, teste)
+          </p>
+          <List items={HOOK_BANK} />
+          <p>
+            <strong>3 scripts prêts à tourner</strong>
+          </p>
+          {SCRIPTS.map((sc) => (
+            <div key={sc.name}>
+              <p className="text-ink">{sc.name}</p>
+              <List items={sc.lines} />
+            </div>
+          ))}
+          {RESOURCE_SECTIONS.map((r) => (
+            <div key={r.title}>
+              <p>
+                <strong>{r.title}</strong>
+              </p>
+              <List items={r.items} />
+            </div>
+          ))}
         </Section>
       </div>
     </section>
