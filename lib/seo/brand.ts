@@ -53,7 +53,7 @@ export const BRAND_FAQ = [
   },
   {
     q: "Combien coûte SaaSFounder ?",
-    a: "Le questionnaire et ton idée sont gratuits. Les formules payantes vont de 1 semaine à l'accès à vie ; un prix de bienvenue s'affiche pendant 10 minutes à la fin du questionnaire. Les abonnements sont résiliables à tout moment.",
+    a: "Le questionnaire est gratuit et sans carte bancaire. Les formules payantes vont de 1 semaine à l'accès à vie ; un prix de bienvenue s'affiche pendant 10 minutes à la fin du questionnaire. Les abonnements sont résiliables à tout moment.",
   },
   {
     q: "Y a-t-il une garantie ?",

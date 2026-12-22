@@ -5,13 +5,13 @@
 // against, so the amount shown is always the amount actually charged.
 // `aiCredit` multiplies the monthly AI budget (lib/claude/guard.ts).
 //
-// Three plans on the pricing page, at their welcome price for OFFER_MINUTES
+// The weekly plan (one price, no countdown) leads the pricing page, followed
+// by three plans at their welcome price for OFFER_MINUTES
 // after a visitor first sees it, then at the standard price. The deadline
 // is enforced by checkout (profiles.offer_expires_at), so the countdown is
 // real, and a subscription started at the welcome price keeps it at every
-// renewal. Two offers live outside the cards: the lifetime plan for less to
-// someone about to leave the page, and a weekly plan to someone back from
-// an unfinished payment.
+// renewal. One offer lives outside the cards: the lifetime plan for less to
+// someone about to leave the page.
 export function euros(cents: number) {
   return `${(cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: cents % 100 === 0 ? 0 : 2 })} €`;
 }
@@ -94,7 +94,10 @@ export const OFFER_MS = OFFER_MINUTES * 60_000;
 export const EXIT_OFFER_CENTS = 10000;
 
 export const CARD_PLAN_IDS = ["monthly", "quarterly", "lifetime"] as const;
-export const DEFAULT_PLAN: PlanId = "quarterly";
+/** The cards on the pricing page, in order: the weekly plan has no countdown. */
+export const SHOWN_PLAN_IDS = ["weekly", ...CARD_PLAN_IDS] as const;
+/** Preselected on the pricing page: the smallest first payment. */
+export const DEFAULT_PLAN: PlanId = "weekly";
 
 export function isPlanId(value: unknown): value is PlanId {
   return typeof value === "string" && value in DEFS;
@@ -120,8 +123,8 @@ export function planFor(id: PlanId, tier: PriceTier = "launch") {
 export type Plan = ReturnType<typeof planFor>;
 
 export const PLAN_TIERS = {
-  launch: CARD_PLAN_IDS.map((id) => planFor(id, "launch")),
-  standard: CARD_PLAN_IDS.map((id) => planFor(id, "standard")),
+  launch: SHOWN_PLAN_IDS.map((id) => planFor(id, "launch")),
+  standard: SHOWN_PLAN_IDS.map((id) => planFor(id, "standard")),
 };
 
 // What each plan unlocks in the member area, and the list the pricing page
@@ -159,8 +162,8 @@ export const UNLOCKS: { label: string; feature: Feature }[] = [
 
 /** "Toutes les formules", "3 mois et à vie", "À vie". */
 export function availability(feature: Feature) {
-  const ids = CARD_PLAN_IDS.filter((id) => FEATURES[id].includes(feature));
-  if (ids.length === CARD_PLAN_IDS.length) return "Toutes les formules";
+  const ids = SHOWN_PLAN_IDS.filter((id) => FEATURES[id].includes(feature));
+  if (ids.length === SHOWN_PLAN_IDS.length) return "Toutes les formules";
   if (ids.length === 1) return DEFS[ids[0]].label;
   return `${ids.slice(0, -1).map((id) => DEFS[id].label).join(", ")} et ${DEFS[ids[ids.length - 1]].label.toLowerCase()}`;
 }

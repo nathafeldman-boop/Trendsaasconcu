@@ -272,7 +272,7 @@ function ConsentBoxes() {
 const FAQ = [
   {
     q: "Je peux arrêter quand je veux ?",
-    a: "Oui. Les formules 1 mois et 3 mois se résilient en un clic depuis ton espace, sans frais : tu gardes l'accès jusqu'à la fin de la période payée. La formule À vie est un paiement unique, sans renouvellement.",
+    a: "Oui. Les formules 1 semaine, 1 mois et 3 mois se résilient en un clic depuis ton espace, sans frais : tu gardes l'accès jusqu'à la fin de la période payée. La formule À vie est un paiement unique, sans renouvellement.",
   },
   {
     q: "Et si je ne fais aucune vente ?",
@@ -281,7 +281,7 @@ const FAQ = [
 ];
 
 /**
- * The pricing page: three plans at their welcome price for 10 minutes from
+ * The pricing page: the weekly plan, then three at their welcome price for 10 minutes from
  * the first time it's seen, then the standard price (enforced by checkout).
  * Someone about to leave gets the lifetime plan for less, once; someone back
  * from an unfinished payment is asked what stopped them (AbandonReason).
@@ -622,7 +622,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
         </div>
 
         <p className="font-body text-[11.5px] leading-relaxed text-ink-faint">
-          Dès 16 ans. Formules 1 et 3 mois : renouvellement automatique au prix indiqué (le prix de bienvenue est gardé tant que tu ne
+          Dès 16 ans. Formules 1 semaine, 1 mois et 3 mois : renouvellement automatique au prix indiqué (le prix de bienvenue est gardé tant que tu ne
           résilies pas), résiliable à tout moment. Formule à vie : paiement unique, sans renouvellement.{" "}
           <Link href="/conditions" className="underline underline-offset-2">
             CGV
