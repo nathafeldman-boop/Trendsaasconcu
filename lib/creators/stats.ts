@@ -51,6 +51,30 @@ export function creatorStats(c: CreatorAccount, now = new Date()): CreatorStats 
   };
 }
 
+export type PostKind = "video" | "carousel";
+
+/** A carousel for the RPM, whoever posted it and whatever rate it is paid at (old ones keep the video rate). */
+export function postKind(p: Pick<CreatorPost, "carousel" | "tiktok">): PostKind {
+  return p.carousel || /\/photo\//.test(p.tiktok?.url ?? "") ? "carousel" : "video";
+}
+
+const SALE_LOOKBACK_MS = 3 * DAY_MS;
+
+/**
+ * An estimate: nothing tells which video brought a sale. Each sale is shared
+ * between videos and carousels by the views of the posts published in the
+ * 3 days before it; with no post in those days, it goes to the videos.
+ */
+export function splitSales(sales: { at: number; cents: number }[], posts: { at: number; views: number; kind: PostKind }[]) {
+  return sales.map(({ at, cents }) => {
+    const near = posts.filter((p) => p.at <= at && p.at >= at - SALE_LOOKBACK_MS);
+    const total = near.reduce((t, p) => t + p.views, 0);
+    const carouselViews = near.filter((p) => p.kind === "carousel").reduce((t, p) => t + p.views, 0);
+    const carousel = total ? Math.round((cents * carouselViews) / total) : 0;
+    return { at, carousel, video: cents - carousel };
+  });
+}
+
 /** The WhatsApp message sent once a creator has been paid. */
 export function paidMessage(c: { name: string; payout_method: string }, amountCents: number, pageUrl: string) {
   const first = c.name.trim().split(/\s+/)[0] || c.name;
