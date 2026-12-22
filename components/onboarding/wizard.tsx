@@ -25,6 +25,7 @@ import { BuildScreen } from "@/components/onboarding/build-screen";
 import { CoachChatScreen, PlanBuildScreen } from "@/components/onboarding/coach-screens";
 import { COACH_MOMENTS, CoachToast, coachSays } from "@/components/onboarding/coach";
 import { useFirstName } from "@/components/onboarding/trust-screens";
+import { useVariant } from "@/lib/ab";
 import { ValueScreen } from "@/components/onboarding/value-screen";
 import { CommitScreen } from "@/components/onboarding/commit-screen";
 import { PhoneScreen, PotentialScreen, ProjectionScreen, DiagnosisScreen } from "@/components/onboarding/potential-screen";
@@ -48,8 +49,10 @@ function readStoredState(): { stepId: string; answers: Answers } {
 }
 
 /** Steps actually shown: conditions met, and no signup step once signed in. */
-function visibleSteps(answers: Answers, signedIn: boolean | null) {
-  return getSequence(answers).filter((s) => !(s.type === "account" && signedIn));
+const COACH_ONLY = new Set(["coachChat", "planBuild"]);
+
+function visibleSteps(answers: Answers, signedIn: boolean | null, coach: boolean) {
+  return getSequence(answers).filter((s) => !(s.type === "account" && signedIn) && (coach || !COACH_ONLY.has(s.type)));
 }
 
 /**
@@ -85,7 +88,9 @@ export function OnboardingWizard() {
     });
   }, []);
 
-  const sequence = visibleSteps(answers, signedIn);
+  // A/B test on the end of the onboarding (lib/ab.ts onboarding_end).
+  const coach = useVariant("onboarding_end") === 1;
+  const sequence = visibleSteps(answers, signedIn, coach);
   const index = resolveIndex(stepId, sequence);
   const step = sequence[index];
 
@@ -143,12 +148,12 @@ export function OnboardingWizard() {
     trackedStep.current = step.id;
     track("onboarding_step", { step: step.id, index, total: sequence.length });
     // Max cheers at the big moments.
-    const moment = COACH_MOMENTS[step.id];
+    const moment = coach ? COACH_MOMENTS[step.id] : undefined;
     if (moment) {
       const id = window.setTimeout(() => coachSays(moment.replace("{name}", firstName ? `, ${firstName}` : "")), 900);
       return () => window.clearTimeout(id);
     }
-  }, [step.id, index, sequence.length, firstName]);
+  }, [step.id, index, sequence.length, firstName, coach]);
 
   /** Merge into the answers and return the merged result, for an immediate goNext. */
   const answer = useCallback(
@@ -163,14 +168,14 @@ export function OnboardingWizard() {
   // answer can open (or close) a branch, e.g. "jamais" adds "Un SaaS, c'est quoi ?".
   const goNext = useCallback(
     (fresh?: Answers) => {
-      const nextSequence = visibleSteps(fresh ?? answers, signedIn);
+      const nextSequence = visibleSteps(fresh ?? answers, signedIn, coach);
       const from = resolveIndex(step.id, nextSequence);
       const atCurrent = nextSequence[from]?.id === step.id;
       const target = atCurrent ? Math.min(from + 1, nextSequence.length - 1) : from;
       setStepId(nextSequence[target].id);
       window.scrollTo({ top: 0 });
     },
-    [answers, signedIn, step.id]
+    [answers, signedIn, step.id, coach]
   );
 
   const goBack = () => {
