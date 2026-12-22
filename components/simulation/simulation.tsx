@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, Landmark, Loader2, RotateCcw } from "lucide-react";
-import { Beetle } from "@/components/simulation/beetle";
 import { CountUp } from "@/components/ui/count-up";
 import { potential } from "@/components/onboarding/funnel";
 import { cn } from "@/lib/utils";
@@ -308,9 +307,10 @@ function GoalScreen({ goal, setGoal, price, onNext }: { goal: number; setGoal: (
       title="Combien tu veux gagner par mois avec ton site ?"
       footer={<BigButton onClick={onNext}>Lancer mon business</BigButton>}
     >
-      <Beetle />
       <div className="rounded-[28px] border-2 border-black/10 bg-white p-5 lg:px-8 lg:py-6 lg:text-center">
-        <p className="font-display text-[56px] font-bold leading-none tracking-[-0.04em] text-black tabular-nums lg:text-[64px]">{eur(goal)}</p>
+        <p className="bg-gradient-to-r from-emerald-500 via-green-600 to-emerald-700 bg-clip-text font-display text-[56px] font-bold leading-none tracking-[-0.04em] text-transparent tabular-nums lg:text-[64px]">
+          {eur(goal)}
+        </p>
         <p className="mt-1 text-[18px] text-neutral-500 lg:text-[18px]">par mois</p>
         <input
           type="range"
@@ -326,7 +326,19 @@ function GoalScreen({ goal, setGoal, price, onNext }: { goal: number; setGoal: (
           <span>500 €</span>
           <span>30 000 €</span>
         </div>
-        <p className="mt-5 border-t border-black/10 pt-4 text-[17px] leading-snug text-neutral-700 lg:mt-6 lg:pt-6 lg:text-[17px]">
+        <div className="mt-5 grid grid-cols-3 gap-2 border-t border-black/10 pt-4 lg:mt-6 lg:pt-6">
+          {[
+            { v: `${Math.ceil(goal / price)}`, l: "clients" },
+            { v: eur(Math.round(goal / 30)), l: "par jour" },
+            { v: `${Math.round((goal * 12) / 1000)} k€`, l: "par an" },
+          ].map((s) => (
+            <div key={s.l} className="rounded-[16px] bg-neutral-100 px-2 py-3 text-center">
+              <p className="font-display text-[20px] font-bold leading-none text-black tabular-nums lg:text-[22px]">{s.v}</p>
+              <p className="mt-1 text-[13px] text-neutral-500">{s.l}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[15px] leading-snug text-neutral-600">
           À {price} € par mois et par client, il te faut <strong className="text-black">{Math.ceil(goal / price)} clients</strong>.
         </p>
       </div>
@@ -466,7 +478,7 @@ function buildSteps(idea: Idea, price: number, goal: number, answers: Record<str
   ];
 }
 
-const STEP_MS = 760;
+const STEP_MS = 950;
 
 function BuildScreen({
   idea,
@@ -497,6 +509,7 @@ function BuildScreen({
 
   return (
     <Frame index={8}>
+      <Studio idea={idea} stage={done} />
       <BuildingPage idea={idea} price={price} stage={done} />
 
       <div className="mt-3 rounded-[18px] border border-black/10 bg-white p-4 font-mono text-[12.5px] leading-relaxed text-neutral-700 lg:p-5 lg:text-[14px]">
@@ -540,6 +553,96 @@ function BuildScreen({
         </p>
       </div>
     </Frame>
+  );
+}
+
+/**
+ * Above the browser, what the AI is doing right now, in pictures: picking
+ * the idea among others, drawing the logo, choosing the style. Then it
+ * hands over to the site preview below.
+ */
+function Studio({ idea, stage }: { idea: Idea; stage: number }) {
+  const phase = stage < 2 ? "idea" : stage < 4 ? "logo" : stage < 6 ? "style" : null;
+  const others = IDEAS.filter((i) => i.title !== idea.title).slice(0, 2);
+  const palettes = [idea.color, "#0f172a", "#f59e0b"];
+  return (
+    <AnimatePresence>
+      {phase && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.3, ease: EASE }}
+          className="mb-3 overflow-hidden rounded-[20px] border border-black/10 bg-white text-left"
+        >
+          <motion.div key={phase} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="h-[124px] p-4">
+            <p className="flex items-center gap-2 text-[14px] font-semibold text-black">
+              <Loader2 className="size-4 animate-spin text-neutral-400" />
+              {phase === "idea" ? "Recherche de ton idée" : phase === "logo" ? "Création de ton logo" : "Choix du style"}
+            </p>
+
+            {phase === "idea" && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {[others[0], idea, others[1]].map((it, i) => (
+                  <motion.div
+                    key={it.title}
+                    animate={stage >= 1 ? (i === 1 ? { scale: 1.06, opacity: 1 } : { scale: 0.94, opacity: 0.35 }) : { y: [0, -4, 0] }}
+                    transition={stage >= 1 ? { duration: 0.35 } : { duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
+                    className="rounded-[14px] border-2 p-2.5"
+                    style={{ borderColor: i === 1 && stage >= 1 ? it.color : "rgba(0,0,0,0.08)" }}
+                  >
+                    <span className="block size-5 rounded-md" style={{ background: it.color }} />
+                    <p className="mt-1.5 truncate text-[12px] font-bold text-black">{it.title}</p>
+                    <p className="text-[11px] text-neutral-500">{it.price} €/mois</p>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+
+            {phase === "logo" && (
+              <div className="mt-3 flex items-center gap-4">
+                <svg viewBox="0 0 64 64" className="size-16">
+                  <motion.rect x="4" y="4" width="56" height="56" rx="16" fill="none" stroke={idea.color} strokeWidth="3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }} />
+                  <motion.text x="32" y="42" textAnchor="middle" fontSize="28" fontWeight="800" fill={idea.color} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+                    {idea.title[0]}
+                  </motion.text>
+                </svg>
+                <ul className="space-y-1 text-[13px] text-neutral-600">
+                  <li className="flex items-center gap-1.5">
+                    <Check className="size-3.5 text-emerald-600" /> croquis
+                  </li>
+                  <li className={cn("flex items-center gap-1.5", stage < 3 && "opacity-30")}>
+                    <Check className="size-3.5 text-emerald-600" /> tracé au propre
+                  </li>
+                  <li className={cn("flex items-center gap-1.5", stage < 3 && "opacity-30")}>
+                    <Check className="size-3.5 text-emerald-600" /> logo validé
+                  </li>
+                </ul>
+              </div>
+            )}
+
+            {phase === "style" && (
+              <div className="mt-3 flex gap-2">
+                {palettes.map((c, i) => (
+                  <motion.div
+                    key={c}
+                    animate={stage >= 5 ? (i === 0 ? { scale: 1.05, opacity: 1 } : { scale: 0.95, opacity: 0.35 }) : {}}
+                    className="flex-1 rounded-[14px] border-2 p-2"
+                    style={{ borderColor: i === 0 && stage >= 5 ? c : "rgba(0,0,0,0.08)" }}
+                  >
+                    <div className="flex gap-1">
+                      <span className="h-6 flex-1 rounded-md" style={{ background: c }} />
+                      <span className="h-6 w-4 rounded-md bg-neutral-200" />
+                    </div>
+                    <p className="mt-1.5 text-[11px] font-semibold text-neutral-500">{i === 0 ? "Moderne" : i === 1 ? "Sombre" : "Chaleureux"}</p>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
