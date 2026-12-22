@@ -102,7 +102,8 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
   return (
     <div>
       <GoogleSignIn next={plan ? "/tarifs" : next || "/espace"} onSignedIn={complete} />
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* method="post": a tap before the page has loaded must never put the password in the URL. */}
+      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <Input label="Ton email" name="email" type="email" placeholder="camille@exemple.fr" autoComplete="email" required />
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">

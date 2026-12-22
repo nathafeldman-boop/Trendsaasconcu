@@ -132,7 +132,8 @@ export function SignupForm({ onSuccess }: { onSuccess?: () => void }) {
       {/* With the redirect flow, Google brings wizard users back to
           /commencer, which skips its signup step once they're signed in. */}
       <GoogleSignIn next={onSuccess ? "/commencer" : plan ? "/tarifs" : next || "/commencer"} onSignedIn={complete} />
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* method="post": a tap before the page has loaded must never put the password in the URL. */}
+      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <Input label="Ton email" name="email" type="email" placeholder="camille@exemple.fr" autoComplete="email" required />
         <div>
           <Input

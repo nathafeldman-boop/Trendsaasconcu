@@ -71,7 +71,8 @@ export function ResetPasswordForm() {
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* method="post": a tap before the page has loaded must never put the password in the URL. */}
+      <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
         <Input
           label="Nouveau mot de passe"
           name="password"
