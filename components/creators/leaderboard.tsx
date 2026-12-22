@@ -3,7 +3,9 @@ import type { BoardRow } from "@/lib/creators/store";
 import { CONTEST, contestStatus, formatEuros, formatViews } from "@/lib/creators/program";
 import { cn } from "@/lib/utils";
 
-// The public leaderboard, shown to every creator from the contest start.
+// The leaderboard, shown to every creator from the contest start. Creators
+// see everyone's rank but only their own views and earnings; the admin view
+// (compact) shows everything.
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -17,6 +19,8 @@ export function Leaderboard({ board, meId, compact = false }: { board: BoardRow[
   const ended = status === "ended";
   const endLabel = day(new Date(new Date(CONTEST.end).getTime() - 1000).toISOString(), { day: "numeric", month: "long" });
   const me = board.find((r) => r.id === meId);
+  // Other creators' numbers stay private on a creator's own page.
+  const showNumbers = (id: string) => compact || id === meId;
 
   return (
     <section className="mt-8 rounded-[20px] border-2 border-accent/50 bg-accent/[0.06] p-5 font-body">
@@ -64,21 +68,27 @@ export function Leaderboard({ board, meId, compact = false }: { board: BoardRow[
                 <span className="block truncate text-[12px] text-ink-faint">@{r.handle}</span>
               </span>
               <span className="shrink-0 text-right">
-                <span className="block text-[15px] font-semibold tabular-nums text-ink">{formatEuros(r.earnedCents)}</span>
-                <span className="block text-[12px] tabular-nums text-ink-faint">
-                  {formatViews(r.views)} vues · {formatViews(r.totalViews)} au total
-                </span>
-                {r.prizePct > 0 && (
-                  <span className="block text-[12px] font-semibold text-success">
-                    +{formatEuros(r.prizeCents)} ({r.prizePct} %)
-                  </span>
+                {showNumbers(r.id) ? (
+                  <>
+                    <span className="block text-[15px] font-semibold tabular-nums text-ink">{formatEuros(r.earnedCents)}</span>
+                    <span className="block text-[12px] tabular-nums text-ink-faint">
+                      {formatViews(r.views)} vues · {formatViews(r.totalViews)} au total
+                    </span>
+                    {r.prizePct > 0 && (
+                      <span className="block text-[12px] font-semibold text-success">
+                        +{formatEuros(r.prizeCents)} ({r.prizePct} %)
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  r.prizePct > 0 && <span className="block text-[12px] font-semibold text-success">Prime +{r.prizePct} %</span>
                 )}
               </span>
             </li>
           ))}
         </ol>
       )}
-      {!ended && <p className="mt-3 text-[12px] text-ink-faint">Tous les créateurs qui ont posté au moins une vidéo, du premier au dernier. Le montant et les vues comptent les vidéos publiées depuis le début du concours. Mis à jour toutes les 10 minutes. Les montants des 3 premiers montent avec leurs vues jusqu&apos;à la fin.</p>}
+      {!ended && <p className="mt-3 text-[12px] text-ink-faint">Tous les créateurs qui ont posté au moins une vidéo, du premier au dernier. Le classement compte les vidéos publiées depuis le début du concours ; tu ne vois que tes propres vues et gains. Mis à jour toutes les 10 minutes.</p>}
     </section>
   );
 }
