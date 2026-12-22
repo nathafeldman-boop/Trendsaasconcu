@@ -1,5 +1,6 @@
 "use client";
 
+import { Testimonials } from "@/components/onboarding/testimonials";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Lightbulb, Lock, RefreshCw, Sparkles, Target, Users } from "lucide-react";
@@ -40,19 +41,17 @@ function priceVerdict(customers: number) {
 
 type Phase = "searching" | "found" | "error";
 
-type IdeaScreenProps = {
+export function IdeaRevealScreen({
+  shell,
+  answers,
+  onAnswer,
+  onNext,
+}: {
   shell: ShellProps;
   answers: Answers;
   onAnswer: (patch: Answers) => Answers;
   onNext: (answers?: Answers) => void;
-};
-
-/** The idea step, A/B tested: the idea shown in full, or kept for after the payment. */
-export function IdeaScreen(props: IdeaScreenProps) {
-  return useVariant("idea_reveal") === 1 ? <IdeaRevealScreen {...props} /> : <IdeaReadyScreen {...props} />;
-}
-
-function IdeaRevealScreen({ shell, answers, onAnswer, onNext }: IdeaScreenProps) {
+}) {
   // An idea found for other answers (they went back and changed them) is
   // searched for again.
   const inputKey = JSON.stringify(ideaInput(answers));
@@ -133,7 +132,10 @@ function IdeaRevealScreen({ shell, answers, onAnswer, onNext }: IdeaScreenProps)
         }
       >
         {phase === "error" ? null : (
-          <Searching />
+          <>
+            <Searching />
+            <Testimonials className="mx-auto mt-8 max-w-sm" />
+          </>
         )}
       </StepShell>
     );
@@ -387,7 +389,7 @@ function LockedPreview({ idea }: { idea: FoundIdea }) {
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        {["D'autres idées dans la niche de ton choix", "Ton plan de lancement, étape par étape"].map((label) => (
+        {["2 autres idées sur mesure", "Ta checklist de lancement et ton plan marketing"].map((label) => (
           <div key={label} className="flex items-start gap-2.5 rounded-[16px] border border-ink/8 bg-ink/[0.02] p-4">
             <Lock className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
             <span className="font-body text-[13px] leading-snug text-ink-muted">{label}</span>
@@ -399,11 +401,23 @@ function LockedPreview({ idea }: { idea: FoundIdea }) {
 }
 
 /**
- * The idea step without the reveal: the idea is searched (or taken from the
+ * The idea step of the onboarding: the idea is searched (or taken from the
  * loading screen's search) and kept with their answers, but not shown. They
  * learn it's ready and discover it in their space once they've paid.
+ * A/B tested against a teaser: we're onto something for their goal.
  */
-function IdeaReadyScreen({ shell, answers, onAnswer, onNext }: IdeaScreenProps) {
+export function IdeaReadyScreen({
+  shell,
+  answers,
+  onAnswer,
+  onNext,
+}: {
+  shell: ShellProps;
+  answers: Answers;
+  onAnswer: (patch: Answers) => Answers;
+  onNext: (answers?: Answers) => void;
+}) {
+  const teaser = useVariant("idea_teaser") === 1;
   const inputKey = JSON.stringify(ideaInput(answers));
   const stored = answers[FOUND_FOR_KEY] === inputKey ? readFoundIdea(answers) : null;
   const [phase, setPhase] = useState<Phase>(stored ? "found" : "searching");
@@ -463,6 +477,8 @@ function IdeaReadyScreen({ shell, answers, onAnswer, onNext }: IdeaScreenProps) 
     );
   }
 
+  if (teaser && stored) return <IdeaTeaser shell={shell} answers={answers} idea={stored} onNext={() => onNext()} />;
+
   return (
     <StepShell
       {...shell}
@@ -498,6 +514,55 @@ function IdeaReadyScreen({ shell, answers, onAnswer, onNext }: IdeaScreenProps) 
           <span className="flex items-center gap-1.5 font-body text-[13px] font-semibold text-ink">
             <Lock className="size-3.5" /> Révélée dans ton espace
           </span>
+        </div>
+      </motion.div>
+    </StepShell>
+  );
+}
+
+/** The suspense version: the idea exists and fits their goal, and that's all it says. */
+function IdeaTeaser({ shell, answers, idea, onNext }: { shell: ShellProps; answers: Answers; idea: FoundIdea; onNext: () => void }) {
+  const goal = Number(answers.revenueGoal) || 3000;
+  return (
+    <StepShell
+      {...shell}
+      center
+      eyebrow="On tient quelque chose"
+      title={
+        <>
+          On est sur <span className="font-serif italic tracking-normal text-accent">une piste.</span>
+        </>
+      }
+      subtitle={`On pense avoir une idée pour toi, pour que tu atteignes tes ${euros(goal)} par mois.`}
+      footer={
+        <Button showArrow={false} onClick={onNext} className="w-full">
+          Continuer
+        </Button>
+      }
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: EASE }}
+        className="glass-panel relative mx-auto w-full max-w-sm overflow-hidden rounded-[20px] p-6"
+      >
+        <div className="relative mx-auto flex size-20 items-center justify-center">
+          <motion.span
+            aria-hidden
+            className="absolute inset-0 rounded-full border border-accent/40"
+            animate={{ scale: [1, 1.35], opacity: [0.7, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
+          />
+          <span className="flex size-14 items-center justify-center rounded-full bg-accent/15 text-accent shadow-[0_0_40px_-6px_var(--color-accent)]">
+            <Lightbulb className="size-6" strokeWidth={1.75} />
+          </span>
+        </div>
+        <p className="mt-5 font-body text-[14px] leading-relaxed text-ink-muted">
+          D&apos;après tes réponses, cette piste colle à ton profil. Et le calcul tient :
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-ink/10 pt-5">
+          <Stat value={`${customersNeeded(goal, idea.price_per_month)} clients`} label={`à ${euros(idea.price_per_month)} par mois`} accent />
+          <Stat value={euros(goal)} label="par mois, ton objectif" />
         </div>
       </motion.div>
     </StepShell>

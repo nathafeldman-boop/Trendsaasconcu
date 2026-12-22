@@ -338,7 +338,7 @@ export const STEPS: Step[] = [
     title: "À quoi t'attends-tu pour aujourd'hui ?",
     options: [
       { id: "vente", label: "Générer une première vente", note: "C'est possible, et c'est exactement le cap qu'on se fixe avec toi : tout va bien se passer." },
-      { id: "idee", label: "Trouver mon idée de SaaS gagnante", note: "Bonne nouvelle : ton idée est déjà en train d'être trouvée. Tu la découvres dans quelques instants." },
+      { id: "idee", label: "Trouver mon idée de SaaS gagnante", note: "Bonne nouvelle : on cherche déjà une piste pour toi, à partir de tes réponses." },
       { id: "enligne", label: "Mettre mon premier SaaS en ligne", note: "Faisable aujourd'hui : ton prompt écrit ton site en entier, tu n'as plus qu'à le coller." },
     ],
   },

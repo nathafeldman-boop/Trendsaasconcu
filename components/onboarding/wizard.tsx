@@ -20,7 +20,7 @@ import {
   TextScreen,
   UrlScreen,
 } from "@/components/onboarding/funnel-screens";
-import { IdeaScreen } from "@/components/onboarding/idea-reveal";
+import { IdeaReadyScreen } from "@/components/onboarding/idea-reveal";
 import { BuildScreen } from "@/components/onboarding/build-screen";
 import { ValueScreen } from "@/components/onboarding/value-screen";
 import { CommitScreen } from "@/components/onboarding/commit-screen";
@@ -30,17 +30,6 @@ import { ideaToText, readFoundIdea } from "@/lib/onboarding/found-idea";
 // v2: the funnel was rebuilt (different questions and order), so answers and
 // positions saved by the previous version are deliberately not reused.
 const STORAGE_KEY = "saasfounder-onboarding-v2";
-
-// The idea text this browser last saved as the member's idea.
-const SAVED_IDEA_KEY = "sf_saved_idea";
-
-function readSavedIdea() {
-  try {
-    return window.localStorage.getItem(SAVED_IDEA_KEY);
-  } catch {
-    return null;
-  }
-}
 
 function readStoredState(): { stepId: string; answers: Answers } {
   try {
@@ -120,43 +109,26 @@ export function OnboardingWizard() {
     });
   }, [step.id, answers, index, sequence.length]);
 
-  // The idea found here becomes the member's idea once the account exists.
-  // Another idea or price picked on the idea step replaces it, but an idea
-  // that didn't come from this questionnaire is never overwritten.
-  const savedIdea = useRef<string | null>(null);
-  const saving = useRef<Promise<void>>(Promise.resolve());
+  // The idea revealed before signup becomes the member's idea once the
+  // account exists (signup here, or back from Google). Never overwrites an
+  // idea a returning member already has.
+  const ideaSaved = useRef(false);
   const foundIdea = typeof answers.found_idea === "string" ? answers.found_idea : null;
   useEffect(() => {
-    if (!signedIn || !foundIdea) return;
+    if (!signedIn || !foundIdea || ideaSaved.current) return;
     const idea = readFoundIdea({ found_idea: foundIdea });
     const supabase = createClient();
     if (!idea || !supabase) return;
-    const text = ideaToText(idea);
-    // One save at a time, so the last choice is the one that stays.
-    saving.current = saving.current
-      .then(async () => {
-        const { data } = await supabase.auth.getUser();
-        if (!data.user) return;
-        const { data: row, error: readError } = await supabase
-          .from("builder_progress")
-          .select("idea_text")
-          .eq("user_id", data.user.id)
-          .maybeSingle();
-        if (readError) return;
-        const current = row?.idea_text;
-        if (current && (current === text || current !== (savedIdea.current ?? readSavedIdea()))) return;
-        const { error } = await supabase
-          .from("builder_progress")
-          .upsert({ user_id: data.user.id, idea_text: text, has_idea: false }, { onConflict: "user_id" });
-        if (error) return;
-        savedIdea.current = text;
-        try {
-          window.localStorage.setItem(SAVED_IDEA_KEY, text);
-        } catch {
-          // storage unavailable: remembered for this page only
-        }
-      })
-      .catch(() => {});
+    ideaSaved.current = true;
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+      const { data: row } = await supabase.from("builder_progress").select("idea_text").eq("user_id", data.user.id).maybeSingle();
+      if (row?.idea_text) return;
+      await supabase
+        .from("builder_progress")
+        .upsert({ user_id: data.user.id, idea_text: ideaToText(idea), has_idea: false }, { onConflict: "user_id" });
+    })();
   }, [signedIn, foundIdea]);
 
   // One onboarding_step per step reached, for the drop-off chart in /admin.
@@ -227,7 +199,7 @@ export function OnboardingWizard() {
       case "loading":
         return <LoadingScreen shell={shell} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "idea":
-        return <IdeaScreen shell={shell} answers={answers} onAnswer={answer} onNext={goNext} />;
+        return <IdeaReadyScreen shell={shell} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "account":
         return (
           <AccountScreen
