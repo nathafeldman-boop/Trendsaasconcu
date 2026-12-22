@@ -125,9 +125,14 @@ export function SingleScreen({ shell, step, answers, onAnswer, onNext }: ScreenP
               selected={picked === option.id}
               onClick={() => choose(option)}
             />
-            {step.notesVisible && option.note ? (
-              <p className="mt-2 px-1 font-body text-[13px] leading-relaxed text-ink-muted">{option.note}</p>
-            ) : null}
+            {/* The reaction shows right under the chosen answer, not at the bottom of the page. */}
+            <AnimatePresence>
+              {picked === option.id && note ? (
+                <div key={note} className="mt-3">
+                  <NoteCallout text={note} />
+                </div>
+              ) : null}
+            </AnimatePresence>
           </motion.div>
         ))}
         {step.free ? (
@@ -160,10 +165,6 @@ export function SingleScreen({ shell, step, answers, onAnswer, onNext }: ScreenP
             placeholder={step.free.placeholder}
             className="mt-4 w-full rounded-[16px] border border-ink/12 bg-ink/[0.03] p-4 font-body text-[15px] text-ink outline-none transition-colors focus:border-accent/60"
           />
-        ) : note && !step.notesVisible ? (
-          <div key={note} className="mt-5">
-            <NoteCallout text={note} />
-          </div>
         ) : null}
       </AnimatePresence>
     </StepShell>
@@ -178,8 +179,6 @@ export function MultiScreen({ shell, step, answers, onAnswer, onNext }: ScreenPr
   function toggle(id: string) {
     onAnswer({ [step.id]: selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id] });
   }
-
-  const notes = step.options.filter((o) => selected.includes(o.id) && o.note);
 
   return (
     <StepShell
@@ -205,6 +204,13 @@ export function MultiScreen({ shell, step, answers, onAnswer, onNext }: ScreenPr
               selected={selected.includes(option.id)}
               onClick={() => toggle(option.id)}
             />
+            <AnimatePresence>
+              {selected.includes(option.id) && option.note ? (
+                <div className="mt-3">
+                  <NoteCallout text={option.note} />
+                </div>
+              ) : null}
+            </AnimatePresence>
           </motion.div>
         ))}
         {step.free ? (
@@ -229,13 +235,6 @@ export function MultiScreen({ shell, step, answers, onAnswer, onNext }: ScreenPr
           className="mt-4 w-full rounded-[16px] border border-ink/12 bg-ink/[0.03] p-4 font-body text-[15px] text-ink outline-none transition-colors focus:border-accent/60"
         />
       ) : null}
-      <div className="mt-5 flex flex-col gap-3">
-        <AnimatePresence>
-          {notes.map((option) => (
-            <NoteCallout key={option.id} text={option.note!} />
-          ))}
-        </AnimatePresence>
-      </div>
     </StepShell>
   );
 }

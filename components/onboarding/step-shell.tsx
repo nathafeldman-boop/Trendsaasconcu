@@ -91,7 +91,12 @@ export function StepShell({
           </motion.div>
         ) : null}
 
-        {footer ? <div className="mt-10">{footer}</div> : null}
+        {/* Always on screen: nobody has to scroll down to find "Continuer". */}
+        {footer ? (
+          <div className="sticky bottom-0 z-20 mt-8 bg-gradient-to-t from-canvas from-70% to-transparent pb-[max(env(safe-area-inset-bottom),16px)] pt-6">
+            {footer}
+          </div>
+        ) : null}
 
         <p className="mt-10 font-body text-[12px] text-ink-faint">
           Tes réponses sont enregistrées au fur et à mesure.{" "}
