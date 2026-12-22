@@ -1,6 +1,5 @@
 import { ExternalLink, Flame, Clock } from "lucide-react";
 import type { FeedVideo } from "@/lib/creators/store";
-import { formatViews } from "@/lib/creators/program";
 
 function when(iso: string) {
   return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
@@ -21,13 +20,12 @@ function Row({ v, rank }: { v: FeedVideo; rank?: number }) {
           @{v.handle} · {v.platform === "tiktok" ? "TikTok" : "Instagram"} · {when(v.postedAt)}
         </span>
       </span>
-      <span className="shrink-0 text-[14px] font-semibold tabular-nums text-ink">{formatViews(v.views)} vues</span>
       <ExternalLink className="size-3.5 shrink-0 text-ink-faint" />
     </a>
   );
 }
 
-/** The other creators' videos: what works, to get ideas. */
+/** The other creators' videos, to get ideas: links and order only, their view counts stay private. */
 export function CreatorsFeed({ latest, top }: { latest: FeedVideo[]; top: FeedVideo[] }) {
   if (!latest.length) return null;
   return (
