@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Check, Landmark, Loader2, RotateCcw } from "lucide-react";
+import { ArrowLeft, Bot, CalendarDays, CalendarRange, Check, Flame, Hand, Landmark, Loader2, Rocket, RotateCcw, Zap } from "lucide-react";
 import { CountUp } from "@/components/ui/count-up";
 import { potential } from "@/components/onboarding/funnel";
 import { cn } from "@/lib/utils";
@@ -72,7 +72,21 @@ const STEPS = ["intro", "goal", "deadline", "price", "payments", "hours", "doneF
 type StepId = (typeof STEPS)[number];
 const COUNTED = 8; // goal … build
 
-type Choice = { id: string; label: string; detail?: string; icon?: React.ReactNode };
+type Choice = { id: string; label: string; detail?: string; icon?: React.ReactNode; badge?: string };
+
+/** A coloured icon tile, so each answer reads at a glance. */
+const TILE = (Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>, bg: string, fg: string) => (
+  <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px]" style={{ background: bg, color: fg }}>
+    <Icon className="size-6" strokeWidth={2.2} />
+  </span>
+);
+
+/** A price or time tile: the value itself, big, on a tinted square. */
+const VALUE_TILE = (text: string, bg: string, fg: string) => (
+  <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] font-display text-[15px] font-bold tabular-nums" style={{ background: bg, color: fg }}>
+    {text}
+  </span>
+);
 
 // The real marks (Simple Icons paths), on each brand's own colour.
 const BRAND_PATHS = {
@@ -90,19 +104,33 @@ const BRAND = (path: string, bg: string) => (
 );
 
 const DEADLINES: Choice[] = [
-  { id: "aujourdhui", label: "Aujourd'hui" },
-  { id: "semaine", label: "Cette semaine" },
-  { id: "mois", label: "Ce mois-ci" },
-  { id: "3mois", label: "D'ici 3 mois" },
+  { id: "aujourdhui", label: "Aujourd'hui", detail: "Je veux aller vite", icon: TILE(Zap, "#fef3c7", "#b45309") },
+  { id: "semaine", label: "Cette semaine", detail: "Le bon rythme pour démarrer", icon: TILE(Rocket, "#dbeafe", "#1d4ed8"), badge: "Conseillé" },
+  { id: "mois", label: "Ce mois-ci", detail: "Tranquillement mais sûrement", icon: TILE(CalendarDays, "#dcfce7", "#15803d") },
+  { id: "3mois", label: "D'ici 3 mois", detail: "À côté de mes études ou de mon job", icon: TILE(CalendarRange, "#f3e8ff", "#7e22ce") },
 ];
-const PRICES: Choice[] = [9, 19, 29, 49, 99].map((p) => ({ id: String(p), label: `${p} €`, detail: "par mois" }));
+const PRICE_COLORS: Record<number, [string, string, string]> = {
+  9: ["#f1f5f9", "#334155", "Pour démarrer facilement"],
+  19: ["#dbeafe", "#1d4ed8", "Le prix d'un abonnement classique"],
+  29: ["#dcfce7", "#15803d", "Le meilleur équilibre"],
+  49: ["#fef3c7", "#b45309", "Pour les pros"],
+  99: ["#fee2e2", "#b91c1c", "Haut de gamme, moins de clients"],
+};
+const PRICES: Choice[] = [9, 19, 29, 49, 99].map((p) => ({
+  id: String(p),
+  label: `${p} € par mois`,
+  detail: PRICE_COLORS[p][2],
+  icon: VALUE_TILE(`${p}€`, PRICE_COLORS[p][0], PRICE_COLORS[p][1]),
+  badge: p === 29 ? "Recommandé" : undefined,
+}));
 const PAYMENTS: Choice[] = [
-  { id: "stripe", label: "Stripe", icon: BRAND(BRAND_PATHS.stripe, "#635BFF") },
-  { id: "paypal", label: "PayPal", icon: BRAND(BRAND_PATHS.paypal, "#002991") },
-  { id: "revolut", label: "Revolut", icon: BRAND(BRAND_PATHS.revolut, "#191C1F") },
+  { id: "stripe", label: "Stripe", detail: "La référence pour les abonnements", icon: BRAND(BRAND_PATHS.stripe, "#635BFF") },
+  { id: "paypal", label: "PayPal", detail: "Tes clients paient en 2 clics", icon: BRAND(BRAND_PATHS.paypal, "#002991") },
+  { id: "revolut", label: "Revolut", detail: "Reçu directement sur ton appli", icon: BRAND(BRAND_PATHS.revolut, "#191C1F") },
   {
     id: "banque",
     label: "Compte bancaire",
+    detail: "Virement sur ton IBAN",
     icon: (
       <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-neutral-200 lg:size-12">
         <Landmark className="size-7 text-black lg:size-7" strokeWidth={1.8} />
@@ -111,14 +139,14 @@ const PAYMENTS: Choice[] = [
   },
 ];
 const HOURS: Choice[] = [
-  { id: "30min", label: "30 min", detail: "par jour" },
-  { id: "1h", label: "1 h", detail: "par jour" },
-  { id: "2h", label: "2 h", detail: "par jour" },
-  { id: "3h", label: "3 h et +", detail: "par jour" },
+  { id: "30min", label: "30 min par jour", detail: "Entre deux cours ou le soir", icon: VALUE_TILE("30m", "#f1f5f9", "#334155") },
+  { id: "1h", label: "1 h par jour", detail: "Le bon rythme pour avancer", icon: VALUE_TILE("1h", "#dbeafe", "#1d4ed8"), badge: "Conseillé" },
+  { id: "2h", label: "2 h par jour", detail: "Pour aller plus vite", icon: VALUE_TILE("2h", "#dcfce7", "#15803d") },
+  { id: "3h", label: "3 h et plus", detail: "J'y vais à fond", icon: TILE(Flame, "#ffedd5", "#c2410c") },
 ];
 const YES_NO: Choice[] = [
-  { id: "oui", label: "Oui", detail: "automatisé" },
-  { id: "non", label: "Non", detail: "je fais tout moi-même" },
+  { id: "oui", label: "Oui, automatisé", detail: "Le site, le paiement et les vidéos sont préparés pour moi", icon: TILE(Bot, "#dcfce7", "#15803d"), badge: "Recommandé" },
+  { id: "non", label: "Non, je fais tout moi-même", detail: "Je code et je configure tout seul", icon: TILE(Hand, "#f1f5f9", "#334155") },
 ];
 
 const LABELS: Record<string, string> = {
@@ -249,18 +277,24 @@ const COLS: Record<number, string> = { 2: "lg:grid-cols-2", 4: "lg:grid-cols-4",
 function Choices({ options, value, onPick }: { options: Choice[]; value?: string; onPick: (id: string) => void }) {
   return (
     <div className={cn("grid grid-cols-1 gap-2.5 lg:gap-3", COLS[options.length])}>
-      {options.map((o) => {
+      {options.map((o, idx) => {
         const active = value === o.id;
         return (
-          <button
+          <motion.button
             key={o.id}
             type="button"
             onClick={() => onPick(o.id)}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08 + idx * 0.07, duration: 0.35, ease: EASE }}
             className={cn(
-              "flex items-center gap-4 rounded-[18px] border-2 bg-white px-5 py-3 text-left transition-all active:scale-[0.98] lg:min-h-[140px] lg:flex-col lg:justify-center lg:gap-3 lg:px-6 lg:py-5 lg:text-center",
+              "relative flex items-center gap-4 rounded-[18px] border-2 bg-white px-4 py-3 text-left transition-all active:scale-[0.98] lg:min-h-[140px] lg:flex-col lg:justify-center lg:gap-3 lg:px-6 lg:py-5 lg:text-center",
               active ? "border-black shadow-[0_10px_34px_-12px_rgba(0,0,0,0.45)]" : "border-black/10 hover:border-black/30"
             )}
           >
+            {o.badge && (
+              <span className="absolute -top-2.5 right-4 rounded-full bg-black px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">{o.badge}</span>
+            )}
             {o.icon}
             <span className="flex-1 lg:flex-none">
               <span className="block text-[19px] font-bold leading-tight text-black lg:text-[22px]">{o.label}</span>
@@ -274,7 +308,7 @@ function Choices({ options, value, onPick }: { options: Choice[]; value?: string
             >
               {active && <Check className="size-5 text-white" strokeWidth={3} />}
             </span>
-          </button>
+          </motion.button>
         );
       })}
     </div>
@@ -859,35 +893,35 @@ export function Simulation() {
       break;
     case "deadline":
       screen = (
-        <Frame index={2} onBack={back} kicker="Ta première vente" title="En combien de temps tu veux ta première vente ?">
+        <Frame index={2} onBack={back} kicker="Ta première vente" title="En combien de temps tu veux ta première vente ?" subtitle="On adapte ton plan à ce rythme.">
           <Choices options={DEADLINES} value={answers.deadline} onPick={pick("deadline")} />
         </Frame>
       );
       break;
     case "price":
       screen = (
-        <Frame index={3} onBack={back} kicker="Ton prix" title="Quel prix tu veux facturer à tes clients ?">
+        <Frame index={3} onBack={back} kicker="Ton prix" title="Quel prix tu veux facturer à tes clients ?" subtitle="Ce que chaque client te paie, chaque mois.">
           <Choices options={PRICES} value={answers.price} onPick={pick("price")} />
         </Frame>
       );
       break;
     case "payments":
       screen = (
-        <Frame index={4} onBack={back} kicker="Tes paiements" title="Sur quoi tu veux recevoir tes paiements ?">
+        <Frame index={4} onBack={back} kicker="Tes paiements" title="Sur quoi tu veux recevoir tes paiements ?" subtitle="L'argent de tes clients arrive directement ici.">
           <Choices options={PAYMENTS} value={answers.payments} onPick={pick("payments")} />
         </Frame>
       );
       break;
     case "hours":
       screen = (
-        <Frame index={5} onBack={back} kicker="Ton temps" title="Combien de temps tu veux y consacrer ?">
+        <Frame index={5} onBack={back} kicker="Ton temps" title="Combien de temps tu veux y consacrer ?" subtitle="Ton plan s'adapte à ton emploi du temps.">
           <Choices options={HOURS} value={answers.hours} onPick={pick("hours")} />
         </Frame>
       );
       break;
     case "doneForYou":
       screen = (
-        <Frame index={6} onBack={back} kicker="Ton business" title="Tu veux qu'on le fasse à ta place ?">
+        <Frame index={6} onBack={back} kicker="Ton business" title="Tu veux qu'on le fasse à ta place ?" subtitle="Tu gardes la main sur tout, on t'évite le travail technique.">
           <Choices options={YES_NO} value={answers.doneForYou} onPick={pick("doneForYou")} />
         </Frame>
       );
