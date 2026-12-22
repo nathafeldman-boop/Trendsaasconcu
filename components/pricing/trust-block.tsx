@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { KeyRound, Lock, MessageCircle, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { SUPPORT_EMAIL } from "@/lib/legal";
+import { useSavedVariant } from "@/lib/ab";
 import { cn } from "@/lib/utils";
 
 // Reassurance before paying: what happens right after, who answers, and how
@@ -14,7 +15,11 @@ const AFTER = [
   { icon: MessageCircle, text: "Un tuto guidé pas à pas pour tout mettre en place." },
 ];
 
+// For visitors who already saw their idea in the questionnaire (A/B test).
+const IDEA_SEEN = "Ton idée gardée dans ton espace, ton prompt de build écrit pour ton outil.";
+
 export function TrustBlock({ className }: { className?: string }) {
+  const ideaSeen = useSavedVariant("idea_reveal") === 1;
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="glass-panel rounded-[18px] p-4">
@@ -23,7 +28,7 @@ export function TrustBlock({ className }: { className?: string }) {
           {AFTER.map((step, i) => (
             <li key={step.text} className="flex items-start gap-3 font-body text-[14px] leading-snug text-ink">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent/15 font-mono text-[11px] text-accent">{i + 1}</span>
-              {step.text}
+              {ideaSeen && step.icon === Sparkles ? IDEA_SEEN : step.text}
             </li>
           ))}
         </ol>

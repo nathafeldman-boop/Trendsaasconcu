@@ -24,6 +24,7 @@ import {
   type Option,
   type Step,
 } from "@/components/onboarding/funnel";
+import { useSavedVariant } from "@/lib/ab";
 import { readFoundIdea } from "@/lib/onboarding/found-idea";
 import { requestIdea } from "@/lib/onboarding/idea-request";
 
@@ -665,14 +666,23 @@ function LockedResults({ answers }: { answers: Answers }) {
 
 export function PlansScreen({ shell, answers }: { shell: ShellProps; answers: Answers }) {
   const goal = Number(answers.revenueGoal) || null;
+  // Already shown on the idea step (A/B test): it's named, not "unlocked".
+  const seenIdea = useSavedVariant("idea_reveal") === 1 ? readFoundIdea(answers) : null;
   return (
     <StepShell
       {...shell}
       eyebrow="Dernière étape"
       title={
-        <>
-          Débloque <span className="font-serif italic tracking-normal text-accent">ton idée et ton SaaS.</span>
-        </>
+        seenIdea ? (
+          <>
+            Passe à la construction de{" "}
+            <span className="font-serif italic tracking-normal text-accent">{seenIdea.title}.</span>
+          </>
+        ) : (
+          <>
+            Débloque <span className="font-serif italic tracking-normal text-accent">ton idée et ton SaaS.</span>
+          </>
+        )
       }
     >
       <PricingCards goal={goal} />

@@ -1,6 +1,5 @@
 "use client";
 
-import { Testimonials } from "@/components/onboarding/testimonials";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Lightbulb, Lock, RefreshCw, Sparkles, Target, Users } from "lucide-react";
@@ -11,6 +10,7 @@ import type { Answers } from "@/components/onboarding/funnel";
 import { customersNeeded, FOUND_IDEA_KEY, ideaInput, readFoundIdea, type FoundIdea } from "@/lib/onboarding/found-idea";
 import { requestIdea } from "@/lib/onboarding/idea-request";
 import { track } from "@/lib/analytics/track";
+import { useVariant } from "@/lib/ab";
 import { cn } from "@/lib/utils";
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -40,17 +40,19 @@ function priceVerdict(customers: number) {
 
 type Phase = "searching" | "found" | "error";
 
-export function IdeaRevealScreen({
-  shell,
-  answers,
-  onAnswer,
-  onNext,
-}: {
+type IdeaScreenProps = {
   shell: ShellProps;
   answers: Answers;
   onAnswer: (patch: Answers) => Answers;
   onNext: (answers?: Answers) => void;
-}) {
+};
+
+/** The idea step, A/B tested: the idea shown in full, or kept for after the payment. */
+export function IdeaScreen(props: IdeaScreenProps) {
+  return useVariant("idea_reveal") === 1 ? <IdeaRevealScreen {...props} /> : <IdeaReadyScreen {...props} />;
+}
+
+function IdeaRevealScreen({ shell, answers, onAnswer, onNext }: IdeaScreenProps) {
   // An idea found for other answers (they went back and changed them) is
   // searched for again.
   const inputKey = JSON.stringify(ideaInput(answers));
@@ -131,10 +133,7 @@ export function IdeaRevealScreen({
         }
       >
         {phase === "error" ? null : (
-          <>
-            <Searching />
-            <Testimonials className="mx-auto mt-8 max-w-sm" />
-          </>
+          <Searching />
         )}
       </StepShell>
     );
@@ -388,7 +387,7 @@ function LockedPreview({ idea }: { idea: FoundIdea }) {
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        {["2 autres idées sur mesure", "Ta checklist de lancement et ton plan marketing"].map((label) => (
+        {["D'autres idées dans la niche de ton choix", "Ton plan de lancement, étape par étape"].map((label) => (
           <div key={label} className="flex items-start gap-2.5 rounded-[16px] border border-ink/8 bg-ink/[0.02] p-4">
             <Lock className="mt-0.5 size-3.5 shrink-0 text-ink-faint" />
             <span className="font-body text-[13px] leading-snug text-ink-muted">{label}</span>
@@ -400,21 +399,11 @@ function LockedPreview({ idea }: { idea: FoundIdea }) {
 }
 
 /**
- * The idea step of the onboarding: the idea is searched (or taken from the
+ * The idea step without the reveal: the idea is searched (or taken from the
  * loading screen's search) and kept with their answers, but not shown. They
  * learn it's ready and discover it in their space once they've paid.
  */
-export function IdeaReadyScreen({
-  shell,
-  answers,
-  onAnswer,
-  onNext,
-}: {
-  shell: ShellProps;
-  answers: Answers;
-  onAnswer: (patch: Answers) => Answers;
-  onNext: (answers?: Answers) => void;
-}) {
+function IdeaReadyScreen({ shell, answers, onAnswer, onNext }: IdeaScreenProps) {
   const inputKey = JSON.stringify(ideaInput(answers));
   const stored = answers[FOUND_FOR_KEY] === inputKey ? readFoundIdea(answers) : null;
   const [phase, setPhase] = useState<Phase>(stored ? "found" : "searching");
