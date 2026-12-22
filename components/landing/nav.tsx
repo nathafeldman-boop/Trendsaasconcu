@@ -22,7 +22,7 @@ export function Nav() {
               Se connecter
             </Link>
           </nav>
-          <CtaButton from="nav" size="sm" />
+          <CtaButton from="nav" size="sm" className="whitespace-nowrap max-sm:px-3 max-sm:text-[13px] max-sm:[&>svg]:hidden" />
         </div>
       </div>
     </header>

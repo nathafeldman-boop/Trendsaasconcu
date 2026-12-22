@@ -14,7 +14,6 @@ export const AB_TESTS = {
     { strong: "Lance ton SaaS avec l'IA", soft: "sans savoir coder, en un week-end." },
     { strong: "Ton idée de business en 2 minutes", soft: "et le plan pour encaisser tes premiers euros." },
   ],
-  cta_label: ["Créer mon business", "Trouver mon idée gratuitement", "Commencer gratuitement"],
 } as const;
 
 export type AbTest = keyof typeof AB_TESTS;

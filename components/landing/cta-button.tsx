@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics/track";
+import { CTA_LABEL } from "@/lib/cta";
 import { cn } from "@/lib/utils";
 import { AB_TESTS, useVariant } from "@/lib/ab";
 
 /** The landing page's one call to action: into the questionnaire. */
 export function CtaButton({ from, className, size = "lg" }: { from: string; className?: string; size?: "lg" | "sm" }) {
-  const variant = useVariant("cta_label");
   return (
     <Link
       href="/commencer"
-      onClick={() => track("hero_submitted", { mode: "cta", has_idea: false, from, cta_variant: variant })}
+      onClick={() => track("hero_submitted", { mode: "cta", has_idea: false, from })}
       className={cn(
         "group inline-flex items-center justify-center gap-2 rounded-[10px] bg-ink font-body font-semibold text-canvas transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97]",
         size === "lg" ? "h-[52px] px-10 text-[16px]" : "h-10 px-4 text-[14px]",
         className
       )}
     >
-      {AB_TESTS.cta_label[variant]}
+      {CTA_LABEL}
       <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.25} />
     </Link>
   );
