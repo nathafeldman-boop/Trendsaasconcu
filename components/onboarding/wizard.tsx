@@ -22,6 +22,9 @@ import {
 } from "@/components/onboarding/funnel-screens";
 import { IdeaReadyScreen } from "@/components/onboarding/idea-reveal";
 import { BuildScreen } from "@/components/onboarding/build-screen";
+import { CoachChatScreen, PlanBuildScreen } from "@/components/onboarding/coach-screens";
+import { COACH_MOMENTS, CoachToast, coachSays } from "@/components/onboarding/coach";
+import { useFirstName } from "@/components/onboarding/trust-screens";
 import { ValueScreen } from "@/components/onboarding/value-screen";
 import { CommitScreen } from "@/components/onboarding/commit-screen";
 import { PhoneScreen, PotentialScreen, ProjectionScreen, DiagnosisScreen } from "@/components/onboarding/potential-screen";
@@ -131,13 +134,21 @@ export function OnboardingWizard() {
     })();
   }, [signedIn, foundIdea]);
 
+  const firstName = useFirstName();
+
   // One onboarding_step per step reached, for the drop-off chart in /admin.
   const trackedStep = useRef<string | null>(null);
   useEffect(() => {
     if (trackedStep.current === step.id) return;
     trackedStep.current = step.id;
     track("onboarding_step", { step: step.id, index, total: sequence.length });
-  }, [step.id, index, sequence.length]);
+    // Max cheers at the big moments.
+    const moment = COACH_MOMENTS[step.id];
+    if (moment) {
+      const id = window.setTimeout(() => coachSays(moment.replace("{name}", firstName ? `, ${firstName}` : "")), 900);
+      return () => window.clearTimeout(id);
+    }
+  }, [step.id, index, sequence.length, firstName]);
 
   /** Merge into the answers and return the merged result, for an immediate goNext. */
   const answer = useCallback(
@@ -184,6 +195,10 @@ export function OnboardingWizard() {
         return <TextScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "url":
         return <UrlScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
+      case "coachChat":
+        return <CoachChatScreen shell={shell} onNext={next} />;
+      case "planBuild":
+        return <PlanBuildScreen shell={shell} answers={answers} onNext={next} />;
       case "message":
         return <MessageScreen shell={shell} step={step} onNext={next} />;
       case "saas101":
@@ -233,10 +248,13 @@ export function OnboardingWizard() {
   }
 
   return (
-    <AnimatePresence mode="wait">
-      <motion.div key={step.id} {...stepTransition}>
-        {renderStep()}
-      </motion.div>
-    </AnimatePresence>
+    <>
+      <CoachToast />
+      <AnimatePresence mode="wait">
+        <motion.div key={step.id} {...stepTransition}>
+          {renderStep()}
+        </motion.div>
+      </AnimatePresence>
+    </>
   );
 }

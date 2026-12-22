@@ -69,6 +69,8 @@ export type Step =
         | "build"
         | "value"
         | "commit"
+        | "coachChat"
+        | "planBuild"
         | "plans";
     });
 
@@ -405,6 +407,8 @@ export const STEPS: Step[] = [
     cta: "Voir les formules",
   },
   { type: "commit", id: "commit" },
+  { type: "coachChat", id: "coachChat" },
+  { type: "planBuild", id: "planBuild" },
   {
     type: "message",
     id: "guarantee",

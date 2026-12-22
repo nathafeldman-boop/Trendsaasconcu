@@ -82,7 +82,7 @@ export function TrustScreen({ shell, onNext }: { shell: ShellProps; onNext: () =
 }
 
 /** Their first name from the account just created (email signup or Google). */
-function useFirstName() {
+export function useFirstName() {
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
     const supabase = createClient();
