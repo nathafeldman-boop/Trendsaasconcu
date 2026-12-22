@@ -9,16 +9,18 @@ type Email = {
   text: string;
   /** Resend sends at most once per key (for 24 hours). */
   idempotencyKey: string;
+  /** Overrides EMAIL_REPLY_TO, e.g. to answer a visitor directly. */
+  replyTo?: string;
 };
 
-export async function sendEmail({ to, subject, html, text, idempotencyKey }: Email) {
+export async function sendEmail({ to, subject, html, text, idempotencyKey, replyTo: replyToOverride }: Email) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM?.trim();
   if (!apiKey || !from) {
     console.warn("Email not sent: RESEND_API_KEY or EMAIL_FROM is missing.");
     return false;
   }
-  const replyTo = process.env.EMAIL_REPLY_TO?.trim();
+  const replyTo = replyToOverride?.trim() || process.env.EMAIL_REPLY_TO?.trim();
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

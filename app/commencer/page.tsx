@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { WizardLoader } from "@/components/onboarding/wizard-loader";
+import { ContactBubble } from "@/components/contact/contact-bubble";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/commencer" },
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function CommencerPage() {
-  return <WizardLoader />;
+  return (
+    <>
+      <WizardLoader />
+      <ContactBubble context="onboarding" />
+    </>
+  );
 }

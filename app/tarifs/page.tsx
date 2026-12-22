@@ -4,6 +4,7 @@ import { Logo } from "@/components/ui/logo";
 import { PricingCards } from "@/components/pricing/pricing-cards";
 import { TrustBlock } from "@/components/pricing/trust-block";
 import { AccessCodeInline } from "@/components/access/access-code-inline";
+import { ContactBubble } from "@/components/contact/contact-bubble";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/tarifs" },
@@ -26,6 +27,7 @@ export default function TarifsPage() {
           <AccessCodeInline />
         </div>
       </div>
+      <ContactBubble context="onboarding" />
     </div>
   );
 }

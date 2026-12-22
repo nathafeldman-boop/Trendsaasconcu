@@ -9,6 +9,7 @@ import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
 import { CinemaTour, openCinemaTour } from "@/components/espace/cinema-tour";
+import { ContactBubble } from "@/components/contact/contact-bubble";
 
 type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
 
@@ -141,6 +142,7 @@ export function EspaceShell({
       </main>
 
       {!activePath && <CinemaTour />}
+      {!activePath && <ContactBubble context="member" signedIn />}
 
       {/* Mobile: app-style bottom tab bar. */}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink/10 bg-canvas/90 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur-xl lg:hidden">
