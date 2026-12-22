@@ -37,6 +37,12 @@ export function CoachToast() {
     let timer: number | undefined;
     const show = (e: Event) => {
       setText((e as CustomEvent<string>).detail);
+      // A short buzz, like a real notification (Android; iPhones ignore it).
+      try {
+        navigator.vibrate?.([40, 60, 40]);
+      } catch {
+        // Not supported: the banner alone is enough.
+      }
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setText(null), 4500);
     };
@@ -83,4 +89,5 @@ export const COACH_MOMENTS: Record<string, string> = {
   idea: "Ton idée est prête{name}. Je l'ai choisie pour toi 🎯",
   coachChat: "Bravo{name}, c'est signé ✍️ À partir de maintenant, on avance ensemble.",
   guarantee: "Tu y es presque. Encore une dernière étape et ton plan sera prêt 💪",
+  plans: "Ta feuille de route est prête{name}. Elle n'attend plus que toi pour commencer 🔥",
 };
