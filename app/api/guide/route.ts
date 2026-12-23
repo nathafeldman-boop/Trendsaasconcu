@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { generateParsed } from "@/lib/claude/generate";
 import { budgetUsedPercent, isOverBudget, openAiSession, OVER_BUDGET_MESSAGE, recordUsage } from "@/lib/claude/guard";
 import { buildProjectContext } from "@/lib/claude/project-context";
-import { fallbackPlan, guideKey, QUESTION_COUNTS } from "@/lib/espace/guide";
+import { fallbackPlan, guideKey, QUESTION_COUNTS, TRIAL_DAYS } from "@/lib/espace/guide";
 import { GuidePlanSchema, StoredPlanSchema } from "@/lib/espace/guide-plan";
 
 export const maxDuration = 60;
@@ -21,7 +21,8 @@ Chaque recommandation (« _why ») est une seule phrase, en tutoyant le créateu
 - questions : exactement 10, de la plus utile à la moins utile, pour que les 3 ou 5 premières suffisent. Elles s'adressent au client du produit, jamais au créateur. 3 à 4 réponses courtes chacune. use : ce que la réponse change dans le produit.
 - onboarding_result : ce que le client voit à la fin, calculé avec ses réponses.
 - paywall : « essai » quand la valeur se voit après quelques jours d'usage ou quand un professionnel doit tester avant de payer ; « direct » quand le résultat est immédiat, quand chaque utilisateur gratuit coûte cher (IA) ou quand l'onboarding donne déjà très envie.
-- trial_days : 3, 7 ou 14. price : prix mensuel en euros, celui de l'idée s'il existe.
+- trial_days : le temps qu'il faut au client pour voir la valeur. 3 si elle se voit dès la première utilisation, 7 si elle se voit en une semaine d'usage, 14 si elle demande plusieurs semaines ou un usage hebdomadaire. paywall_why doit être cohérent avec cette durée : ne parle jamais d'un délai plus long que l'essai.
+- price : prix mensuel en euros, celui de l'idée s'il existe.
 - paywall_benefits : 3 à 4 avantages concrets, 8 mots maximum.
 - first_win : la première victoire du client, en moins de 3 minutes.
 - screens : 3 à 5 écrans. features : 3 à 5 fonctionnalités de la première version, de la plus importante à la moins importante, réalisables par un débutant. done_when : une vérification simple et visible.
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
           ...parsed.data,
           questions: parsed.data.questions.slice(0, 10),
           questions_count: nearest(parsed.data.questions_count, QUESTION_COUNTS),
-          trial_days: nearest(parsed.data.trial_days, [3, 7, 14]),
+          trial_days: nearest(parsed.data.trial_days, TRIAL_DAYS),
         };
         const { error } = await session.supabase
           .from("builder_progress")

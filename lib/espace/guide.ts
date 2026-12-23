@@ -12,6 +12,7 @@ export type GuideChoices = {
   login: GuidePlan["login"];
   questions: number;
   paywall: GuidePlan["paywall"];
+  trial: number;
   price: number;
   data: "supabase" | "vps";
   host: "vercel" | "hostinger";
@@ -44,6 +45,7 @@ export const HOSTING: GuideOption[] = [
   { id: "hostinger", label: "Hostinger", desc: "Domaine et serveur au même endroit. Plus de réglages." },
 ];
 export const QUESTION_COUNTS = [3, 5, 7, 10];
+export const TRIAL_DAYS = [3, 7, 14];
 
 export type Phase = "front" | "back" | "lancement";
 export const PHASES: { id: Phase; label: string; sub: string }[] = [
@@ -141,6 +143,7 @@ export function resolveChoices(plan: GuidePlan, stored: StoredChoices | null, ke
     login: pick(s.login, LOGINS, plan.login),
     questions: QUESTION_COUNTS.includes(Number(s.questions)) ? Number(s.questions) : plan.questions_count,
     paywall: pick(s.paywall, PAYWALLS, plan.paywall),
+    trial: TRIAL_DAYS.includes(Number(s.trial)) ? Number(s.trial) : plan.trial_days,
     price: price > 0 && price < 10000 ? price : plan.price,
     data: pick(s.data, DATA, "supabase"),
     host: pick(s.host, HOSTING, "vercel"),
@@ -351,9 +354,9 @@ ${list([
         `# À faire : le paywall, sur /offre
 ${
   c.paywall === "essai"
-    ? `Modèle : essai gratuit de ${plan.trial_days} jours avec carte, puis ${euros(c.price)} par mois.
-Montre une petite frise : aujourd'hui, l'accès s'ouvre et 0 € est débité ; avant la fin, un e-mail de rappel ; jour ${plan.trial_days}, ${euros(c.price)} sont débités s'il n'a pas annulé.
-Bouton : « Commencer mes ${plan.trial_days} jours gratuits »`
+    ? `Modèle : essai gratuit de ${c.trial} jours avec carte, puis ${euros(c.price)} par mois.
+Montre une petite frise : aujourd'hui, l'accès s'ouvre et 0 € est débité ; avant la fin, un e-mail de rappel ; jour ${c.trial}, ${euros(c.price)} sont débités s'il n'a pas annulé.
+Bouton : « Commencer mes ${c.trial} jours gratuits »`
     : `Modèle : paiement direct, ${euros(c.price)} par mois, accès immédiat. Pas de version gratuite.
 Rappelle juste au-dessus du prix le résultat obtenu à la fin de l'onboarding : c'est ce qu'il débloque.
 Bouton : « Débloquer mon accès »`
@@ -470,7 +473,7 @@ ${list([
       return join(
         intro(ctx).trim(),
         `# À faire : les paiements avec Stripe, en mode test
-Offre : ${euros(c.price)} par mois${c.paywall === "essai" ? `, avec ${plan.trial_days} jours d'essai et carte demandée au départ` : ", payé tout de suite, sans essai"}.
+Offre : ${euros(c.price)} par mois${c.paywall === "essai" ? `, avec ${c.trial} jours d'essai et carte demandée au départ` : ", payé tout de suite, sans essai"}.
 
 ${list([
   "Guide-moi pour créer le produit et son prix, puis pour copier son identifiant",

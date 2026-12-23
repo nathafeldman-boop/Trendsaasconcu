@@ -22,6 +22,7 @@ import {
   stepPrompt,
   STYLES,
   TOOL_CHAT,
+  TRIAL_DAYS,
   type GuideChoices,
   type GuideOption,
   type StepId,
@@ -293,6 +294,7 @@ function StepBody({ id, plan, choices, idea, tool, choose }: BodyProps) {
       {id === "paywall" && (
         <>
           <Choice title="Essai gratuit ou paiement direct ?" options={PAYWALLS} value={choices.paywall} best={plan.paywall} why={plan.paywall_why} onPick={(paywall) => choose({ paywall: paywall as GuideChoices["paywall"] })} />
+          {choices.paywall === "essai" && <TrialLength value={choices.trial} best={plan.trial_days} onPick={(trial) => choose({ trial })} />}
           <Price value={choices.price} best={plan.price} onPick={(price) => choose({ price })} />
         </>
       )}
@@ -485,6 +487,30 @@ function Questions({ plan, count, onPick }: { plan: GuidePlan; count: number; on
         <span className="font-semibold text-ink">À la fin, il voit : </span>
         {plan.onboarding_result}
       </p>
+    </div>
+  );
+}
+
+function TrialLength({ value, best, onPick }: { value: number; best: number; onPick: (n: number) => void }) {
+  return (
+    <div role="group" aria-label="Durée de l'essai">
+      <p className="font-display text-[17px] font-semibold text-ink">Combien de jours d&apos;essai ?</p>
+      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+        {TRIAL_DAYS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={n === value}
+            aria-label={`${n} jours${n === best ? ", conseillé" : ""}`}
+            onClick={() => onPick(n)}
+            className={cn("relative rounded-[18px] border py-4 text-center transition-all duration-300", n === value ? "border-accent bg-accent/[0.12]" : "border-ink/12 hover:border-ink/30")}
+          >
+            {n === best && <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-accent px-2 py-0.5 font-body text-[10.5px] font-bold text-canvas">Conseillé</span>}
+            <span className={cn("block font-display text-[28px] font-semibold leading-none", n === value ? "text-accent" : "text-ink")}>{n}</span>
+            <span className="mt-1 block font-body text-[12.5px] text-ink-muted">jours</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
