@@ -55,7 +55,7 @@ Quand les premiers paiements arrivent, réinvestis dans ce qui te fait gagner du
   },
   {
     slug: "revenu-complementaire",
-    title: "Trouver un revenu complémentaire à côté de ses études ou de son travail",
+    title: "Revenu complémentaire : les idées selon ton temps libre",
     description:
       "Les meilleures idées de revenu complémentaire quand on a peu de temps : ce qui rapporte vite, ce qui se cumule, et comment s'organiser sans s'épuiser.",
     category: "argent",

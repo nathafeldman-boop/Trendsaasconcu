@@ -35,23 +35,25 @@ export async function getSeoPage(family: SeoFamily, slug: string): Promise<SeoPa
 }
 
 /** Published pages (links only), newest first; all families when none given. */
-export async function listSeoPages(family?: SeoFamily): Promise<(SeoLink & { published_at: string })[]> {
+export async function listSeoPages(family?: SeoFamily): Promise<(SeoLink & { published_at: string; updated_at: string })[]> {
   const client = db();
   if (!client) return [];
   const now = new Date().toISOString();
-  const out: (SeoLink & { published_at: string })[] = [];
+  const out: (SeoLink & { published_at: string; updated_at: string })[] = [];
   // The API returns at most 1 000 rows per request.
   for (let from = 0; ; from += 1000) {
     let query = client
       .from("seo_pages")
-      .select("family, slug, title, published_at")
+      .select("family, slug, title, published_at, generated_at")
       .eq("status", "ready")
       .lte("published_at", now)
       .order("published_at", { ascending: false })
       .range(from, from + 999);
     if (family) query = query.eq("family", family);
     const { data } = await query;
-    out.push(...((data ?? []) as (SeoLink & { published_at: string })[]));
+    const rows = (data ?? []) as (SeoLink & { published_at: string; generated_at: string | null })[];
+    // A page rewritten after publication counts as updated then (sitemaps).
+    out.push(...rows.map(({ generated_at, ...p }) => ({ ...p, updated_at: generated_at && generated_at > p.published_at ? generated_at : p.published_at })));
     if (!data || data.length < 1000) break;
   }
   return out;

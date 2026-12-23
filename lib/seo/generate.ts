@@ -17,7 +17,7 @@ export const SeoContentSchema = z.object({
   faq: z.array(z.object({ q: z.string(), a: z.string() })),
 });
 
-const STOP = new Set(["comment", "pour", "avec", "sans", "dans", "quand", "quel", "quelle", "quels", "quelles", "faire", "etre", "avoir", "plus", "son", "sa", "ses", "une", "des", "les", "est", "que", "qui", "ans", "2026", "2027", "meilleur", "meilleurs", "meilleures", "idee", "idees"]);
+const STOP = new Set(["comment", "pour", "avec", "sans", "dans", "quand", "quel", "quelle", "quels", "quelles", "faire", "etre", "avoir", "plus", "son", "sa", "ses", "une", "des", "les", "est", "que", "qui", "ans", "2026", "2027", "meilleur", "meilleurs", "meilleures", "idee", "idees", "gagner", "argent", "ligne", "jeune", "jeunes"]);
 
 function norm(text: string) {
   return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
@@ -28,12 +28,14 @@ export function topicKeywords(topic: string) {
   return norm(topic).split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w));
 }
 
-/** True when the title shares none of the subject's main words: the page drifted off topic. */
+/** True when the title misses more than half of the subject's main words, or its age: the page drifted off topic. */
 export function offTopic(topic: string, title: string) {
-  const keys = topicKeywords(topic);
-  if (keys.length === 0) return false;
   const t = norm(title);
-  return !keys.some((k) => t.includes(k.slice(0, Math.max(4, k.length - 2))));
+  const age = norm(topic).match(/\b(\d+) ans\b/)?.[1];
+  if (age && !t.includes(age)) return true;
+  const keys = topicKeywords(topic);
+  const kept = keys.filter((k) => t.includes(k.slice(0, Math.max(4, k.length - 2))));
+  return kept.length < keys.length / 2;
 }
 
 /** Why a page is not good enough to publish, or null when it is. */
@@ -62,8 +64,8 @@ Règles d'écriture :
 - Pas de promesse de gains. Reste honnête sur l'effort nécessaire.
 - Nous sommes en ${YEAR}. Si tu cites une année (dans le titre ou le texte), c'est ${YEAR} ou ${YEAR + 1}, jamais une année passée.
 - Format du champ "body" : Markdown léger uniquement. Paragraphes séparés par une ligne vide, listes avec "- " ou "1. ", gras avec **…**. Pas de titres dans "body" (le titre est dans "heading"), pas de tableaux, pas de liens.
-- "title" : titre de page pour Google, accrocheur et précis, sans le nom SaaSFounder, 80 caractères maximum.
-- "description" : méta-description de 120 à 150 caractères (pas plus) qui dit ce que le lecteur va obtenir.
+- "title" : titre de page pour Google, précis, 60 caractères maximum (Google coupe après), sans le nom SaaSFounder ni année. Il répond à la recherche et annonce ce que la page a de concret (réponse, nombre, prix, conditions). Jamais « le guide étape par étape », « qui marchent vraiment », « ce soir ».
+- "description" : méta-description de 120 à 150 caractères (pas plus) qui commence par la réponse à la question, puis dit ce que la page détaille. Ne répète pas le titre.
 - La dernière section peut évoquer SaaSFounder (en une ou deux phrases, sauf si le sujet demande une section entière). Jamais ailleurs.`;
 
 const BRIEF: Record<SeoFamily, (topic: string) => string> = {
@@ -129,8 +131,8 @@ Contenu attendu :
 - Si l'âge ou le statut compte (mineur, étudiant) : ce qu'il faut savoir sur l'autorisation parentale, la micro-entreprise, la déclaration des revenus ou l'ouverture d'un compte, en restant général et en renvoyant vers service-public.fr ou l'URSSAF pour les règles exactes. N'invente aucun seuil ni aucun chiffre légal.
 - Dans la dernière section, fais le lien en deux ou trois phrases avec un petit logiciel par abonnement (SaaS) quand c'est naturel, et dis que SaaSFounder lui trouve une idée adaptée, le prompt qui construit son site avec l'IA et son plan pour trouver ses premiers clients, avec un questionnaire gratuit de deux minutes pour commencer.
 Ton : direct, motivant mais honnête, tutoiement, comme un grand frère qui a déjà essayé. Pas de promesse de richesse.
-Titre : reprend les mots-clés principaux du sujet « ${t} » (c'est ce que le lecteur a tapé), avec un bénéfice concret ou un nombre, 50 à 75 caractères. Il ne doit pas parler d'autre chose que du sujet (ex. pour « comment créer un site gratuitement » : « Créer un site gratuitement : 5 outils et la méthode pas à pas »).
-Méta-description : reprend aussi les mots du sujet et dit ce que le lecteur obtient.`,
+Titre : reprend les mots-clés principaux du sujet « ${t} » (c'est ce que le lecteur a tapé), avec un bénéfice concret ou un nombre, 45 à 60 caractères. Il ne doit pas parler d'autre chose que du sujet (ex. pour « comment créer un site gratuitement » : « Créer un site gratuitement : 5 outils et la méthode pas à pas »).
+Méta-description : donne la réponse courte au sujet, puis dit ce que le lecteur obtient.`,
 };
 
 /** For the "guides" family: what SaaSFounder actually does, to answer the question in the last section. */

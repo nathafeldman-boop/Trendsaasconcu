@@ -8,6 +8,7 @@ import { BlogCta } from "@/components/blog/blog-cta";
 import { PostCard } from "@/components/blog/post-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { CATEGORIES, formatDate, getPost, publishedPosts, readingMinutes, relatedPosts } from "@/lib/blog";
+import { shortTitle } from "@/lib/seo/serp-title";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const post = getPost((await params).slug);
   if (!post) return {};
   return {
-    title: post.title.length > 55 ? post.title : `${post.title} | SaaSFounder`,
+    title: shortTitle(post.title),
     description: post.description,
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: { type: "article", title: post.title, description: post.description, url: `/blog/${post.slug}`, publishedTime: post.date },

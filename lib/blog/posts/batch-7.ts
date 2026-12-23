@@ -82,7 +82,7 @@ Pour un SaaS, notre guide [créer un SaaS sans savoir coder](/blog/creer-un-saas
     slug: "idees-de-business-rentable",
     title: "25 idées de business rentables à lancer avec peu d'argent",
     description:
-      "25 idées de business rentables que tu peux lancer avec moins de 100 € : services, produits numériques, logiciels. Avec ce que chacune demande et pour qui elle est faite.",
+      "25 idées à lancer avec moins de 100 € : services, produits numériques, logiciels. Classées par type, avec l'avantage et la limite de chacun.",
     category: "idees",
     date: "2026-11-25",
     body: `Lancer un business ne demande plus un gros capital. Avec un ordinateur, internet et l'IA, beaucoup d'activités démarrent avec moins de 100 €. Voici 25 idées classées par type.
@@ -213,9 +213,9 @@ Si tu veux un revenu qui grandit, le logiciel (point 1) est le plus intéressant
   },
   {
     slug: "gagner-de-l-argent-quand-on-est-jeune",
-    title: "Gagner de l'argent à 16, 17 ou 18 ans : ce qui est possible et légal",
+    title: "Gagner de l'argent quand on est jeune : 4 idées légales",
     description:
-      "Tu es lycéen ou étudiant et tu veux gagner de l'argent ? Ce qui est autorisé selon ton âge, les idées qui marchent en ligne, et les pièges à éviter.",
+      "Oui, c'est possible avant 18 ans, même en ligne. Ce qui est autorisé selon ton âge, 4 idées pour ado et lycéen, et les pièges à éviter.",
     category: "argent",
     date: "2026-11-29",
     body: `Avoir 16 ou 17 ans ne t'empêche pas de gagner de l'argent, y compris en ligne. Il y a juste quelques règles à connaître pour le faire dans les clous.

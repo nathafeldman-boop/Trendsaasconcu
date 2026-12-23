@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   const seo: MetadataRoute.Sitemap = (await listSeoPages()).filter((p) => !isPruned(p.family)).map((p) => ({
     url: `${SITE_URL}${FAMILIES[p.family].path}/${p.slug}`,
-    lastModified: new Date(p.published_at),
+    lastModified: new Date(p.updated_at),
     changeFrequency: "monthly",
     priority: 0.6,
   }));

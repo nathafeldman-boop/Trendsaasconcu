@@ -11,7 +11,7 @@ export async function familySitemap(family: SeoFamily): Promise<MetadataRoute.Si
   const hub = { url: `${SITE_URL}${FAMILIES[family].path}`, lastModified: new Date(), changeFrequency: "daily" as const, priority: 0.7 };
   const pages = (await listSeoPages(family)).map((p) => ({
     url: `${SITE_URL}${FAMILIES[family].path}/${p.slug}`,
-    lastModified: new Date(p.published_at),
+    lastModified: new Date(p.updated_at),
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));

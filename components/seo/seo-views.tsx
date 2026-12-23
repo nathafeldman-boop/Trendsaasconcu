@@ -8,6 +8,7 @@ import { BlogCta } from "@/components/blog/blog-cta";
 import { SeoStickyCta, SeoTopCta } from "@/components/seo/seo-cta";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getSeoPage, listSeoPages, relatedSeoPages } from "@/lib/seo/store";
+import { shortTitle } from "@/lib/seo/serp-title";
 import { FAMILIES, isPruned, type SeoFamily } from "@/lib/seo/topics";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -22,11 +23,11 @@ export async function seoPageMetadata(family: SeoFamily, slug: string): Promise<
   if (!page) return { robots: { index: false } };
   const path = `${FAMILIES[family].path}/${slug}`;
   return {
-    title: page.title.length > 55 ? page.title : `${page.title} | SaaSFounder`,
+    title: shortTitle(page.title),
     description: page.description,
     alternates: { canonical: path },
     ...(isPruned(family) ? { robots: { index: false, follow: true } } : {}),
-    openGraph: { type: "article", title: page.title, description: page.description, url: path, publishedTime: page.published_at },
+    openGraph: { type: "article", title: shortTitle(page.title), description: page.description, url: path, publishedTime: page.published_at },
   };
 }
 
