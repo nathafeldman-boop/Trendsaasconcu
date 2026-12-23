@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatePresence, animate, motion, MotionConfig, useInView, useMotionValue, useTransform, type MotionValue } from "framer-motion";
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, animate, motion, MotionConfig, useInView, useMotionValue, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { Archivo, Bricolage_Grotesque, Fraunces, Inter_Tight, Newsreader, Space_Grotesk } from "next/font/google";
-import { ArrowRight, Check, ChevronDown, Clock, Globe, MessageSquare, MoveHorizontal, Send, Sparkles, Star, X, Zap } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Globe, MessageSquare, MoveHorizontal, Star, X } from "lucide-react";
 
-// The six sites the simulation "launches". Each one shows its product working
-// on the first phone screen, then one full-screen scene that plays by itself
-// when it comes into view (relances, ranking, night to morning, QR zoom,
-// barbell, building). Nothing is pinned: the page always scrolls normally.
-// Demos can be tapped and dragged. It prints its price on an object from its own trade. Product facts only:
-// demo figures are labelled as examples, no invented customer quotes.
+// The six sites the simulation "launches". Each one keeps a single hue from
+// top to bottom and tells one story through light: the night turns to sunrise
+// when the invoice is paid, the salon wakes up once its day is full, the visit
+// ends at dusk. Colour never cuts: sections are transparent over a continuous
+// background, and the light only changes inside a photograph that explains it.
+// Demos can be tapped and dragged. Photos: Unsplash licence, free to use, in
+// public/images/lp. Demo figures are labelled as examples, no invented quotes.
 
 const interTight = Inter_Tight({ subsets: ["latin"], preload: false });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], preload: false });
@@ -116,14 +117,14 @@ function LogoRelance({ light = false }: { light?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <rect width="32" height="32" rx="9" fill={light ? "#0b1d7a" : "#1d4ed8"} />
+        <rect width="32" height="32" rx="9" fill={"#2747e8"} />
         <path d="M10 8h8l4 4v12a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" fill="#fff" />
         <path d="M18 8v4h4" fill="#bfdbfe" />
         <path d="M12.5 19.5a3.6 3.6 0 1 0 1.2-3.4" stroke="#1d4ed8" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="m12.2 14.6.9 2.2 2.2-.7" stroke="#1d4ed8" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className={`text-[19px] font-bold tracking-[-0.03em] ${light ? "text-white" : "text-[#0b1220]"}`}>
-        relance<span className={light ? "text-[#c3d0ff]" : "text-[#2563eb]"}>facture</span>
+        relance<span className={light ? "text-[#9db8ff]" : "text-[#2563eb]"}>facture</span>
       </span>
     </span>
   );
@@ -133,10 +134,10 @@ function LogoAvis() {
   return (
     <span className="flex items-center gap-2">
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <path d="M6 5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H14l-6 5v-5H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z" fill="#14532d" />
-        <path d="m16 8.5 1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6Z" fill="#a3e635" />
+        <path d="M6 5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H14l-6 5v-5H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z" fill="#f5b544" />
+        <path d="m16 8.5 1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6Z" fill="#2a1a0e" />
       </svg>
-      <span className="text-[21px] font-extrabold tracking-[-0.04em] text-[#14532d]">avisboost</span>
+      <span className="text-[21px] font-extrabold tracking-[-0.04em]">avisboost</span>
     </span>
   );
 }
@@ -145,12 +146,12 @@ function LogoAgenda() {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <circle cx="16" cy="16" r="15" fill="none" stroke="#9f1239" strokeWidth="1.4" />
-        <circle cx="11.5" cy="20.5" r="3" fill="none" stroke="#9f1239" strokeWidth="1.6" />
-        <circle cx="20.5" cy="20.5" r="3" fill="none" stroke="#9f1239" strokeWidth="1.6" />
-        <path d="M13.4 18.3 21 7.5M18.6 18.3 11 7.5" stroke="#9f1239" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="11.5" cy="20.5" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="20.5" cy="20.5" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M13.4 18.3 21 7.5M18.6 18.3 11 7.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
-      <span className={`${fraunces.className} text-[22px] font-medium italic tracking-[-0.02em] text-[#3b0d1c]`}>Agenda Coiff</span>
+      <span className={`${fraunces.className} text-[22px] font-medium italic tracking-[-0.02em]`}>Agenda Coiff</span>
     </span>
   );
 }
@@ -159,12 +160,12 @@ function LogoMenu() {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <rect width="32" height="32" rx="8" fill="#ff6a1a" />
+        <rect width="32" height="32" rx="8" fill="#ffab5c" />
         <path d="M7 7h6v2H9v4H7Zm18 0v6h-2V9h-4V7ZM7 25v-6h2v4h4v2Zm18 0h-6v-2h4v-4h2Z" fill="#14110f" />
         <path d="M17.5 9 12 17h3.6l-1.1 6 5.5-8h-3.6Z" fill="#14110f" />
       </svg>
       <span className={`${spaceGrotesk.className} text-[20px] font-bold tracking-[-0.03em] text-white`}>
-        MENU<span className="text-[#ff6a1a]">FLASH</span>
+        MENU<span className="text-[#ffab5c]">FLASH</span>
       </span>
     </span>
   );
@@ -187,11 +188,11 @@ function LogoImmo() {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <rect width="32" height="32" rx="7" fill="#0f3d3e" />
+        <rect width="32" height="32" rx="7" fill="#24494a" />
         <path d="M6 15 16 7l10 8" stroke="#f4d6a4" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M10 17h12M10 21h12M10 25h7" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span className={`${newsreader.className} text-[23px] font-medium tracking-[-0.02em] text-[#0f3d3e]`}>
+      <span className={`${newsreader.className} text-[23px] font-medium tracking-[-0.02em]`}>
         Annonce<span className="italic">Immo</span>
       </span>
     </span>
@@ -199,9 +200,9 @@ function LogoImmo() {
 }
 
 /** A full-screen scene that plays on its own once visible and rewinds when it has left the screen. */
-function Scene({ steps, ms = 1300, children, className = "" }: { steps: number; ms?: number; className?: string; children: (stage: number, p: MotionValue<number>) => ReactNode }) {
+function Scene({ steps, ms = 1300, children, tall = false }: { steps: number; ms?: number; tall?: boolean; children: (stage: number, p: MotionValue<number>) => ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  const playing = useInView(ref, { amount: 0.5 });
+  const playing = useInView(ref, { amount: tall ? 0.4 : 0.5 });
   const near = useInView(ref);
   const p = useMotionValue(0);
   const [stage, setStage] = useState(0);
@@ -212,7 +213,7 @@ function Scene({ steps, ms = 1300, children, className = "" }: { steps: number; 
   }, [playing, stage, steps, ms]);
   useEffect(() => {
     if (!playing) return;
-    const c = animate(p, 1, { duration: 4 * (1 - p.get()), ease: "easeInOut" });
+    const c = animate(p, 1, { duration: 5 * (1 - p.get()), ease: "easeInOut" });
     return () => c.stop();
   }, [playing, p]);
   useEffect(() => {
@@ -224,7 +225,7 @@ function Scene({ steps, ms = 1300, children, className = "" }: { steps: number; 
     return () => window.clearTimeout(id);
   }, [near, p]);
   return (
-    <section ref={ref} className={`relative h-[calc(100svh-44px)] min-h-[640px] overflow-hidden ${className}`}>
+    <section ref={ref} className={`relative overflow-hidden ${tall ? "" : "h-[calc(100svh-44px)] min-h-[640px]"}`}>
       {children(stage, p)}
     </section>
   );
@@ -262,22 +263,98 @@ function Typed({ text, speed = 26 }: { text: string; speed?: number }) {
 
 const HERO = "relative flex min-h-[calc(100svh-44px)] flex-col overflow-hidden";
 
-/* ───────────────────────── section kit, dressed by each site's theme ───────────────────────── */
+/* ───────────────────────── section kit: one hue per site, one continuous light ───────────────────────── */
 
-type Theme = { bg: string; ink: string; muted: string; line: string; accent: string; on: string; panel: string; panelInk: string; display: string; r: number };
+type Theme = { bg: string; ink: string; muted: string; line: string; accent: string; on: string; card: string; cardLine: string; glow: string; display: string; r: number };
 
-function H2({ t, children, className = "" }: { t: Theme; children: ReactNode; className?: string }) {
-  return <h2 className={`${t.display} text-[44px] leading-[0.96] sm:text-[76px] ${className}`}>{children}</h2>;
+const Skin = createContext<Theme>({} as Theme);
+const useSkin = () => useContext(Skin);
+
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")`;
+
+/** A stretch of page in one light. Its sections have no background of their own, so nothing cuts between them. */
+function Act({ t, children }: { t: Theme; children: ReactNode }) {
+  const glows = [
+    [88, 14, 60],
+    [6, 34, 70],
+    [94, 56, 60],
+    [10, 78, 70],
+  ].map(([x, y, w]) => `radial-gradient(max(${w}vw, 420px) 900px at ${x}% ${y}%, ${t.glow}, transparent 70%)`);
+  return (
+    <Skin.Provider value={t}>
+      <div className="relative" style={{ color: t.ink, backgroundColor: t.bg, backgroundImage: [`linear-gradient(to bottom, ${t.bg}, transparent 700px)`, `linear-gradient(to top, ${t.bg}, transparent 900px)`, ...glows].join(",") }}>
+        <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: GRAIN }} />
+        <div className="relative">{children}</div>
+      </div>
+    </Skin.Provider>
+  );
 }
 
-function Marquee({ items, bg, ink, className = "" }: { items: string[]; bg: string; ink: string; className?: string }) {
+const FADES = {
+  top: "linear-gradient(to bottom, transparent, #000 30%)",
+  bottom: "linear-gradient(to bottom, #000 45%, transparent)",
+  both: "linear-gradient(to bottom, transparent, #000 28%, #000 70%, transparent)",
+  none: undefined,
+};
+
+/** A photograph that drifts as you scroll and melts into the page at its edges. */
+function Photo({ src, fade = "both", pos = "50% 50%", className = "", eager = false, scrim, style }: { src: string; fade?: keyof typeof FADES; pos?: string; className?: string; eager?: boolean; scrim?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], ["-5%", "5%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1.18, 1.1]);
   return (
-    <div className="overflow-hidden py-5" style={{ background: bg, color: ink }}>
-      <motion.div className={`flex w-max whitespace-nowrap ${className}`} animate={{ x: ["0%", "-50%"] }} transition={{ duration: 22, repeat: Infinity, ease: "linear" }}>
+    <div ref={ref} aria-hidden className={`absolute inset-0 overflow-hidden ${className}`} style={{ maskImage: FADES[fade], WebkitMaskImage: FADES[fade], ...style }}>
+      <motion.img src={`/images/lp/${src}.webp`} alt="" fetchPriority={eager ? "high" : "low"} decoding="async" className="size-full object-cover" style={{ y, scale, objectPosition: pos }} />
+      {scrim && <span className="absolute inset-0" style={{ background: `linear-gradient(to bottom, ${scrim})` }} />}
+    </div>
+  );
+}
+
+/** Words come into focus one after the other. */
+function Words({ children, em, className = "" }: { children: string; em?: string; className?: string }) {
+  const t = useSkin();
+  const words = (s: string, accent: boolean) =>
+    s.split(" ").map((w, i) => (
+      <span key={`${accent}${i}`}>
+        <motion.span className="inline-block" style={accent ? { color: t.accent } : undefined} variants={{ off: { opacity: 0, y: "0.45em", filter: "blur(12px)" }, on: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.9, ease: EASE } } }}>
+          {w}
+        </motion.span>{" "}
+      </span>
+    ));
+  return (
+    <motion.span initial="off" whileInView="on" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.07 }} className={`block ${className}`}>
+      {words(children, false)}
+      {em && words(em, true)}
+    </motion.span>
+  );
+}
+
+function H2({ children, em, className = "" }: { children: string; em?: string; className?: string }) {
+  const t = useSkin();
+  return (
+    <h2 className={`${t.display} text-[46px] leading-[0.98] sm:text-[80px] ${className}`}>
+      <Words em={em}>{children}</Words>
+    </h2>
+  );
+}
+
+const PAD = "relative py-24 sm:py-36";
+
+function useCard(): CSSProperties {
+  const t = useSkin();
+  return { background: t.card, border: `1px solid ${t.cardLine}`, borderRadius: t.r + 8, boxShadow: "0 40px 90px -50px rgba(0,0,0,.55)" };
+}
+
+function Marquee({ items, className = "" }: { items: string[]; className?: string }) {
+  const mask = "linear-gradient(to right, transparent, #000 18%, #000 82%, transparent)";
+  return (
+    <div className="overflow-hidden py-10 opacity-60" style={{ maskImage: mask, WebkitMaskImage: mask }}>
+      <motion.div className={`flex w-max whitespace-nowrap ${className}`} animate={{ x: ["0%", "-50%"] }} transition={{ duration: 34, repeat: Infinity, ease: "linear" }}>
         {[0, 1].map((k) => (
           <span key={k} className="flex" aria-hidden={k === 1}>
             {[...items, ...items].map((x, i) => (
-              <span key={i} className="px-6">
+              <span key={i} className="px-7">
                 {x}
               </span>
             ))}
@@ -288,42 +365,46 @@ function Marquee({ items, bg, ink, className = "" }: { items: string[]; bg: stri
   );
 }
 
-/** Before and after on the same card: drag the handle, or watch it sweep once on arrival. */
-function BeforeAfter({ t, title, before, after }: { t: Theme; title: ReactNode; before: string[]; after: string[] }) {
+/** The same place before and after: grey and dim, then lit. Drag, or watch it sweep once. */
+function BeforeAfter({ title, em, photo, pos, before, after }: { title: string; em?: string; photo: string; pos?: string; before: string[]; after: string[] }) {
+  const t = useSkin();
   const [v, setV] = useState(100);
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.5 });
   useEffect(() => {
     if (!seen) return;
-    const c = animate(100, 3, { duration: 1.8, delay: 0.7, ease: EASE, onUpdate: setV });
+    const c = animate(100, 3, { duration: 2.4, delay: 0.7, ease: EASE, onUpdate: setV });
     return () => c.stop();
   }, [seen]);
   const side = (label: string, rows: string[], good: boolean) => (
-    <div className="flex h-full flex-col px-7 pb-[72px] pt-5 sm:px-12 sm:pt-9" style={good ? { background: t.accent, color: t.on } : { background: "#d9d7d2", color: "#3d3b38" }}>
-      <p className={`${t.display} text-[34px] sm:text-[52px]`}>{label}</p>
-      <ul className="mt-4 flex flex-1 flex-col justify-around gap-2 text-[17px] leading-snug sm:text-[22px]">
-        {rows.map((r) => (
-          <li key={r} className="flex min-h-[52px] items-center gap-3">
-            {good ? <Check className="size-6 shrink-0" strokeWidth={3} /> : <X className="size-6 shrink-0" strokeWidth={3} />}
-            <span>{r}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="relative size-full text-white">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/images/lp/${photo}.webp`} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" style={{ objectPosition: pos, filter: good ? "none" : "grayscale(1) brightness(.5)" }} />
+      <span className="absolute inset-0" style={{ background: good ? "linear-gradient(to bottom, rgba(0,0,0,.05) 25%, rgba(0,0,0,.74) 66%)" : "linear-gradient(to bottom, rgba(0,0,0,.2), rgba(0,0,0,.7) 62%)" }} />
+      <div className="absolute inset-x-0 bottom-0 px-7 pb-[84px] sm:px-12">
+        <p className={`${t.display} text-[44px] sm:text-[64px]`}>{label}</p>
+        <ul className="mt-4 flex flex-col gap-3 text-[17px] leading-snug sm:text-[22px]">
+          {rows.map((r) => (
+            <li key={r} className="flex min-h-[48px] items-center gap-3">
+              {good ? <Check className="size-6 shrink-0" strokeWidth={3} /> : <X className="size-6 shrink-0 opacity-70" strokeWidth={3} />}
+              <span>{r}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
   return (
-    <section className="py-20 sm:py-28" style={{ background: t.bg, color: t.ink }}>
+    <section className={PAD}>
       <Wrap>
-        <Reveal>
-          <H2 t={t}>{title}</H2>
-        </Reveal>
-        <div ref={ref} className="relative mt-9 h-[460px] overflow-hidden" style={{ borderRadius: t.r }}>
+        <H2 em={em}>{title}</H2>
+        <div ref={ref} className="relative mt-10 h-[560px] overflow-hidden shadow-[0_60px_120px_-50px_rgba(0,0,0,0.7)]" style={{ borderRadius: t.r + 12 }}>
           <div className="absolute inset-0">{side("Après", after, true)}</div>
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - v}% 0 0)` }}>
             {side("Avant", before, false)}
           </div>
-          <span className="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 bg-white" style={{ left: `${v}%` }}>
-            <span className="absolute bottom-3 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full bg-white text-black shadow-xl">
+          <span className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-white/80 shadow-[0_0_30px_6px_rgba(255,255,255,0.45)]" style={{ left: `${v}%` }}>
+            <span className="absolute bottom-4 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full bg-white text-black shadow-xl">
               <MoveHorizontal className="size-6" />
             </span>
           </span>
@@ -334,27 +415,25 @@ function BeforeAfter({ t, title, before, after }: { t: Theme; title: ReactNode; 
   );
 }
 
-function Steps({ t, title, steps }: { t: Theme; title: ReactNode; steps: [string, string][] }) {
+function Steps({ title, em, steps }: { title: string; em?: string; steps: [string, string][] }) {
+  const t = useSkin();
+  const ref = useRef<HTMLOListElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 70%", "end 60%"] });
   return (
-    <section className="py-20 sm:py-28" style={{ background: t.bg, color: t.ink }}>
+    <section className={PAD}>
       <Wrap>
-        <Reveal>
-          <H2 t={t}>{title}</H2>
-        </Reveal>
-        <ol className="relative mt-12">
-          <motion.span initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1.6, ease: EASE }} className="absolute bottom-10 left-[27px] top-6 w-1 origin-top" style={{ background: t.accent }} />
+        <H2 em={em}>{title}</H2>
+        <ol ref={ref} className="relative mt-14 pl-9 sm:pl-14">
+          <span className="absolute inset-y-2 left-[3px] w-px" style={{ background: t.line }} />
+          <motion.span className="absolute inset-y-2 left-[2px] w-[3px] origin-top rounded-full" style={{ scaleY: scrollYProgress, background: t.accent, boxShadow: `0 0 24px 2px ${t.accent}` }} />
           {steps.map(([a, b], i) => (
-            <li key={a} className="relative pb-11 last:pb-0">
-              <Reveal delay={i * 0.12} className="flex gap-5">
-                <span className={`${t.display} flex size-14 shrink-0 items-center justify-center rounded-full text-[26px]`} style={{ background: t.accent, color: t.on }}>
-                  {i + 1}
+            <li key={a} className="pb-14 last:pb-0">
+              <Reveal>
+                <b className="block text-[29px] leading-[1.05] tracking-[-0.035em] sm:text-[44px]">{a}</b>
+                <span className="mt-3 block max-w-xl text-[18px] leading-snug sm:text-[21px]" style={{ color: t.muted }}>
+                  {b}
                 </span>
-                <span className="pt-2">
-                  <b className="block text-[25px] leading-tight tracking-[-0.03em] sm:text-[34px]">{a}</b>
-                  <span className="mt-2 block max-w-xl text-[18px] leading-snug" style={{ color: t.muted }}>
-                    {b}
-                  </span>
-                </span>
+                {i < steps.length - 1 && <span className="sr-only">Puis</span>}
               </Reveal>
             </li>
           ))}
@@ -364,73 +443,115 @@ function Steps({ t, title, steps }: { t: Theme; title: ReactNode; steps: [string
   );
 }
 
-function Calc({ t, title, label, min, max, start, compute, unit, note }: { t: Theme; title: ReactNode; label: (n: number) => string; min: number; max: number; start: number; compute: (n: number) => number; unit: string; note: string }) {
+function Calc({ title, label, min, max, start, compute, unit, note }: { title: string; label: (n: number) => string; min: number; max: number; start: number; compute: (n: number) => number; unit: string; note: string }) {
+  const t = useSkin();
   const [n, setN] = useState(start);
   return (
-    <section className="py-20 sm:py-28" style={{ background: t.panel, color: t.panelInk }}>
-      <Wrap>
-        <Reveal>
-          <H2 t={t}>{title}</H2>
-        </Reveal>
+    <section className={PAD}>
+      <Wrap className="text-center">
+        <H2>{title}</H2>
         <Reveal delay={0.1} className="mt-10">
-          <p className={`${t.display} text-[min(27vw,190px)] leading-[0.85] tabular-nums`} style={{ color: t.accent }}>
+          <p className={`${t.display} bg-clip-text text-[min(31vw,230px)] leading-[1.02] tabular-nums text-transparent`} style={{ backgroundImage: `linear-gradient(to bottom, ${t.ink}, ${t.accent} 85%)` }}>
             {Math.round(compute(n)).toLocaleString("fr-FR")}
           </p>
-          <p className="mt-3 text-[22px] font-semibold leading-tight sm:text-[30px]">{unit}</p>
-          <label className="mt-10 block text-[18px]">
+          <p className="text-[22px] font-semibold leading-tight sm:text-[30px]">{unit}</p>
+          <label className="mx-auto mt-10 block max-w-xl text-[18px]">
             {label(n)}
             <input type="range" min={min} max={max} value={n} onChange={(e) => setN(Number(e.target.value))} className="mt-4 block h-11 w-full cursor-pointer [touch-action:pan-y]" style={{ accentColor: t.accent }} />
           </label>
-          <p className="mt-3 text-[15px] opacity-75">{note}</p>
+          <p className="mt-3 text-[15px]" style={{ color: t.muted }}>
+            {note}
+          </p>
         </Reveal>
       </Wrap>
     </section>
   );
 }
 
-/** Full-bleed coloured blocks, one capability each, with its own small working demo. */
-function Showcase({ t, items }: { t: Theme; items: { title: string; text: string; demo: ReactNode; bg: string; ink: string }[] }) {
+/** One capability and its small working demo. */
+function Show({ title, em, text, demo, flip = false }: { title: string; em?: string; text: string; demo: ReactNode; flip?: boolean }) {
+  const t = useSkin();
   return (
-    <>
-      {items.map((it, i) => (
-        <section key={it.title} className="py-16 sm:py-28" style={{ background: it.bg, color: it.ink }}>
-          <Wrap className="grid items-center gap-9 lg:grid-cols-2 lg:gap-16">
-            <Reveal className={i % 2 ? "lg:order-2" : ""}>
-              <H2 t={t}>{it.title}</H2>
-              <p className="mt-4 max-w-md text-[19px] leading-snug opacity-85">{it.text}</p>
-            </Reveal>
-            <Reveal delay={0.1}>{it.demo}</Reveal>
-          </Wrap>
-        </section>
-      ))}
-    </>
-  );
-}
-
-function Final({ t, title, cta }: { t: Theme; title: ReactNode; cta: string }) {
-  return (
-    <section className="flex min-h-[80svh] flex-col justify-center py-20 text-center" style={{ background: t.accent, color: t.on }}>
-      <Wrap>
-        <Reveal>
-          <h2 className={`${t.display} text-[60px] leading-[0.9] sm:text-[130px]`}>{title}</h2>
-          <Cta className="mt-9 w-full max-w-sm" style={{ background: t.on, color: t.accent, borderRadius: t.r }}>
-            {cta} <ArrowRight className="size-5" />
-          </Cta>
+    <section className={PAD}>
+      <Wrap className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
+        <div className={flip ? "lg:order-2" : ""}>
+          <H2 em={em}>{title}</H2>
+          <Reveal delay={0.15}>
+            <p className="mt-5 max-w-md text-[19px] leading-snug" style={{ color: t.muted }}>
+              {text}
+            </p>
+          </Reveal>
+        </div>
+        <Reveal delay={0.1} y={50}>
+          {demo}
         </Reveal>
       </Wrap>
     </section>
   );
 }
 
-/* Small demos used inside Showcase. */
-
-const CARD = "w-full rounded-[26px] bg-white p-5 text-[#15161a] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.5)]";
-
-function Chat({ msgs, tint }: { msgs: [boolean, string][]; tint: string }) {
+/** The page passes from one light to the other inside a photograph: both edges carry the colour of the act they touch. */
+function Bridge({ from, to, photo, pos, light, children, tall = false }: { from: Theme; to: Theme; photo?: string; pos?: string; light: number; children: ReactNode; tall?: boolean }) {
   return (
-    <motion.div initial="off" whileInView="on" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.55 }} className="mx-auto flex w-full max-w-[400px] flex-col gap-3 rounded-[44px] border-[9px] border-[#15161a] bg-white px-4 pb-8 pt-9 text-[17px] leading-snug text-[#15161a]">
+    <div className={`relative ${tall ? "min-h-[max(128svh,980px)]" : "min-h-[115svh]"}`} style={{ background: `linear-gradient(to bottom, ${from.bg}, ${to.bg})` }}>
+      {photo && <Photo src={photo} pos={pos} />}
+      <motion.div aria-hidden className="absolute inset-0" initial={false} animate={{ opacity: 1 - light }} transition={{ duration: 1.6, ease: "easeInOut" }} style={{ background: `linear-gradient(to bottom, ${from.bg}, ${from.bg}cc 70%, transparent)` }} />
+      <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: GRAIN }} />
+      {children}
+    </div>
+  );
+}
+
+/** Closing shot: the photograph opens from a window to the full width of the screen. */
+function Final({ photo, pos, tint = "0,0,0", title, cta }: { photo: string; pos?: string; tint?: string; title: string; cta: string }) {
+  const t = useSkin();
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 95%", "start 10%"] });
+  const clipPath = useTransform(scrollYProgress, (v) => `inset(${(1 - v) * 12}% ${(1 - v) * 16}% ${(1 - v) * 22}% round ${(1 - v) * 48}px)`);
+  return (
+    <section ref={ref} className="relative min-h-[100svh]">
+      <motion.div className="absolute inset-0" style={{ clipPath }}>
+        <Photo src={photo} pos={pos} fade="bottom" scrim={`rgba(${tint},.5), rgba(${tint},.28) 60%, transparent`} />
+      </motion.div>
+      <Wrap className="relative flex min-h-[86svh] flex-col items-center justify-center text-center text-white">
+        <h2 className={`${t.display} text-[60px] leading-[0.92] [text-shadow:0_4px_50px_rgba(0,0,0,0.5)] sm:text-[140px]`}>
+          <Words>{title}</Words>
+        </h2>
+        <Cta className="mt-10 w-full max-w-sm bg-white text-[#111]" style={{ borderRadius: t.r }}>
+          {cta} <ArrowRight className="size-5" />
+        </Cta>
+      </Wrap>
+    </section>
+  );
+}
+
+function PriceGlow({ children }: { children: ReactNode }) {
+  const t = useSkin();
+  return (
+    <section data-prix className={`${PAD} overflow-x-clip px-5`}>
+      <span aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(min(80vw, 620px) 50% at 50% 50%, ${t.accent}4d, transparent)` }} />
+      <div className="relative">{children}</div>
+    </section>
+  );
+}
+
+function Questions({ items }: { items: { q: string; a: string }[] }) {
+  const t = useSkin();
+  return (
+    <Wrap className="max-w-4xl py-20">
+      <Faq line={t.line} text={t.ink} muted={t.muted} open={t.accent} items={items} />
+    </Wrap>
+  );
+}
+
+/* Small demos. */
+
+function Chat({ msgs }: { msgs: [boolean, string][] }) {
+  const t = useSkin();
+  return (
+    <motion.div initial="off" whileInView="on" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.6 }} className="mx-auto flex w-full max-w-[420px] flex-col gap-3 px-5 pb-8 pt-9 text-[17px] leading-snug" style={{ ...useCard(), borderRadius: 44 }}>
       {msgs.map(([me, x]) => (
-        <motion.p key={x} variants={{ off: { opacity: 0, y: 24, scale: 0.9 }, on: { opacity: 1, y: 0, scale: 1 } }} className={`max-w-[84%] rounded-[22px] px-4 py-3 ${me ? "self-end rounded-br-[5px]" : "self-start rounded-bl-[5px] bg-[#ececf0]"}`} style={me ? { background: tint } : undefined}>
+        <motion.p key={x} variants={{ off: { opacity: 0, y: 24, scale: 0.92, filter: "blur(8px)" }, on: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" } }} transition={{ duration: 0.6, ease: EASE }} className={`max-w-[84%] rounded-[22px] px-4 py-3 ${me ? "self-end rounded-br-[5px]" : "self-start rounded-bl-[5px]"}`} style={me ? { background: t.accent, color: t.on } : { background: t.line }}>
           {x}
         </motion.p>
       ))}
@@ -438,62 +559,78 @@ function Chat({ msgs, tint }: { msgs: [boolean, string][]; tint: string }) {
   );
 }
 
-function Bars({ data, color, note }: { data: [string, number][]; color: string; note: string }) {
+function Bars({ data, note }: { data: [string, number][]; note: string }) {
+  const t = useSkin();
   const max = Math.max(...data.map((d) => d[1]));
   return (
-    <div className={CARD}>
-      <motion.div initial="off" whileInView="on" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.09 }} className="flex h-[250px] items-end gap-2.5">
-        {data.map(([l, v], i) => (
+    <div className="p-6" style={useCard()}>
+      <motion.div initial="off" whileInView="on" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.1 }} className="flex h-[270px] items-end gap-3">
+        {data.map(([l, v]) => (
           <div key={l} className="flex h-full flex-1 flex-col justify-end text-center">
-            <b className="text-[16px] tabular-nums">{v}</b>
-            <motion.span variants={{ off: { scaleY: 0 }, on: { scaleY: 1 } }} transition={{ duration: 0.7, ease: EASE }} className="mt-1 block origin-bottom rounded-t-[8px]" style={{ height: `${(v / max) * 76}%`, background: color, opacity: 0.4 + (0.6 * (i + 1)) / data.length }} />
-            <span className="mt-2 text-[14px] text-[#5d606b]">{l}</span>
+            <b className="text-[17px] tabular-nums">{v}</b>
+            <motion.span variants={{ off: { scaleY: 0 }, on: { scaleY: 1 } }} transition={{ duration: 1, ease: EASE }} className="mt-1 block origin-bottom rounded-t-[10px]" style={{ height: `${(v / max) * 76}%`, background: `linear-gradient(to bottom, ${t.accent}, ${t.accent}22)` }} />
+            <span className="mt-2 text-[14px]" style={{ color: t.muted }}>
+              {l}
+            </span>
           </div>
         ))}
       </motion.div>
-      <p className="mt-3 text-[14px] text-[#5d606b]">{note}</p>
+      <p className="mt-3 text-[14px]" style={{ color: t.muted }}>
+        {note}
+      </p>
     </div>
   );
 }
 
-function Rows({ rows, color }: { rows: [string, string][]; color: string }) {
+function Rows({ rows }: { rows: [string, string][] }) {
+  const t = useSkin();
   return (
-    <motion.ul initial="off" whileInView="on" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.28 }} className={CARD}>
+    <motion.ul initial="off" whileInView="on" viewport={{ once: true, amount: 0.4 }} transition={{ staggerChildren: 0.22 }} className="px-6 py-3" style={useCard()}>
       {rows.map(([a, b], i) => (
-        <li key={a} className={`flex min-h-[70px] items-center gap-4 ${i ? "border-t border-[#e6e6ea]" : ""}`}>
-          <motion.span variants={{ off: { scale: 0 }, on: { scale: 1 } }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="flex size-9 shrink-0 items-center justify-center rounded-full text-white" style={{ background: color }}>
-            <Check className="size-5" strokeWidth={3} />
-          </motion.span>
+        <motion.li key={a} variants={{ off: { opacity: 0, x: 40 }, on: { opacity: 1, x: 0 } }} transition={{ duration: 0.7, ease: EASE }} className="flex min-h-[78px] items-center gap-4" style={i ? { borderTop: `1px solid ${t.line}` } : undefined}>
+          <span className="size-2.5 shrink-0 rounded-full" style={{ background: t.accent, boxShadow: `0 0 16px 3px ${t.accent}88` }} />
           <span className="py-2 leading-tight">
             <b className="block text-[18px]">{a}</b>
-            <span className="mt-0.5 block text-[16px] text-[#5d606b]">{b}</span>
+            <span className="mt-1 block text-[16px]" style={{ color: t.muted }}>
+              {b}
+            </span>
           </span>
-        </li>
+        </motion.li>
       ))}
     </motion.ul>
   );
 }
 
 /** Tap an option, the answer rewrites itself. */
-function Pick({ options, color, on = "#fff" }: { options: [string, string][]; color: string; on?: string }) {
+function Pick({ options }: { options: [string, string][] }) {
+  const t = useSkin();
+  const id = useId();
   const [i, setI] = useState(0);
   return (
-    <div className={CARD}>
+    <div className="p-6" style={useCard()}>
       <div className="flex flex-wrap gap-2">
         {options.map(([l], k) => (
-          <button key={l} type="button" aria-pressed={k === i} onClick={() => setI(k)} className="min-h-[46px] rounded-full px-4 text-[16px] font-semibold transition-colors" style={k === i ? { background: color, color: on } : { background: "#ececf0" }}>
-            {l}
+          <button key={l} type="button" aria-pressed={k === i} onClick={() => setI(k)} className="relative min-h-[46px] rounded-full px-4 text-[16px] font-semibold" style={{ background: t.line }}>
+            {k === i && <motion.span layoutId={id} transition={{ duration: 0.45, ease: EASE }} className="absolute inset-0 rounded-full" style={{ background: t.accent }} />}
+            <span className="relative transition-colors duration-300" style={k === i ? { color: t.on } : undefined}>
+              {l}
+            </span>
           </button>
         ))}
       </div>
-      <p className="mt-5 min-h-[168px] text-[21px] font-medium leading-snug">
+      <p className="mt-6 min-h-[176px] text-[22px] font-medium leading-snug">
         <Typed key={i} text={options[i][1]} speed={16} />
       </p>
     </div>
   );
 }
 
-/* ───────────────────────── 1. RelanceFacture: papers get stamped ───────────────────────── */
+/* Themes. */
+
+const night = (o: Partial<Theme> & Pick<Theme, "bg" | "accent" | "on" | "glow" | "display">): Theme => ({ ink: "#ffffff", muted: "rgba(255,255,255,.72)", line: "rgba(255,255,255,.13)", card: "rgba(255,255,255,.06)", cardLine: "rgba(255,255,255,.13)", r: 18, ...o });
+const day = (o: Partial<Theme> & Pick<Theme, "bg" | "ink" | "muted" | "accent" | "glow" | "display">): Theme => ({ on: "#ffffff", line: "rgba(30,15,10,.12)", card: "rgba(255,255,255,.78)", cardLine: "rgba(255,255,255,.9)", r: 18, ...o });
+
+/* ───────────────────────── 1. RelanceFacture: a long night, then the money comes in with the sun ───────────────────────── */
 
 const INVOICES = [
   { c: "Studio Lumen", n: "F-2026-118", a: 1200 },
@@ -502,43 +639,33 @@ const INVOICES = [
 ];
 
 function InvoiceStack() {
-  const tick = useTick(6, 1000);
+  const tick = useTick(6, 1300);
   const current = Math.floor(tick / 2);
   const stamped = tick % 2 === 1;
   const total = INVOICES.slice(0, current + (stamped ? 1 : 0)).reduce((s, i) => s + i.a, 0);
   return (
-    <div className="relative mx-auto h-[350px] w-full max-w-[420px]">
+    <div className="relative mx-auto h-[340px] w-full max-w-[420px] [perspective:1100px]">
       {INVOICES.map((inv, k) => {
         const pos = (k - current + 3) % 3;
         return (
           <motion.div
             key={inv.n}
             style={{ zIndex: 3 - pos }}
-            animate={pos === 2 ? { x: [0, 330, 0], y: -52, scale: 0.86, rotate: [-4, 16, -9] } : { x: 0, y: pos * -26, scale: 1 - pos * 0.07, rotate: [-4, 5][pos] }}
+            animate={pos === 2 ? { x: [0, 340, 0], y: -56, scale: 0.84, rotateY: [-14, 30, -14], rotateZ: 3, opacity: [1, 0, 0.55] } : { x: 0, y: pos * -30, scale: 1 - pos * 0.08, rotateY: -14, rotateZ: 3, opacity: 1 - pos * 0.2 }}
             initial={false}
-            transition={{ duration: 0.55, ease: EASE }}
-            className="absolute inset-x-6 top-14 h-[260px] rounded-[6px] bg-white p-6 text-[#0b1220] shadow-[0_30px_60px_-20px_rgba(2,10,60,0.6)]"
+            transition={{ duration: 0.9, ease: EASE }}
+            className="absolute inset-x-7 top-14 h-[250px] rounded-[16px] bg-[linear-gradient(140deg,#ffffff,#d9e2ff)] p-6 text-[#0d1330] shadow-[0_50px_90px_-20px_rgba(0,0,0,0.8)]"
           >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-[13px] text-[#64748b]">Facture {inv.n}</p>
-                <p className="mt-0.5 text-[20px] font-bold tracking-[-0.03em]">{inv.c}</p>
-              </div>
-              <span className="size-9 rounded-full bg-[#1b3bff]" />
-            </div>
+            <p className="text-[13px] text-[#4b5578]">Facture {inv.n}</p>
+            <p className="mt-0.5 text-[21px] font-bold tracking-[-0.03em]">{inv.c}</p>
             <div className="mt-5 space-y-2.5">
               {[88, 72, 54].map((w) => (
-                <span key={w} className="block h-2 rounded-full bg-[#e8ecf5]" style={{ width: `${w}%` }} />
+                <span key={w} className="block h-2 rounded-full bg-[#0d1330]/10" style={{ width: `${w}%` }} />
               ))}
             </div>
-            <p className="mt-6 text-[40px] font-bold leading-none tracking-[-0.05em]">{inv.a.toLocaleString("fr-FR")} €</p>
+            <p className="mt-6 text-[42px] font-bold leading-none tracking-[-0.05em]">{inv.a.toLocaleString("fr-FR")} €</p>
             {pos === 0 && stamped && (
-              <motion.span
-                initial={{ scale: 1.5, opacity: 0, rotate: -22 }}
-                animate={{ scale: 1, opacity: 1, rotate: -14 }}
-                transition={{ type: "spring", stiffness: 520, damping: 30 }}
-                className="absolute right-4 top-[92px] rounded-[10px] border-[5px] border-[#0a9f4b] bg-white/80 px-4 py-1 text-[34px] font-black uppercase tracking-[-0.02em] text-[#0a9f4b]"
-              >
+              <motion.span initial={{ scale: 1.6, opacity: 0, rotate: -20 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ type: "spring", stiffness: 420, damping: 26 }} className="absolute right-5 top-[88px] rounded-[10px] border-[4px] border-[#2747e8] bg-white/70 px-4 py-1 text-[32px] font-black uppercase tracking-[-0.02em] text-[#2747e8]">
                 Payée
               </motion.span>
             )}
@@ -546,7 +673,7 @@ function InvoiceStack() {
         );
       })}
       <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center">
-        <span className="flex items-baseline gap-2 rounded-full bg-[#0b1220] px-5 py-3 text-white shadow-2xl">
+        <span className="flex items-baseline gap-2 rounded-full border border-white/20 bg-[#0a1130]/80 px-5 py-3 backdrop-blur-md">
           <span className="text-[14px] text-white/70">Encaissé</span>
           <motion.b key={total} initial={{ y: 8, opacity: 0.3 }} animate={{ y: 0, opacity: 1 }} className="text-[22px] tabular-nums tracking-[-0.03em]">
             {total.toLocaleString("fr-FR")} €
@@ -558,160 +685,99 @@ function InvoiceStack() {
 }
 
 const RELANCES = [
-  { day: "J+1", bg: "#dfe8ff", ink: "#0b1220", m: "Bonjour, petit rappel pour la facture F-2026-118. Tout est en ordre de votre côté ?" },
-  { day: "J+7", bg: "#ffd84d", ink: "#0b1220", m: "Sauf erreur, la facture est toujours en attente. Vous pouvez la régler ici en un clic." },
-  { day: "J+15", bg: "#ff5a36", ink: "#1a0702", m: "Dernier rappel avant mise en demeure. Le lien de paiement est toujours actif." },
-  { day: "Payé.", bg: "#0a9f4b", ink: "#ffffff", m: "" },
+  ["J+1", "Bonjour, petit rappel pour la facture F-2026-118. Tout est en ordre de votre côté ?"],
+  ["J+7", "Sauf erreur, la facture est toujours en attente. Vous pouvez la régler ici en un clic."],
+  ["J+15", "Dernier rappel avant mise en demeure. Le lien de paiement est toujours actif."],
+  ["Payé.", "Studio Lumen a payé 1 200 €"],
 ];
 
 function RelanceFacture({ price, url }: Props) {
-  const line = "#dde3ee";
-  const muted = "#5b6475";
-  const t: Theme = { bg: "#ffffff", ink: "#0b1220", muted, line, accent: "#1b3bff", on: "#ffffff", panel: "#0b1220", panelInk: "#ffffff", display: "font-bold tracking-[-0.055em]", r: 18 };
+  const display = "font-bold tracking-[-0.055em]";
+  const A = night({ bg: "#080b1c", accent: "#9db8ff", on: "#080b1c", glow: "rgba(72,96,220,.30)", display });
+  const B = day({ bg: "#fbefe6", ink: "#0d1330", muted: "#545a75", accent: "#2747e8", glow: "rgba(255,196,160,.55)", display });
   return (
-    <div className={`${interTight.className} bg-white text-[#0b1220]`}>
-      <div className={`${HERO} bg-[#1b3bff] text-white`}>
-        <Wrap className="flex items-center justify-between py-4">
-          <LogoRelance light />
-          <Cta className="!min-h-[42px] rounded-full bg-white !px-4 !text-[14px] text-[#1b3bff]">Essayer</Cta>
-        </Wrap>
-        <Wrap className="grid flex-1 items-center gap-6 pb-8 pt-4 lg:grid-cols-2">
-          <div>
-            <h1 className="text-[60px] font-bold leading-[0.9] tracking-[-0.06em] sm:text-[104px]">
-              Payé.
-              <br />
-              Sans relancer.
-            </h1>
-            <p className="mt-4 max-w-md text-[18px] leading-snug text-white/85">Tes factures en retard se relancent toutes seules, jusqu&apos;au virement.</p>
-            <Cta className="mt-6 rounded-[14px] bg-white text-[#1b3bff] max-lg:!hidden">
+    <div className={interTight.className}>
+      <Act t={A}>
+        <div className={HERO}>
+          <Photo src="relance-dusk" fade="bottom" eager scrim="rgba(8,11,28,.55),rgba(8,11,28,.15) 35%" />
+          <Wrap className="relative flex items-center justify-between py-4">
+            <LogoRelance light />
+            <Cta className="!min-h-[42px] rounded-full border border-white/25 bg-white/10 !px-4 !text-[14px] backdrop-blur-md">Essayer</Cta>
+          </Wrap>
+          <Wrap className="relative grid flex-1 items-center gap-4 pb-6 pt-2 lg:grid-cols-2">
+            <div>
+              <h1 className="text-[min(15.2vw,62px)] font-bold leading-[0.92] tracking-[-0.06em] sm:text-[112px]">
+                <Words>Payé.</Words>
+                <Words>Sans relancer.</Words>
+              </h1>
+              <p className="mt-4 max-w-md text-[18px] leading-snug text-white/85">Tes factures en retard se relancent toutes seules, jusqu&apos;au virement.</p>
+              <Cta className="mt-7 rounded-[16px] bg-white text-[#0d1330] max-lg:!hidden">
+                Essayer 14 jours gratuits <ArrowRight className="size-5" />
+              </Cta>
+            </div>
+            <InvoiceStack />
+          </Wrap>
+          <Wrap className="relative pb-6 lg:hidden">
+            <Cta className="w-full rounded-[16px] bg-white text-[#0d1330]">
               Essayer 14 jours gratuits <ArrowRight className="size-5" />
             </Cta>
-          </div>
-          <InvoiceStack />
-        </Wrap>
-        <Wrap className="pb-6 lg:hidden">
-          <Cta className="w-full rounded-[14px] bg-white text-[#1b3bff]">
-            Essayer 14 jours gratuits <ArrowRight className="size-5" />
-          </Cta>
-        </Wrap>
-      </div>
+          </Wrap>
+        </div>
+        <Marquee items={["Freelances", "Artisans", "Agences", "Consultants", "Photographes", "Studios"]} className="text-[26px] font-semibold tracking-[-0.03em]" />
+        <Show title="Tu choisis" em="le ton." text="Cordial avec un bon client, ferme avec un habitué du retard. Touche pour essayer." demo={<Pick options={[["Cordial", "Bonjour Paul, j'espère que tout va bien. Je me permets un petit rappel pour la facture de mars."], ["Ferme", "Bonjour Paul, la facture de mars est échue depuis 7 jours. Merci de la régler cette semaine."], ["Dernier rappel", "Bonjour Paul, sans règlement sous 8 jours, je devrai engager une mise en demeure."]]} />} />
+        <Show flip title="Tu vois tout" em="arriver." text="Un seul écran : ce qui est payé, ce qui est relancé, ce qui reste à venir." demo={<Rows rows={[["Studio Lumen, 1 200 €", "Payée ce matin par carte"], ["Atelier Nord, 680 €", "Relancée hier, lien ouvert"], ["Maison Clé, 2 450 €", "Prochaine relance jeudi"], ["Café Nino, 340 €", "En pause, à ta demande"]]} />} />
+      </Act>
 
-      <Marquee items={["Freelances", "Artisans", "Agences", "Consultants", "Photographes", "Studios"]} bg="#0b1220" ink="#ffffff" className="text-[24px] font-semibold tracking-[-0.03em]" />
-
-      <Scene steps={4}>
-        {(s) => {
-          const r = RELANCES[s];
-          return (
-            <motion.div animate={{ backgroundColor: r.bg, color: r.ink }} initial={false} transition={{ duration: 0.45 }} className="absolute inset-0 flex flex-col justify-center">
-              <Wrap className="grid items-center gap-6 lg:grid-cols-2">
-                <div>
-                  <p className="text-[19px] font-semibold">{s < 3 ? "La relance part toute seule" : "Et ton argent arrive"}</p>
-                  <motion.p key={r.day} initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.45, ease: EASE }} className="text-[116px] font-bold leading-[0.95] tracking-[-0.07em] sm:text-[200px]">
-                    {r.day}
-                  </motion.p>
-                </div>
-                <div className="flex h-[356px] flex-col gap-3">
-                  {RELANCES.slice(0, Math.min(s + 1, 3)).map((x, i) => (
-                    <motion.div key={x.day} initial={{ opacity: 0, y: 40, scale: 0.94 }} animate={{ opacity: i === s || s === 3 ? 1 : 0.62, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 26 }} className="rounded-[20px] rounded-bl-[4px] bg-white p-4 text-[16px] leading-snug text-[#0b1220]">
-                      {x.m}
-                    </motion.div>
-                  ))}
-                  {s === 3 && (
-                    <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 20 }} className="flex items-center gap-3 rounded-[20px] bg-[#0b1220] p-4 text-white">
-                      <Check className="size-7 shrink-0 text-[#4ade80]" strokeWidth={3} />
-                      <span className="text-[17px] font-semibold">Studio Lumen a payé 1 200 €</span>
-                    </motion.div>
-                  )}
-                </div>
+      <Scene steps={4} ms={1700} tall>
+        {(s) => (
+          <Bridge from={A} to={B} photo="relance-dawn" pos="34% 50%" light={[0.12, 0.34, 0.6, 1][s]}>
+            <motion.div initial={false} animate={{ color: s === 3 ? "#0d1330" : "#ffffff" }} transition={{ duration: 1.2 }} className="absolute inset-x-0 top-[34%]">
+              <Wrap>
+                <p className="text-[19px] font-semibold">{s < 3 ? "La relance part toute seule" : "Et ton argent arrive"}</p>
+                <motion.p key={s} initial={{ y: 40, opacity: 0, filter: "blur(16px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.9, ease: EASE }} className="text-[min(31vw,240px)] font-bold leading-[1] tracking-[-0.07em]">
+                  {RELANCES[s][0]}
+                </motion.p>
+                <motion.p key={`m${s}`} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }} className={`mt-5 max-w-md rounded-[22px] p-5 text-[18px] leading-snug backdrop-blur-xl ${s === 3 ? "bg-white/75 font-semibold" : "border border-white/20 bg-white/10"}`}>
+                  {RELANCES[s][1]}
+                </motion.p>
               </Wrap>
             </motion.div>
-          );
-        }}
+          </Bridge>
+        )}
       </Scene>
-      <BeforeAfter
-        t={t}
-        title="Récupère tes soirées."
-        before={["Un tableur à vérifier chaque semaine", "Le message gênant que tu repousses", "Des factures oubliées depuis des mois"]}
-        after={["Chaque facture est suivie toute seule", "Le bon mot part au bon moment", "Tu es prévenu dès que l'argent arrive"]}
-      />
 
-      <section className="py-20 sm:py-28">
-        <Wrap>
-          <Reveal>
-            <h2 className="max-w-3xl text-[44px] font-bold leading-[0.98] tracking-[-0.05em] sm:text-[72px]">Ton client croit que c&apos;est toi.</h2>
-          </Reveal>
-          <ul className="mt-10">
-            {[
-              [Send, "Envoyé depuis ton adresse", "Ta signature, ton ton, ton nom."],
-              [Zap, "Un lien pour payer dans chaque message", "Carte ou virement, sans créer de compte."],
-              [Clock, "En pause quand tu veux", "Un client t'a prévenu ? Un geste, et la relance attend."],
-            ].map(([Icon, t, d]) => {
-              const I = Icon as typeof Send;
-              return (
-                <li key={t as string} style={{ borderTop: `1px solid ${line}` }}>
-                  <Reveal className="flex gap-5 py-6">
-                    <I className="mt-1 size-7 shrink-0 text-[#1b3bff]" />
-                    <span>
-                      <b className="block text-[22px] leading-tight tracking-[-0.03em] sm:text-[28px]">{t as string}</b>
-                      <span className="mt-1.5 block text-[17px]" style={{ color: muted }}>
-                        {d as string}
-                      </span>
-                    </span>
-                  </Reveal>
+      <Act t={B}>
+        <Steps title="Prêt avant la fin de" em="ton café." steps={[["Importe tes factures", "Un fichier ou ton outil de facturation : tout arrive d'un coup."], ["Valide tes trois messages", "Ils sont déjà écrits. Garde-les ou mets-les à ta façon."], ["Retourne travailler", "Tu reçois une notification à chaque paiement."]]} />
+        <BeforeAfter title="Récupère" em="tes soirées." photo="relance-lake" before={["Un tableur à vérifier chaque semaine", "Le message gênant que tu repousses", "Des factures oubliées depuis des mois"]} after={["Chaque facture est suivie toute seule", "Le bon mot part au bon moment", "Tu es prévenu dès que l'argent arrive"]} />
+        <Show title="Et ta trésorerie" em="respire." text="Suis tes encaissements mois par mois, sans ouvrir un tableur." demo={<Bars note="Exemple d'encaissements, en centaines d'euros" data={[["Jan", 12], ["Fév", 15], ["Mar", 21], ["Avr", 26], ["Mai", 33], ["Juin", 38]]} />} />
+        <Calc title="Combien d'heures tu perds ?" label={(n) => `${n} factures en retard par mois`} min={1} max={30} start={8} compute={(n) => n * 0.75} unit="heures rendues chaque mois" note="Calcul : 3 relances de 15 minutes par facture." />
+        <PriceGlow>
+          <Reveal className="mx-auto max-w-md">
+            <div className="relative -rotate-2 rounded-[18px] bg-white p-7 shadow-[0_60px_110px_-40px_rgba(39,71,232,0.6)]">
+              <div className="flex justify-between text-[14px] text-[#545a75]">
+                <span>Facture n° 001</span>
+                <span>À ton nom</span>
+              </div>
+              <p className="mt-5 text-[88px] font-bold leading-none tracking-[-0.07em]">{price} €</p>
+              <p className="mt-1 text-[17px] text-[#545a75]">par mois, la seule que tu paieras avec plaisir.</p>
+              <ul className="mt-6 text-[16px]">
+                {["Factures et clients illimités", "Relances e-mail et SMS", "Lien de paiement intégré"].map((x) => (
+                  <li key={x} className="flex justify-between border-t border-dashed border-[#0d1330]/15 py-3">
+                    {x} <span className="font-semibold">inclus</span>
+                  </li>
+                ))}
+                <li className="flex justify-between border-t-2 border-[#0d1330] py-3 text-[18px] font-bold">
+                  À payer aujourd&apos;hui <span>0 €</span>
                 </li>
-              );
-            })}
-          </ul>
-        </Wrap>
-      </section>
-
-      <Showcase
-        t={t}
-        items={[
-          { title: "Tu choisis le ton.", text: "Cordial avec un bon client, ferme avec un habitué du retard. Touche pour essayer.", bg: "#ffd84d", ink: "#0b1220", demo: <Pick color="#1b3bff" options={[["Cordial", "Bonjour Paul, j'espère que tout va bien. Je me permets un petit rappel pour la facture de mars."], ["Ferme", "Bonjour Paul, la facture de mars est échue depuis 7 jours. Merci de la régler cette semaine."], ["Dernier rappel", "Bonjour Paul, sans règlement sous 8 jours, je devrai engager une mise en demeure."]]} /> },
-          { title: "Tu vois tout arriver.", text: "Un seul écran : ce qui est payé, ce qui est relancé, ce qui reste à venir.", bg: "#0b1220", ink: "#ffffff", demo: <Rows color="#0a9f4b" rows={[["Studio Lumen, 1 200 €", "Payée ce matin par carte"], ["Atelier Nord, 680 €", "Relancée hier, lien ouvert"], ["Maison Clé, 2 450 €", "Prochaine relance jeudi"], ["Café Nino, 340 €", "En pause, à ta demande"]]} /> },
-          { title: "Et ta trésorerie respire.", text: "Suis tes encaissements mois par mois, sans ouvrir un tableur.", bg: "#dfe8ff", ink: "#0b1220", demo: <Bars color="#1b3bff" note="Exemple d'encaissements, en centaines d'euros" data={[["Jan", 12], ["Fév", 15], ["Mar", 21], ["Avr", 26], ["Mai", 33], ["Juin", 38]]} /> },
-        ]}
-      />
-      <Steps t={t} title="Prêt avant la fin de ton café." steps={[["Importe tes factures", "Un fichier ou ton outil de facturation : tout arrive d'un coup."], ["Valide tes trois messages", "Ils sont déjà écrits. Garde-les ou mets-les à ta façon."], ["Retourne travailler", "Tu reçois une notification à chaque paiement."]]} />
-      <Calc t={{ ...t, accent: "#ffd84d" }} title="Combien d'heures tu perds ?" label={(n) => `${n} factures en retard par mois`} min={1} max={30} start={8} compute={(n) => n * 0.75} unit="heures rendues chaque mois" note="Calcul : 3 relances de 15 minutes par facture." />
-      <section data-prix className="bg-[#1b3bff] px-5 py-20 sm:py-28">
-        <Reveal className="mx-auto max-w-md">
-          <div className="relative -rotate-2 rounded-[6px] bg-white p-7 shadow-[0_50px_90px_-30px_rgba(2,10,60,0.7)]">
-            <div className="flex justify-between text-[14px]" style={{ color: muted }}>
-              <span>Facture n° 001</span>
-              <span>À ton nom</span>
+              </ul>
+              <button type="button" className="mt-4 min-h-[56px] w-full rounded-[14px] bg-[#2747e8] text-[17px] font-bold text-white">
+                Commencer mes 14 jours
+              </button>
+              <p className="mt-3 text-center text-[14px] text-[#545a75]">Sans engagement</p>
             </div>
-            <p className="mt-5 text-[84px] font-bold leading-none tracking-[-0.07em]">{price} €</p>
-            <p className="mt-1 text-[17px]" style={{ color: muted }}>
-              par mois, la seule que tu paieras avec plaisir.
-            </p>
-            <ul className="mt-6 text-[16px]">
-              {["Factures et clients illimités", "Relances e-mail et SMS", "Lien de paiement intégré"].map((t) => (
-                <li key={t} className="flex justify-between py-3" style={{ borderTop: `1px dashed ${line}` }}>
-                  {t} <span className="font-semibold">inclus</span>
-                </li>
-              ))}
-              <li className="flex justify-between border-t-2 border-[#0b1220] py-3 text-[18px] font-bold">
-                À payer aujourd&apos;hui <span>0 €</span>
-              </li>
-            </ul>
-            <button type="button" className="mt-4 min-h-[54px] w-full rounded-[14px] bg-[#1b3bff] text-[17px] font-bold text-white">
-              Commencer mes 14 jours
-            </button>
-            <p className="mt-3 text-center text-[14px]" style={{ color: muted }}>
-              Sans engagement
-            </p>
-          </div>
-        </Reveal>
-      </section>
-
-      <Wrap className="py-20">
-        <Faq
-          line={line}
-          text="#0b1220"
-          muted={muted}
-          open="#1b3bff"
+          </Reveal>
+        </PriceGlow>
+        <Questions
           items={[
             { q: "Mes clients sauront que c'est automatique ?", a: "Non. Les messages partent de ton adresse e-mail, signés de ton nom, avec le ton que tu as choisi." },
             { q: "Où va l'argent ?", a: "Directement sur ton compte bancaire. RelanceFacture ne touche jamais à tes paiements." },
@@ -721,16 +787,17 @@ function RelanceFacture({ price, url }: Props) {
             { q: "Et si le client paie entre-temps ?", a: "La séquence s'arrête aussitôt. Personne ne reçoit de rappel pour une facture réglée." },
           ]}
         />
-      </Wrap>
-      <Final t={t} title="Fais-toi payer." cta="Essayer 14 jours gratuits" />
-      <Footer name="RelanceFacture" url={url} logo={<LogoRelance />} line={line} muted={muted} tagline="Les relances de factures automatiques pour les indépendants." />
+        <Final photo="relance-dawn" pos="34% 50%" tint="34,40,110" title="Fais-toi payer." cta="Essayer 14 jours gratuits" />
+        <Footer name="RelanceFacture" url={url} logo={<LogoRelance />} line={B.line} muted={B.muted} tagline="Les relances de factures automatiques pour les indépendants." />
+      </Act>
     </div>
   );
 }
 
-/* ───────────────────────── 2. AvisBoost: the rating is the hero ───────────────────────── */
+/* ───────────────────────── 2. AvisBoost: the bakery goes from dark to golden ───────────────────────── */
 
 const NOTES = [4.1, 4.2, 4.4, 4.5, 4.7, 4.8, 4.8, 4.8];
+const STAR = "m12 1.6 3.2 6.5 7.2 1-5.2 5 1.2 7.2L12 17.9l-6.4 3.4 1.2-7.2-5.2-5 7.2-1Z";
 
 function StarRow({ value, className = "" }: { value: number; className?: string }) {
   const id = useId();
@@ -740,36 +807,39 @@ function StarRow({ value, className = "" }: { value: number; className?: string 
         <svg key={i} viewBox="0 0 24 24" className="flex-1">
           <defs>
             <clipPath id={`${id}-${i}`}>
-              <motion.rect x="0" y="0" height="24" initial={false} animate={{ width: Math.min(1, Math.max(0, value - i)) * 24 }} transition={{ duration: 0.6, ease: EASE }} />
+              <motion.rect x="0" y="0" height="24" initial={false} animate={{ width: Math.min(1, Math.max(0, value - i)) * 24 }} transition={{ duration: 0.8, ease: EASE }} />
             </clipPath>
+            <linearGradient id={`${id}-g${i}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffdf9a" />
+              <stop offset="1" stopColor="#ef9a1f" />
+            </linearGradient>
           </defs>
-          <path d={STAR} fill="#d9d5c2" />
-          <path d={STAR} fill="#ffb800" clipPath={`url(#${id}-${i})`} />
+          <path d={STAR} fill="currentColor" opacity=".18" />
+          <path d={STAR} fill={`url(#${id}-g${i})`} clipPath={`url(#${id}-${i})`} />
         </svg>
       ))}
     </div>
   );
 }
-const STAR = "m12 1.6 3.2 6.5 7.2 1-5.2 5 1.2 7.2L12 17.9l-6.4 3.4 1.2-7.2-5.2-5 7.2-1Z";
 
 function RatingHero() {
-  const t = useTick(NOTES.length, 1100);
+  const t = useTick(NOTES.length, 1300);
   const note = NOTES[t];
   const pings = ["SMS envoyé à Julie", "Julie laisse 5 étoiles", "SMS envoyé à Karim", "Karim laisse 5 étoiles", "Réponse écrite par l'IA", "Ta note vient de monter"];
   return (
     <div className="relative">
-      <div className="flex justify-center text-[min(56vw,320px)] font-extrabold leading-[0.95] tracking-[-0.09em] text-[#14532d]">
-        <span>4</span>
-        <span className="text-[#6cbf12]">,</span>
-        <motion.span key={note} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4, ease: EASE }}>
-          {Math.round((note % 1) * 10)}
-        </motion.span>
+      <div className="flex justify-center text-[min(50vw,330px)] font-extrabold leading-[0.95] tracking-[-0.09em] [filter:drop-shadow(0_20px_50px_rgba(245,160,50,0.45))]">
+        {["4", ",", String(Math.round((note % 1) * 10))].map((c, i) => (
+          <motion.span key={i === 2 ? note : i} initial={i === 2 ? { y: 50, opacity: 0, filter: "blur(14px)" } : false} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.6, ease: EASE }} className="bg-[linear-gradient(to_bottom,#fff3d6,#f5b544_60%,#c9741a)] bg-clip-text pb-[0.12em] pr-[0.09em] text-transparent">
+            {c}
+          </motion.span>
+        ))}
       </div>
-      <StarRow value={note} className="mx-auto mt-2 max-w-[430px]" />
-      <div className="mt-5 flex h-[52px] justify-center">
+      <StarRow value={note} className="mx-auto mt-1 max-w-[360px]" />
+      <div className="mt-5 flex h-[50px] justify-center">
         <AnimatePresence mode="wait">
-          <motion.span key={Math.min(t, 5)} initial={{ opacity: 0, y: 18, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.22 }} className="flex h-full items-center gap-2.5 rounded-full bg-[#14532d] px-5 text-[16px] font-semibold text-white">
-            {t % 2 ? <Star className="size-5 fill-[#ffb800] text-[#ffb800]" /> : <MessageSquare className="size-5 text-[#b8f34a]" />}
+          <motion.span key={Math.min(t, 5)} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.25 }} className="flex h-full items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-5 text-[16px] font-semibold backdrop-blur-md">
+            {t % 2 ? <Star className="size-5 fill-[#f5b544] text-[#f5b544]" /> : <MessageSquare className="size-5 text-[#f5b544]" />}
             {pings[Math.min(t, 5)]}
           </motion.span>
         </AnimatePresence>
@@ -781,147 +851,107 @@ function RatingHero() {
 const SHOPS = ["Pains & Co", "La Mie Dorée", "Fournil du Pont", "Maison Levain"];
 
 function AvisBoost({ price, url }: Props) {
-  const line = "#d8d9c5";
-  const muted = "#4c6353";
-  const t: Theme = { bg: "#f3f2e4", ink: "#14532d", muted, line, accent: "#14532d", on: "#b8f34a", panel: "#14532d", panelInk: "#ffffff", display: "font-extrabold tracking-[-0.05em]", r: 32 };
+  const display = "font-extrabold tracking-[-0.05em]";
+  const A = night({ bg: "#120c08", ink: "#fff6e8", accent: "#f5b544", on: "#2a1a0e", glow: "rgba(214,126,34,.24)", display, r: 28 });
+  const B = day({ bg: "#fbf1e1", ink: "#2a1a0e", muted: "#6f5842", accent: "#a85a0c", glow: "rgba(245,181,68,.38)", display, r: 28 });
   return (
-    <div className={`${bricolage.className} bg-[#f3f2e4] text-[#14532d]`}>
-      <div className={HERO}>
-        <Wrap className="flex items-center justify-between py-4">
-          <LogoAvis />
-          <Cta className="!min-h-[42px] rounded-full bg-[#14532d] !px-4 !text-[14px] text-white">Démarrer</Cta>
-        </Wrap>
-        <Wrap className="grid flex-1 content-evenly gap-6 pb-6 lg:grid-cols-2 lg:items-center">
-          <div className="lg:order-2">
-            <RatingHero />
-          </div>
-          <div>
-            <h1 className="text-[46px] font-extrabold leading-[0.95] tracking-[-0.05em] sm:text-[84px]">Tes clients t&apos;adorent. Fais-le savoir.</h1>
-            <p className="mt-3 max-w-md text-[18px] leading-snug" style={{ color: muted }}>
-              Un SMS après chaque visite, et les avis Google arrivent.
-            </p>
-            <Cta className="mt-5 w-full rounded-full bg-[#b8f34a] text-[#14532d] sm:w-auto">
-              Lancer mes avis <ArrowRight className="size-5" />
-            </Cta>
-          </div>
-        </Wrap>
-        <p className="pb-3 text-center text-[13px]" style={{ color: muted }}>
-          Exemple de progression
-        </p>
-      </div>
+    <div className={bricolage.className}>
+      <Act t={A}>
+        <div className={HERO}>
+          <Photo src="avis-croissant" pos="58% 60%" fade="bottom" eager scrim="rgba(18,12,8,.7),rgba(18,12,8,.25) 45%,rgba(18,12,8,.92) 85%" />
+          <Wrap className="relative flex items-center justify-between py-4">
+            <LogoAvis />
+            <Cta className="!min-h-[42px] rounded-full border border-white/25 bg-white/10 !px-4 !text-[14px] backdrop-blur-md">Démarrer</Cta>
+          </Wrap>
+          <Wrap className="relative grid flex-1 content-between gap-6 pb-5 lg:grid-cols-2 lg:content-center lg:items-center">
+            <div className="lg:order-2">
+              <RatingHero />
+            </div>
+            <div>
+              <h1 className="text-[46px] font-extrabold leading-[0.96] tracking-[-0.05em] sm:text-[88px]">
+                <Words>Tes clients t&apos;adorent. Fais-le savoir.</Words>
+              </h1>
+              <p className="mt-3 max-w-md text-[18px] leading-snug text-white/80">Un SMS après chaque visite, et les avis Google arrivent.</p>
+              <Cta className="mt-6 w-full rounded-full bg-[linear-gradient(to_bottom,#ffd27a,#ee9f2b)] text-[#2a1a0e] sm:w-auto">
+                Lancer mes avis <ArrowRight className="size-5" />
+              </Cta>
+              <p className="mt-3 text-center text-[13px] text-white/60 sm:text-left">Exemple de progression</p>
+            </div>
+          </Wrap>
+        </div>
+        <Marquee items={["Boulangeries", "Garages", "Restaurants", "Fleuristes", "Instituts", "Cavistes"]} className="text-[28px] font-bold tracking-[-0.04em]" />
+        <Show title="Un SMS," em="au bon moment." text="Il part après la visite, quand le souvenir est encore frais." demo={<Chat msgs={[[false, "Merci pour ta visite au Fournil ! 30 secondes pour nous laisser un avis ?"], [false, "avis.link/fournil"], [true, "Avec plaisir, c'était délicieux !"], [false, "Merci Julie, à très vite."]]} />} />
+        <Show flip title="L'IA répond" em="pendant que tu sers." text="Elle écrit, tu relis. Même un avis difficile reçoit une réponse posée." demo={<Pick options={[["Avis 5 étoiles", "Merci beaucoup ! La fournée de dimanche sort à 7 h 30, on vous en garde deux bien dorés."], ["Avis négatif", "Bonjour, vous avez raison, samedi nous étions débordés. Une deuxième caisse ouvre dès cette semaine. On espère vous revoir."]]} />} />
+      </Act>
 
-      <Marquee items={["Boulangeries", "Garages", "Restaurants", "Fleuristes", "Instituts", "Cavistes"]} bg="#b8f34a" ink="#14532d" className="text-[26px] font-extrabold tracking-[-0.04em]" />
-
-      <Scene steps={5} className="bg-[#14532d]">
-        {(s) => {
-          return (
-            <>
-              <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
-                <g stroke="#1d6b3c" strokeWidth="16" fill="none">
-                  <path d="M-20 150 420 60M-20 420 420 330M-20 700 420 610M90-20 150 820M300-20 330 820" />
-                  <path d="M-20 560C120 500 250 580 420 470" stroke="#1f7a57" strokeWidth="34" />
-                </g>
-              </svg>
-              <Wrap className="relative flex h-full flex-col justify-center gap-7 text-white">
-                <h2 className="text-[42px] font-extrabold leading-[0.95] tracking-[-0.05em] sm:text-[72px]">
-                  Chaque avis te rend <span className="text-[#b8f34a]">plus visible.</span>
-                </h2>
-                <ul className="relative h-[350px] max-w-xl">
-                  {[...SHOPS, "Ta boulangerie"].map((n, k) => {
-                    const me = k === 4;
-                    const rank = me ? 4 - s : k + (k >= 4 - s ? 1 : 0);
-                    return (
-                      <motion.li key={n} initial={false} animate={{ y: rank * 70 }} transition={{ type: "spring", stiffness: 200, damping: 24 }} className={`absolute inset-x-0 top-0 flex h-[62px] items-center gap-4 rounded-[18px] px-4 ${me ? "z-10 bg-[#b8f34a] text-[#14532d] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.6)]" : "bg-[#0d3d20] text-white/80"}`}>
-                        <b className="w-7 text-[26px] tabular-nums">{rank + 1}</b>
-                        <span className={me ? "text-[21px] font-extrabold tracking-[-0.03em]" : "text-[17px]"}>{n}</span>
-                        <span className="ml-auto flex items-center gap-1 text-[17px] font-bold">
-                          {(me ? [4.1, 4.3, 4.5, 4.7, 4.8][s] : [4.7, 4.6, 4.4, 4.2][k]).toLocaleString("fr-FR")}
-                          <Star className="size-4 fill-current" />
-                        </span>
-                      </motion.li>
-                    );
-                  })}
-                </ul>
-                <p className="text-[14px] text-white/70">Exemple. Google décide du classement, les avis y contribuent.</p>
-              </Wrap>
-            </>
-          );
-        }}
+      <Scene steps={5} ms={1300} tall>
+        {(s) => (
+          <Bridge from={A} to={B} photo="avis-shop" pos="66% 50%" light={[0.12, 0.2, 0.3, 0.42, 0.56][s]} tall>
+            <Wrap className="absolute inset-x-0 top-[21%] text-[#fff6e8]">
+              <h2 className="text-[46px] font-extrabold leading-[0.96] tracking-[-0.05em] sm:text-[80px]">Chaque avis te rend plus visible.</h2>
+              <ul className="relative mt-9 h-[380px] max-w-xl">
+                {[...SHOPS, "Ta boulangerie"].map((n, k) => {
+                  const me = k === 4;
+                  const rank = me ? 4 - s : k + (k >= 4 - s ? 1 : 0);
+                  return (
+                    <motion.li key={n} initial={false} animate={{ y: rank * 76, scale: me ? 1.03 : 1 }} transition={{ type: "spring", stiffness: 130, damping: 20 }} className={`absolute inset-x-0 top-0 flex h-[66px] items-center gap-4 rounded-[20px] px-5 ${me ? "z-10 bg-[linear-gradient(to_bottom,#ffd98c,#f0a63a)] text-[#2a1a0e] shadow-[0_24px_70px_-10px_rgba(245,160,50,0.7)]" : "border border-white/15 bg-[#1b120c]/75 backdrop-blur-md"}`}>
+                      <b className="w-7 text-[26px] tabular-nums">{rank + 1}</b>
+                      <span className={me ? "text-[21px] font-extrabold tracking-[-0.03em]" : "text-[17px]"}>{n}</span>
+                      <span className="ml-auto flex items-center gap-1 text-[17px] font-bold">
+                        {(me ? [4.1, 4.3, 4.5, 4.7, 4.8][s] : [4.7, 4.6, 4.4, 4.2][k]).toLocaleString("fr-FR")}
+                        <Star className="size-4 fill-current" />
+                      </span>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+              <p className="mt-4 text-[14px] [text-shadow:0_1px_12px_#000]">Exemple. Google décide du classement, les avis y contribuent.</p>
+            </Wrap>
+          </Bridge>
+        )}
       </Scene>
-      <Steps t={t} title="En place avant midi." steps={[["Connecte ta fiche Google", "Ta note et tes avis existants arrivent dans ton tableau."], ["Ajoute tes clients du jour", "Un numéro, ou un QR code posé au comptoir."], ["Regarde les avis tomber", "Le SMS part après la visite. L'IA prépare la réponse."]]} />
 
-      <section className="py-20 sm:py-28">
-        <Wrap className="grid items-center gap-10 lg:grid-cols-2">
-          <Reveal>
-            <h2 className="text-[44px] font-extrabold leading-[0.95] tracking-[-0.05em] sm:text-[72px]">L&apos;IA répond pendant que tu sers.</h2>
-          </Reveal>
-          <motion.div initial="off" whileInView="on" viewport={{ once: true, amount: 0.5 }} className="text-[17px] leading-snug">
-            <motion.div variants={{ off: { opacity: 0, x: -30 }, on: { opacity: 1, x: 0 } }} className="mr-8 rounded-[24px] rounded-bl-[4px] bg-white p-5">
-              <StarRow value={5} className="w-28" />
-              <p className="mt-2">Les croissants du dimanche, une tuerie. Accueil au top !</p>
+      <Act t={B}>
+        <Steps title="En place" em="avant midi." steps={[["Connecte ta fiche Google", "Ta note et tes avis existants arrivent dans ton tableau."], ["Ajoute tes clients du jour", "Un numéro, ou un QR code posé au comptoir."], ["Regarde les avis tomber", "Le SMS part après la visite. L'IA prépare la réponse."]]} />
+        <BeforeAfter title="Du silence" em="aux étoiles." photo="avis-shelf" before={["Les clients contents repartent sans rien dire", "Seuls les mécontents écrivent", "Tes réponses attendent des semaines"]} after={["Chaque client reçoit une invitation", "Ta fiche raconte la vraie histoire", "Chaque avis a sa réponse"]} />
+        <Show title="Ta progression," em="noir sur blanc." text="Le nombre d'avis, ta note et les mots qui reviennent le plus." demo={<Bars note="Exemple d'avis reçus par mois" data={[["Jan", 3], ["Fév", 8], ["Mar", 14], ["Avr", 19], ["Mai", 27], ["Juin", 34]]} />} />
+        <Calc title="Combien d'avis tu laisses filer ?" label={(n) => `${n} clients par jour`} min={5} max={100} start={30} compute={(n) => n * 26 * 0.1} unit="avis possibles chaque mois" note="Hypothèse : 1 client sur 10 laisse un avis, 26 jours d'ouverture." />
+        <PriceGlow>
+          <div className="flex flex-col items-center text-center">
+            <motion.div initial={{ rotate: -50, scale: 0.6, opacity: 0 }} whileInView={{ rotate: -6, scale: 1, opacity: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ type: "spring", stiffness: 70, damping: 14 }} className="flex aspect-square w-[310px] flex-col items-center justify-center rounded-full bg-[radial-gradient(circle_at_32%_22%,#ffe9b8,#f5b544_45%,#c06f14)] text-[#2a1a0e] shadow-[0_60px_110px_-30px_rgba(168,90,12,0.8),inset_0_0_0_10px_rgba(255,255,255,0.28)] sm:w-[400px]">
+              <span className="text-[112px] font-extrabold leading-[0.85] tracking-[-0.07em]">{price} €</span>
+              <span className="mt-3 text-[20px] font-semibold">par mois, SMS inclus</span>
             </motion.div>
-            <motion.div variants={{ off: { opacity: 0, x: 30 }, on: { opacity: 1, x: 0, transition: { delay: 0.5 } } }} className="ml-8 mt-3 rounded-[24px] rounded-br-[4px] bg-[#14532d] p-5 text-white">
-              Merci beaucoup ! La fournée de dimanche sort à 7 h 30, on vous en garde deux bien dorés.
-              <span className="mt-2 flex items-center gap-1.5 text-[14px] text-[#b8f34a]">
-                <Sparkles className="size-4" /> Écrite par l&apos;IA, relue par toi
-              </span>
-            </motion.div>
-          </motion.div>
-        </Wrap>
-      </section>
-
-      <Showcase
-        t={t}
-        items={[
-          { title: "Un SMS, au bon moment.", text: "Il part après la visite, quand le souvenir est encore frais.", bg: "#ffb800", ink: "#2d2300", demo: <Chat tint="#b8f34a" msgs={[[false, "Merci pour ta visite au Fournil ! 30 secondes pour nous laisser un avis ?"], [false, "avis.link/fournil"], [true, "Avec plaisir, c'était délicieux !"], [false, "Merci Julie, à très vite."]]} /> },
-          { title: "Un souci ? Tu le sais tout de suite.", text: "Un avis négatif te prévient dans la minute, avec une réponse posée déjà prête.", bg: "#14532d", ink: "#ffffff", demo: <Pick color="#14532d" options={[["L'avis", "« 20 minutes d'attente samedi, dommage. »"], ["La réponse proposée", "Bonjour, vous avez raison, samedi nous étions débordés. Une deuxième caisse ouvre dès cette semaine. On espère vous revoir."]]} /> },
-          { title: "Ta progression, noir sur blanc.", text: "Le nombre d'avis, ta note et les mots qui reviennent le plus.", bg: "#dcedc0", ink: "#14532d", demo: <Bars color="#14532d" note="Exemple d'avis reçus par mois" data={[["Jan", 3], ["Fév", 8], ["Mar", 14], ["Avr", 19], ["Mai", 27], ["Juin", 34]]} /> },
-        ]}
-      />
-      <BeforeAfter t={t} title="Du silence aux étoiles." before={["Les clients contents repartent sans rien dire", "Seuls les mécontents écrivent", "Tes réponses attendent des semaines"]} after={["Chaque client reçoit une invitation", "Ta fiche raconte la vraie histoire", "Chaque avis a sa réponse"]} />
-      <Calc t={{ ...t, accent: "#b8f34a" }} title="Combien d'avis tu laisses filer ?" label={(n) => `${n} clients par jour`} min={5} max={100} start={30} compute={(n) => n * 26 * 0.1} unit="avis possibles chaque mois" note="Hypothèse : 1 client sur 10 laisse un avis, 26 jours d'ouverture." />
-      <section data-prix className="overflow-hidden bg-[#b8f34a] py-20 sm:py-28">
-        <Wrap className="flex flex-col items-center text-center">
-          <motion.div initial={{ rotate: -40, scale: 0.6, opacity: 0 }} whileInView={{ rotate: -8, scale: 1, opacity: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ type: "spring", stiffness: 120, damping: 14 }} className="flex aspect-square w-[300px] flex-col items-center justify-center rounded-full bg-[#14532d] text-white sm:w-[380px]">
-            <span className="text-[108px] font-extrabold leading-[0.85] tracking-[-0.07em]">{price} €</span>
-            <span className="mt-3 text-[20px]">par mois, SMS inclus</span>
-          </motion.div>
-          <ul className="mt-9 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[17px] font-semibold">
-            {["Réponses IA", "Alerte avis négatif", "Sans engagement"].map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <Check className="size-5" strokeWidth={3} /> {t}
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="mt-7 min-h-[56px] w-full max-w-sm rounded-full bg-[#14532d] text-[18px] font-bold text-white">
-            Lancer mes avis
-          </button>
-        </Wrap>
-      </section>
-
-      <Wrap className="py-20">
-        <Faq
-          line={line}
-          text="#14532d"
-          muted={muted}
-          open="#4d8f0a"
+            <ul className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[17px] font-semibold">
+              {["Réponses IA", "Alerte avis négatif", "Sans engagement"].map((x) => (
+                <li key={x} className="flex items-center gap-2">
+                  <Check className="size-5" strokeWidth={3} /> {x}
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="mt-8 min-h-[58px] w-full max-w-sm rounded-full bg-[#2a1a0e] text-[18px] font-bold text-white">
+              Lancer mes avis
+            </button>
+          </div>
+        </PriceGlow>
+        <Questions
           items={[
-            { q: "C'est autorisé par Google ?", a: "Oui. Demander un avis à tous ses clients est autorisé. Trier les clients ou les récompenser ne l'est pas : on ne fait ni l'un ni l'autre." },
+            { q: "C'est autorisé par Google ?", a: "Oui. Demander un avis à tous ses clients est autorisé. Trier les clients ou les récompenser ne l'est pas : on ne fait ni l'un ni l'autre." },
             { q: "Je dois installer quelque chose ?", a: "Non, tout se passe dans ton navigateur, sur ordinateur ou sur téléphone." },
             { q: "Et si j'ai plusieurs boutiques ?", a: "Chaque établissement a sa fiche, son tableau de bord et son abonnement." },
-            { q: "Je peux relire les réponses de l'IA ?", a: "Oui. Tu choisis : validation avant publication, ou envoi automatique." },
+            { q: "Je peux relire les réponses de l'IA ?", a: "Oui. Tu choisis : validation avant publication, ou envoi automatique." },
             { q: "Ma place dans Google est garantie ?", a: "Non, personne ne peut la garantir. Google décide, et les avis font partie des critères." },
             { q: "Mes clients reçoivent beaucoup de SMS ?", a: "Un seul après leur visite. Ils peuvent se désinscrire à tout moment." },
           ]}
         />
-      </Wrap>
-      <Final t={t} title="Ta prochaine étoile t'attend." cta="Lancer mes avis" />
-      <Footer name="AvisBoost" url={url} logo={<LogoAvis />} line={line} muted={muted} tagline="Plus d'avis Google pour les commerces de quartier." />
+        <Final photo="avis-shelf" title="Ta prochaine étoile t'attend." cta="Lancer mes avis" />
+        <Footer name="AvisBoost" url={url} logo={<LogoAvis />} line={B.line} muted={B.muted} tagline="Plus d'avis Google pour les commerces de quartier." />
+      </Act>
     </div>
   );
 }
 
-/* ───────────────────────── 3. AgendaCoiff: the salon books itself at night ───────────────────────── */
+/* ───────────────────────── 3. AgendaCoiff: the lights go down, the day fills up, the morning opens ───────────────────────── */
 
 const NIGHT = [
   { h: "22:58", n: "Inès", s: "Balayage", d: "mardi, 10 h" },
@@ -930,31 +960,31 @@ const NIGHT = [
 ];
 
 function NightHero() {
-  const t = useTick(5, 1300);
+  const t = useTick(6, 1500);
   const shown = Math.min(t, 3);
   const time = shown === 0 ? "22:31" : NIGHT[shown - 1].h;
   return (
     <div>
-      <div className={`${fraunces.className} flex justify-center text-[min(31vw,190px)] leading-none tracking-[-0.06em] text-[#ffd9e0] tabular-nums`}>
+      <div className={`${fraunces.className} flex justify-center text-[min(31vw,200px)] leading-none tracking-[-0.06em] text-[#ffe1e6] tabular-nums [text-shadow:0_0_60px_rgba(255,140,160,0.7)]`}>
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span key={time} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -40 }} transition={{ duration: 0.5, ease: EASE }}>
+          <motion.span key={time} initial={{ opacity: 0, filter: "blur(18px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0, filter: "blur(18px)" }} transition={{ duration: 0.7 }}>
             {time}
           </motion.span>
         </AnimatePresence>
       </div>
-      <div className="mx-auto mt-5 flex h-[236px] max-w-[440px] flex-col gap-2.5">
+      <div className="mx-auto mt-5 flex h-[240px] max-w-[440px] flex-col gap-2.5">
         <AnimatePresence>
           {NIGHT.slice(0, shown).map((b) => (
-            <motion.div key={b.n} initial={{ opacity: 0, y: 50, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 24 }} className="flex items-center gap-3.5 rounded-[20px] bg-[#fff4f2] p-3.5 text-[#3b0d1c]">
-              <span className={`${fraunces.className} flex size-11 shrink-0 items-center justify-center rounded-full bg-[#ff8fa3] text-[21px]`}>{b.n[0]}</span>
+            <motion.div key={b.n} initial={{ opacity: 0, y: 50, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8, ease: EASE }} className="flex items-center gap-3.5 rounded-[22px] border border-white/20 bg-[#2a0f1b]/60 p-3.5 backdrop-blur-xl">
+              <span className={`${fraunces.className} flex size-11 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(to_bottom,#ffc4cf,#ee7f97)] text-[21px] text-[#2a0613]`}>{b.n[0]}</span>
               <span className="text-[16px] leading-tight">
                 <b>{b.n}</b> a réservé
                 <br />
-                <span className="text-[#7c4a56]">
+                <span className="text-white/75">
                   {b.s}, {b.d}
                 </span>
               </span>
-              <Check className="ml-auto size-5 text-[#9f1239]" strokeWidth={3} />
+              <Check className="ml-auto size-5 text-[#ff9db0]" strokeWidth={3} />
             </motion.div>
           ))}
         </AnimatePresence>
@@ -964,227 +994,172 @@ function NightHero() {
 }
 
 const DAY = [
-  ["9 h", "Clara", "Brushing", "#ff8fa3", 1],
-  ["10 h", "Inès", "Balayage", "#9f1239", 2],
-  ["12 h", "Noé", "Coupe", "#e9a13b", 1],
-  ["14 h", "Mehdi", "Coupe + barbe", "#5b2a86", 1],
-  ["15 h", "Lou", "Couleur", "#d6456a", 2],
-  ["17 h", "Sami", "Barbe", "#2f6f62", 1],
+  ["9 h", "Clara", "Brushing"],
+  ["10 h", "Inès", "Balayage"],
+  ["12 h", "Noé", "Coupe"],
+  ["14 h", "Mehdi", "Coupe + barbe"],
+  ["15 h", "Lou", "Couleur"],
+  ["17 h", "Sami", "Barbe"],
 ] as const;
 
 function AgendaCoiff({ price, url }: Props) {
-  const line = "#ecd6d2";
-  const muted = "#7c4a56";
-  const t: Theme = { bg: "#fff4f2", ink: "#3b0d1c", muted, line, accent: "#b8173f", on: "#fff4f2", panel: "#2a0613", panelInk: "#fff4f2", display: `${fraunces.className} tracking-[-0.045em]`, r: 30 };
+  const display = `${fraunces.className} tracking-[-0.045em]`;
+  const A = night({ bg: "#14070d", ink: "#fff3f1", accent: "#ff9db0", on: "#2a0613", glow: "rgba(170,40,80,.30)", display, r: 28 });
+  const B = day({ bg: "#fbefee", ink: "#3b0d1c", muted: "#7c4a56", accent: "#a9304f", glow: "rgba(255,170,185,.45)", display, r: 28 });
   return (
-    <div className={`bg-[#fff4f2] text-[#3b0d1c]`}>
-      <div className={`${HERO} bg-[#2a0613] text-[#fff4f2]`}>
-        <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMin slice" className="absolute inset-y-0 right-0 h-full w-full lg:w-[420px]" aria-hidden>
-          <circle cx="330" cy="150" r="54" fill="#ffd9e0" />
-          <circle cx="307" cy="137" r="50" fill="#2a0613" />
-          {Array.from({ length: 26 }, (_, i) => (
-            <circle key={i} cx={(i * 97) % 400} cy={(i * 61) % 420} r={i % 4 ? 1 : 1.9} fill="#ffb9c6" opacity={0.7} />
-          ))}
-        </svg>
-        <Wrap className="relative flex items-center justify-between py-4">
-          <span className="rounded-full bg-[#fff4f2] py-1 pl-1.5 pr-4">
+    <div>
+      <Act t={A}>
+        <div className={HERO}>
+          <Photo src="coiff-night" pos="52% 50%" fade="bottom" eager scrim="rgba(20,7,13,.82),rgba(20,7,13,.45) 40%,rgba(20,7,13,.8) 80%" />
+          <Wrap className="relative flex items-center justify-between py-4">
             <LogoAgenda />
-          </span>
-        </Wrap>
-        <Wrap className="relative grid flex-1 content-evenly gap-5 pb-7 lg:grid-cols-2 lg:items-center">
-          <div>
-            <h1 className={`${fraunces.className} text-[50px] leading-[0.96] tracking-[-0.045em] sm:text-[86px]`}>
-              Le salon est fermé. <em className="text-[#ff8fa3]">Il se remplit.</em>
-            </h1>
-            <Cta className="mt-6 rounded-full bg-[#ff8fa3] text-[#2a0613] max-lg:!hidden">
+            <Cta className="!min-h-[42px] rounded-full border border-white/25 bg-white/10 !px-4 !text-[14px] backdrop-blur-md">Essayer</Cta>
+          </Wrap>
+          <Wrap className="relative grid flex-1 content-evenly gap-5 pb-7 lg:grid-cols-2 lg:items-center">
+            <div>
+              <h1 className={`${fraunces.className} text-[52px] leading-[0.98] tracking-[-0.045em] sm:text-[92px]`}>
+                <Words em="Il se remplit.">Le salon est fermé.</Words>
+              </h1>
+              <Cta className="mt-7 rounded-full bg-[#ff9db0] text-[#2a0613] max-lg:!hidden">
+                Ouvrir mon agenda <ArrowRight className="size-5" />
+              </Cta>
+            </div>
+            <NightHero />
+            <Cta className="w-full rounded-full bg-[#ff9db0] text-[#2a0613] lg:!hidden">
               Ouvrir mon agenda <ArrowRight className="size-5" />
             </Cta>
-          </div>
-          <NightHero />
-          <Cta className="w-full rounded-full bg-[#ff8fa3] text-[#2a0613] lg:!hidden">
-            Ouvrir mon agenda <ArrowRight className="size-5" />
-          </Cta>
-        </Wrap>
-      </div>
+          </Wrap>
+        </div>
+        <Marquee items={["Coiffeurs", "Barbiers", "Coloristes", "Instituts", "Ongleries"]} className={`${fraunces.className} text-[30px] italic`} />
+        <Show title="Trente secondes," em="c'est réservé." text="Prestation, jour, prénom. Tes clients réservent sans créer de compte. Essaie." demo={<Pick options={[["Coupe", "Jeudi à 14 h avec Léa. 45 minutes, 32 €. Acompte de 10 €. C'est noté !"], ["Balayage", "Mardi à 10 h avec Sam. 2 h 30, 95 €. Acompte de 25 €. C'est noté !"], ["Barbe", "Ce soir à 18 h 30 avec Léa. 20 minutes, 18 €. Sans acompte. À tout à l'heure !"]]} />} />
+      </Act>
 
-      <Marquee items={["Coiffeurs", "Barbiers", "Coloristes", "Instituts", "Ongleries"]} bg="#ff8fa3" ink="#2a0613" className={`${fraunces.className} text-[28px] italic`} />
-
-      <Scene steps={7} ms={750}>
+      <Scene steps={7} ms={950} tall>
         {(s) => (
-          <motion.div initial={false} animate={{ backgroundColor: ["#2a0613", "#5a1230", "#a33a52", "#e98a83", "#ffc9b0", "#ffe6d8", "#fff4f2"][s], color: s < 3 ? "#fff4f2" : "#3b0d1c" }} transition={{ duration: 0.5 }} className="absolute inset-0">
-            <Wrap className="flex h-full flex-col justify-center gap-6 lg:grid lg:grid-cols-2 lg:items-center">
-              <h2 className={`${fraunces.className} text-[42px] leading-[0.98] tracking-[-0.045em] sm:text-[76px]`}>{s < 6 ? "Pendant que tu dors, ta journée se construit." : "9 h. Tu ouvres. C'est complet."}</h2>
-              <div className="flex w-full flex-col gap-1.5">
-                {DAY.map(([h, n, srv, c, len], i) => (
-                  <div key={h} className="flex gap-3" style={{ height: len === 2 ? 84 : 52 }}>
-                    <span className="w-11 shrink-0 pt-1 text-[15px] tabular-nums">{h}</span>
-                    <div className="relative flex-1 rounded-[14px] border border-dashed border-current/30">
-                      <motion.div initial={false} animate={i < s ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0 }} transition={{ duration: 0.45, ease: EASE }} className="absolute -inset-px flex origin-left items-center justify-between rounded-[14px] px-4 text-[17px] text-white" style={{ background: c, color: c === "#ff8fa3" || c === "#e9a13b" ? "#2a0613" : "#fff" }}>
-                        <b>{n}</b>
-                        <span>{srv}</span>
-                      </motion.div>
+          <Bridge from={A} to={B} photo="coiff-day" pos="47% 50%" light={[0.06, 0.14, 0.24, 0.36, 0.5, 0.7, 1][s]} tall>
+            <motion.div initial={false} animate={{ color: s < 6 ? "#fff3f1" : "#3b0d1c" }} transition={{ duration: 1.2 }} className="absolute inset-x-0 top-[20%]">
+              <Wrap className="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-center">
+                <motion.h2 key={s < 6 ? "n" : "j"} initial={{ opacity: 0, filter: "blur(12px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.9 }} className={`${fraunces.className} min-h-[138px] text-[46px] leading-[1] tracking-[-0.045em] sm:text-[80px]`}>
+                  {s < 6 ? "Pendant que tu dors, ta journée se construit." : "9 h. Tu ouvres. C'est complet."}
+                </motion.h2>
+                <div className="flex w-full flex-col gap-2">
+                  {DAY.map(([h, n, srv], i) => (
+                    <div key={h} className="flex h-[58px] items-center gap-3">
+                      <span className="w-11 shrink-0 text-[15px] tabular-nums">{h}</span>
+                      <div className="relative h-full flex-1 rounded-[18px] border border-dashed border-current/25">
+                        <motion.div initial={false} animate={i < s ? { opacity: 1, clipPath: "inset(0 0% 0 0 round 18px)" } : { opacity: 0, clipPath: "inset(0 100% 0 0 round 18px)" }} transition={{ duration: 0.8, ease: EASE }} className="absolute -inset-px flex items-center justify-between px-5 text-[17px] text-white" style={{ background: `linear-gradient(100deg, #7d1c3a, #d4577a ${60 + i * 8}%, #ee8ba1)` }}>
+                          <b>{n}</b>
+                          <span>{srv}</span>
+                        </motion.div>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </Wrap>
-          </motion.div>
+                  ))}
+                </div>
+              </Wrap>
+            </motion.div>
+          </Bridge>
         )}
       </Scene>
-      <Showcase
-        t={t}
-        items={[
-          { title: "Trente secondes, c'est réservé.", text: "Prestation, jour, prénom. Tes clients réservent sans créer de compte. Essaie.", bg: "#ffc9b0", ink: "#3b0d1c", demo: <Pick color="#b8173f" options={[["Coupe", "Jeudi à 14 h avec Léa. 45 minutes, 32 €. Acompte de 10 €. C'est noté !"], ["Balayage", "Mardi à 10 h avec Sam. 2 h 30, 95 €. Acompte de 25 €. C'est noté !"], ["Barbe", "Ce soir à 18 h 30 avec Léa. 20 minutes, 18 €. Sans acompte. À tout à l'heure !"]]} /> },
-          { title: "Le rappel part avant l'oubli.", text: "La veille, puis le matin même. Ton client confirme ou déplace d'un geste.", bg: "#9f1239", ink: "#fff4f2", demo: <Chat tint="#ffc9d2" msgs={[[false, "Bonjour Inès, on vous attend demain à 10 h pour votre balayage."], [true, "Je peux décaler à 11 h ?"], [false, "C'est fait : mardi, 11 h. À demain !"], [true, "Parfait, merci !"]]} /> },
-        ]}
-      />
 
-      <section className="py-20 sm:py-28">
-        <Wrap>
-          {[
-            ["Un acompte à la réservation,", "et les lapins disparaissent."],
-            ["Un SMS la veille,", "et personne n'oublie."],
-            ["Un lien sur Instagram,", "et ton téléphone se tait."],
-          ].map(([a, b], i) => (
-            <Reveal key={a} className={`${fraunces.className} py-7 text-[36px] leading-[1.02] tracking-[-0.04em] sm:text-[68px]`}>
-              <p style={i ? { borderTop: `1px solid ${line}`, paddingTop: 32 } : undefined}>
-                {a} <em className="text-[#b8173f]">{b}</em>
-              </p>
-            </Reveal>
-          ))}
-        </Wrap>
-      </section>
-
-      <Showcase
-        t={t}
-        items={[
-          { title: "Toute l'équipe, un seul agenda.", text: "Chacun ses horaires, ses pauses et ses congés. Rien ne se chevauche.", bg: "#2a0613", ink: "#fff4f2", demo: <Rows color="#b8173f" rows={[["Léa, coupe et barbe", "9 h à 18 h, pause à 13 h"], ["Sam, coloriste", "Mardi au samedi"], ["Nora, apprentie", "Shampooings et brushings"], ["Fermeture annuelle", "Bloquée du 1er au 15 août"]]} /> },
-        ]}
-      />
-      <Steps t={t} title="Ouvert ce soir." steps={[["Ajoute tes prestations", "Durée, prix, acompte : tu remplis une fois."], ["Partage ton lien", "Instagram, Google, vitrine : partout où l'on te cherche."], ["Pose ton téléphone", "Les réservations arrivent pendant que tu coupes."]]} />
-      <BeforeAfter t={t} title="Le téléphone se tait enfin." before={["Il sonne au milieu de chaque coupe", "Un carnet raturé que toi seul comprends", "Des fauteuils vides sans prévenir"]} after={["Les clients réservent en ligne, même la nuit", "Un agenda clair pour toute l'équipe", "Un acompte qui protège ton temps"]} />
-      <Calc t={{ ...t, accent: "#ff8fa3" }} title="Ce que te coûtent les lapins." label={(n) => `${n} rendez-vous manqués par semaine`} min={1} max={12} start={3} compute={(n) => n * 35 * 4} unit="euros perdus chaque mois" note="Calcul : 35 € par rendez-vous, 4 semaines." />
-      <section data-prix className="bg-[#ff8fa3] px-5 py-20 sm:py-28">
-        <Reveal className="mx-auto max-w-md">
-          <div className="rounded-[28px] bg-[#fff4f2]">
-            <div className="p-7">
-              <p className="text-[17px]">Ton prochain rendez-vous</p>
-              <p className={`${fraunces.className} mt-2 text-[92px] leading-none tracking-[-0.06em]`}>{price} €</p>
-              <p className="mt-1 text-[17px]" style={{ color: muted }}>
-                par mois pour tout le salon
-              </p>
+      <Act t={B}>
+        <section className={PAD}>
+          <Wrap className="space-y-16 sm:space-y-24">
+            {[
+              ["Un acompte à la réservation,", "et les lapins disparaissent."],
+              ["Un SMS la veille,", "et personne n'oublie."],
+              ["Un lien sur Instagram,", "et ton téléphone se tait."],
+            ].map(([a, b]) => (
+              <H2 key={a} em={b}>
+                {a}
+              </H2>
+            ))}
+          </Wrap>
+        </section>
+        <Show title="Le rappel part" em="avant l'oubli." text="La veille, puis le matin même. Ton client confirme ou déplace d'un geste." demo={<Chat msgs={[[false, "Bonjour Inès, on vous attend demain à 10 h pour votre balayage."], [true, "Je peux décaler à 11 h ?"], [false, "C'est fait : mardi, 11 h. À demain !"], [true, "Parfait, merci !"]]} />} />
+        <Show flip title="Toute l'équipe," em="un seul agenda." text="Chacun ses horaires, ses pauses et ses congés. Rien ne se chevauche." demo={<Rows rows={[["Léa, coupe et barbe", "9 h à 18 h, pause à 13 h"], ["Sam, coloriste", "Mardi au samedi"], ["Nora, apprentie", "Shampooings et brushings"], ["Fermeture annuelle", "Bloquée du 1er au 15 août"]]} />} />
+        <BeforeAfter title="Le téléphone" em="se tait enfin." photo="coiff-day" pos="47% 50%" before={["Il sonne au milieu de chaque coupe", "Un carnet raturé que toi seul comprends", "Des fauteuils vides sans prévenir"]} after={["Les clients réservent en ligne, même la nuit", "Un agenda clair pour toute l'équipe", "Un acompte qui protège ton temps"]} />
+        <Calc title="Ce que te coûtent les lapins." label={(n) => `${n} rendez-vous manqués par semaine`} min={1} max={12} start={3} compute={(n) => n * 35 * 4} unit="euros perdus chaque mois" note="Calcul : 35 € par rendez-vous, 4 semaines." />
+        <PriceGlow>
+          <Reveal className="mx-auto max-w-md">
+            <div className="rounded-[32px] bg-[linear-gradient(150deg,#7d1c3a,#3b0d1c)] text-[#fff3f1] shadow-[0_60px_120px_-40px_rgba(125,28,58,0.9)]">
+              <div className="p-8">
+                <p className="text-[17px]">Ton prochain rendez-vous</p>
+                <p className={`${fraunces.className} mt-2 text-[96px] leading-none tracking-[-0.06em]`}>{price} €</p>
+                <p className="mt-1 text-[17px] text-white/75">par mois pour tout le salon</p>
+              </div>
+              <div className="border-t-2 border-dashed border-white/25" />
+              <div className="p-8">
+                <ul className="space-y-3 text-[17px]">
+                  {["Rendez-vous illimités", "Rappels SMS inclus", "Acompte en ligne", "Jusqu'à 5 coiffeurs"].map((x) => (
+                    <li key={x} className="flex items-center gap-3">
+                      <Check className="size-5 text-[#ff9db0]" strokeWidth={3} /> {x}
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="mt-7 min-h-[56px] w-full rounded-full bg-[#ff9db0] text-[17px] font-bold text-[#2a0613]">
+                  Essayer 14 jours offerts
+                </button>
+              </div>
             </div>
-            <div className="relative border-t-2 border-dashed border-[#ff8fa3]">
-              <span className="absolute -left-3.5 -top-3.5 size-7 rounded-full bg-[#ff8fa3]" />
-              <span className="absolute -right-3.5 -top-3.5 size-7 rounded-full bg-[#ff8fa3]" />
-            </div>
-            <div className="p-7">
-              <ul className="space-y-2.5 text-[17px]">
-                {["Rendez-vous illimités", "Rappels SMS inclus", "Acompte en ligne", "Jusqu'à 5 coiffeurs"].map((t) => (
-                  <li key={t} className="flex items-center gap-3">
-                    <Check className="size-5 text-[#b8173f]" strokeWidth={3} /> {t}
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="mt-6 min-h-[56px] w-full rounded-full bg-[#2a0613] text-[17px] font-bold text-white">
-                Essayer 14 jours offerts
-              </button>
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      <Wrap className="py-20">
-        <Faq
-          line={line}
-          text="#3b0d1c"
-          muted={muted}
-          open="#b8173f"
+          </Reveal>
+        </PriceGlow>
+        <Questions
           items={[
             { q: "Mes clients doivent créer un compte ?", a: "Non. Un prénom et un numéro de téléphone suffisent pour réserver." },
-            { q: "Je peux bloquer des créneaux ?", a: "Oui : pauses, congés, jours fériés, en un geste depuis ton téléphone." },
+            { q: "Je peux bloquer des créneaux ?", a: "Oui : pauses, congés, jours fériés, en un geste depuis ton téléphone." },
             { q: "L'acompte est obligatoire ?", a: "C'est toi qui décides, prestation par prestation." },
             { q: "Je peux garder mes habitués par téléphone ?", a: "Bien sûr. Tu ajoutes leur rendez-vous toi-même, le créneau se ferme en ligne." },
             { q: "Un client peut annuler ?", a: "Oui, jusqu'au délai que tu fixes. Le créneau redevient libre aussitôt." },
             { q: "Ça marche si je travaille seul ?", a: "Oui, c'est le même prix, et tout se gère depuis ton téléphone." },
           ]}
         />
-      </Wrap>
-      <Final t={t} title="Ce soir, laisse-le se remplir." cta="Ouvrir mon agenda" />
-      <Footer name="AgendaCoiff" url={url} logo={<LogoAgenda />} line={line} muted={muted} tagline="L'agenda en ligne des coiffeurs et des barbiers." />
+        <Final photo="coiff-night" pos="52% 50%" title="Ce soir, laisse-le se remplir." cta="Ouvrir mon agenda" />
+        <Footer name="AgendaCoiff" url={url} logo={<LogoAgenda />} line={B.line} muted={B.muted} tagline="L'agenda en ligne des coiffeurs et des barbiers." />
+      </Act>
     </div>
   );
 }
 
-/* ───────────────────────── 4. MenuFlash: the menu switches language ───────────────────────── */
+/* ───────────────────────── 4. MenuFlash: one evening in a dark dining room ───────────────────────── */
 
+const DISHES = ["plat-salade", "plat-risotto", "plat-tarte"];
 const LANGS = [
-  { w: "français", t: "La carte", d: ["Burrata, tomates anciennes", "Risotto aux cèpes", "Tarte au citron"] },
-  { w: "anglais", t: "The menu", d: ["Burrata, heirloom tomatoes", "Porcini risotto", "Lemon tart"] },
-  { w: "espagnol", t: "La carta", d: ["Burrata, tomates antiguos", "Risotto de boletus", "Tarta de limón"] },
-  { w: "japonais", t: "メニュー", d: ["ブッラータとトマト", "ポルチーニのリゾット", "レモンタルト"] },
-  { w: "allemand", t: "Die Karte", d: ["Burrata, alte Tomaten", "Steinpilzrisotto", "Zitronentarte"] },
+  { w: "français", t: "La carte", d: ["Salade de saison", "Risotto aux herbes", "Tarte au citron"] },
+  { w: "anglais", t: "The menu", d: ["Seasonal salad", "Herb risotto", "Lemon tart"] },
+  { w: "espagnol", t: "La carta", d: ["Ensalada de temporada", "Risotto a las hierbas", "Tarta de limón"] },
+  { w: "japonais", t: "メニュー", d: ["季節のサラダ", "ハーブのリゾット", "レモンタルト"] },
+  { w: "allemand", t: "Die Karte", d: ["Saisonsalat", "Kräuterrisotto", "Zitronentarte"] },
 ];
 const PRICES_MENU = [12, 19, 9];
 
-/** Three plates seen from above, drawn. */
-function Plate({ kind, className = "" }: { kind: number; className?: string }) {
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden>
-      <circle cx="50" cy="50" r="48" fill="#fff8ee" />
-      <circle cx="50" cy="50" r="36" fill="#f0e3d0" />
-      {kind === 0 && (
-        <>
-          {[0, 60, 120, 180, 240, 300].map((a, i) => (
-            <circle key={a} cx={50 + Math.cos((a * Math.PI) / 180) * 22} cy={50 + Math.sin((a * Math.PI) / 180) * 22} r="9" fill={i % 2 ? "#e5391f" : "#ffa51f"} />
-          ))}
-          <circle cx="50" cy="50" r="15" fill="#fffdf8" />
-          <path d="M44 43c8-8 16 0 10 8-7 1-11-2-10-8Z" fill="#3f8f3a" />
-        </>
-      )}
-      {kind === 1 && (
-        <>
-          <path d="M24 52c-2-18 14-29 29-27 17 2 27 15 23 30-3 14-16 22-30 20-13-2-21-10-22-23Z" fill="#f2c66d" />
-          {[[38, 42], [58, 38], [62, 58], [43, 61]].map(([x, y]) => (
-            <path key={x} d={`M${x - 9} ${y}c0-11 18-11 18 0h-6v7h-6v-7Z`} fill="#8a4a20" />
-          ))}
-          <path d="M50 48l4-6 3 7Z" fill="#3f8f3a" />
-        </>
-      )}
-      {kind === 2 && (
-        <>
-          <path d="M50 76 22 38c16-13 40-13 56 0Z" fill="#ffd93b" />
-          <path d="M22 38c16-13 40-13 56 0l-4 6c-14-10-34-10-48 0Z" fill="#c47a31" />
-          <circle cx="50" cy="51" r="6" fill="#fffdf8" />
-        </>
-      )}
-    </svg>
-  );
+function Dish({ k, className = "" }: { k: number; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/images/lp/${DISHES[k]}.webp`} alt="" loading="lazy" className={`rounded-full object-cover ${className}`} />;
 }
 
-function MenuHero() {
-  const l = LANGS[useTick(LANGS.length, 1700)];
+function MenuHero({ i }: { i: number }) {
+  const l = LANGS[i];
   return (
-    <div className="mx-auto w-full max-w-[460px] rounded-[34px] bg-[#fff8ee] p-5 text-[#14110f] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.6)]">
+    <div className="mx-auto w-full max-w-[460px] rounded-[34px] border border-white/20 bg-[#1a120c]/60 p-5 shadow-[0_50px_100px_-30px_#000] backdrop-blur-xl">
       <div className="flex h-[52px] items-center justify-between overflow-hidden">
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span key={l.t} initial={{ y: 46, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -46, opacity: 0 }} transition={{ duration: 0.4, ease: EASE }} className="text-[38px] font-bold tracking-[-0.05em]">
+          <motion.span key={l.t} initial={{ opacity: 0, filter: "blur(14px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0, filter: "blur(14px)" }} transition={{ duration: 0.6 }} className="text-[36px] font-bold tracking-[-0.05em]">
             {l.t}
           </motion.span>
         </AnimatePresence>
-        <Globe className="size-6 text-[#d94800]" />
+        <Globe className="size-6 text-[#ffab5c]" />
       </div>
-      {l.d.map((name, i) => (
-        <div key={i} className="flex items-center gap-4 border-t border-[#ead9c2] py-2.5">
-          <Plate kind={i} className="size-[60px] shrink-0" />
-          <span className="relative h-[44px] flex-1 overflow-hidden">
+      {l.d.map((name, k) => (
+        <div key={k} className="flex items-center gap-4 border-t border-white/15 py-3">
+          <Dish k={k} className="size-[64px] shrink-0 shadow-[0_10px_24px_-6px_#000]" />
+          <span className="relative h-[46px] flex-1">
             <AnimatePresence initial={false}>
-              <motion.span key={name} initial={{ rotateX: -90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ rotateX: 90, opacity: 0 }} transition={{ duration: 0.32, delay: i * 0.09 }} className="absolute inset-0 flex items-center text-[17px] font-medium leading-tight">
+              <motion.span key={name} initial={{ opacity: 0, x: 18, filter: "blur(8px)" }} animate={{ opacity: 1, x: 0, filter: "blur(0px)" }} exit={{ opacity: 0, x: -18, filter: "blur(8px)" }} transition={{ duration: 0.5, delay: k * 0.09, ease: EASE }} className="absolute inset-0 flex items-center text-[18px] font-medium leading-tight">
                 {name}
               </motion.span>
             </AnimatePresence>
           </span>
-          <b className="text-[18px] tabular-nums">{PRICES_MENU[i]} €</b>
+          <b className="text-[18px] tabular-nums">{PRICES_MENU[k]} €</b>
         </div>
       ))}
     </div>
@@ -1200,64 +1175,66 @@ const QR_CELLS = (() => {
 
 function QrArt() {
   return (
-    <svg viewBox="-1 -1 23 23" className="size-full" aria-hidden>
-      <rect x="-1" y="-1" width="23" height="23" rx="1.6" fill="#fff8ee" />
+    <svg viewBox="-1.5 -1.5 24 24" className="size-full drop-shadow-[0_0_70px_rgba(255,155,61,0.45)]" aria-hidden>
+      <rect x="-1.5" y="-1.5" width="24" height="24" rx="2.4" fill="#fff3e2" />
       {QR_CELLS.map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill="#14110f" />
+        <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill="#1a120c" />
       ))}
       {[[0, 0], [14, 0], [0, 14]].map(([x, y]) => (
         <g key={`${x}${y}`}>
-          <rect x={x + 0.5} y={y + 0.5} width="6" height="6" rx="1" fill="none" stroke="#14110f" />
-          <rect x={x + 2} y={y + 2} width="3" height="3" rx="0.5" fill="#14110f" />
+          <rect x={x + 0.5} y={y + 0.5} width="6" height="6" rx="1" fill="none" stroke="#1a120c" />
+          <rect x={x + 2} y={y + 2} width="3" height="3" rx="0.5" fill="#1a120c" />
         </g>
       ))}
-      <circle cx="10.5" cy="10.5" r="2.5" fill="#ff6a1a" />
+      <circle cx="10.5" cy="10.5" r="2.5" fill="#ff9b3d" />
     </svg>
   );
 }
 
+/** The centre of the code opens like an iris onto the plate. */
 function QrZoom({ p }: { p: MotionValue<number> }) {
-  // The QR only grows 3×; the orange then opens as a clipped circle, which stays cheap on a phone.
-  const scale = useTransform(p, [0, 0.35, 0.55], [1, 1.1, 3]);
-  const before = useTransform(p, [0.28, 0.4], [1, 0]);
-  const clip = useTransform(p, (v) => `circle(${v < 0.36 ? 0 : 30 + Math.pow((v - 0.36) / 0.22, 2) * 1300}px at 50% 50%)`);
-  const after = useTransform(p, [0.5, 0.64], [0, 1]);
-  const lift = useTransform(p, [0.5, 0.7], [60, 0]);
+  const scale = useTransform(p, [0, 0.35, 0.6], [1, 1.08, 2.4]);
+  const before = useTransform(p, [0.28, 0.42], [1, 0]);
+  const fade = useTransform(p, [0.4, 0.6], [1, 0]);
+  const clipPath = useTransform(p, (v) => `circle(${v < 0.34 ? 0 : 26 + Math.pow((v - 0.34) / 0.34, 2) * 900}px at 50% 50%)`);
+  const after = useTransform(p, [0.62, 0.85], [0, 1]);
+  const lift = useTransform(p, [0.62, 0.9], [50, 0]);
+  const zoom = useTransform(p, [0.34, 1], [1.5, 1.05]);
   return (
-    <div className="absolute inset-0 bg-[#14110f]">
-      <motion.h2 style={{ opacity: before }} className="absolute inset-x-0 bottom-[calc(50%+155px)] px-5 text-center text-[52px] font-bold leading-[0.92] tracking-[-0.06em] text-[#fff8ee] sm:text-[96px]">
+    <>
+      <motion.h2 style={{ opacity: before }} className="absolute inset-x-0 bottom-[calc(50%+165px)] px-5 text-center text-[58px] font-bold leading-[0.92] tracking-[-0.06em] sm:text-[110px]">
         Il scanne.
       </motion.h2>
-      <motion.div style={{ scale }} className="absolute left-1/2 top-1/2 -ml-[125px] -mt-[125px] size-[250px]">
+      <motion.div style={{ scale, opacity: fade }} className="absolute left-1/2 top-1/2 -ml-[125px] -mt-[125px] size-[250px]">
         <QrArt />
       </motion.div>
-      <motion.div style={{ clipPath: clip }} className="absolute inset-0 bg-[#ff6a1a]" />
-      <motion.div style={{ opacity: after, y: lift }} className="absolute inset-0 flex flex-col items-center justify-center gap-7 px-5 text-center text-[#14110f]">
-        <div className="flex -space-x-7">
-          {[0, 1, 2].map((k) => (
-            <Plate key={k} kind={k} className="size-[136px] drop-shadow-xl sm:size-[230px]" />
-          ))}
-        </div>
-        <h2 className="text-[52px] font-bold leading-[0.92] tracking-[-0.06em] sm:text-[110px]">Et la faim arrive.</h2>
-        <p className="max-w-sm text-[19px] leading-snug">La carte s&apos;ouvre dans la langue du téléphone. Rien à télécharger.</p>
+      <motion.div style={{ clipPath, maskImage: FADES.both, WebkitMaskImage: FADES.both }} className="absolute inset-0">
+        { }
+        <motion.img src="/images/lp/menu-dessert.webp" alt="" className="size-full object-cover" style={{ scale: zoom, objectPosition: "47% 50%" }} />
       </motion.div>
-    </div>
+      <motion.div style={{ opacity: after, y: lift }} className="absolute inset-x-0 top-[9%] px-5 text-center">
+        <h2 className="text-[58px] font-bold leading-[0.92] tracking-[-0.06em] [text-shadow:0_4px_40px_#000] sm:text-[120px]">Et la faim arrive.</h2>
+      </motion.div>
+      <motion.p style={{ opacity: after }} className="absolute inset-x-0 bottom-[7%] mx-auto max-w-sm px-5 text-center text-[19px] leading-snug [text-shadow:0_2px_20px_#000]">
+        La carte s&apos;ouvre dans la langue du téléphone. Rien à télécharger.
+      </motion.p>
+    </>
   );
 }
 
 function SoldOut() {
   const [off, setOff] = useState(false);
   return (
-    <div className="mx-auto w-full max-w-md rounded-[34px] bg-[#fff8ee] p-6 text-[#14110f]">
-      <motion.div animate={{ filter: off ? "grayscale(1)" : "grayscale(0)", rotate: off ? 0 : 360, opacity: off ? 0.45 : 1 }} transition={{ duration: 0.7, ease: EASE }}>
-        <Plate kind={1} className="mx-auto size-[230px]" />
+    <div className="mx-auto w-full max-w-md p-7" style={useCard()}>
+      <motion.div initial={false} animate={{ filter: off ? "grayscale(1) brightness(.5)" : "grayscale(0) brightness(1)", rotate: off ? 0 : 90 }} transition={{ duration: 1, ease: EASE }} className="mx-auto w-fit rounded-full shadow-[0_40px_80px_-20px_#000]">
+        <Dish k={0} className="size-[250px]" />
       </motion.div>
-      <div className="mt-5 flex items-center justify-between gap-4">
+      <div className="mt-7 flex items-center justify-between gap-4">
         <span>
-          <b className={`block text-[22px] tracking-[-0.03em] ${off ? "line-through" : ""}`}>Risotto aux cèpes</b>
-          <span className="text-[17px]">{off ? "Retiré de toutes les tables" : "Au menu ce soir"}</span>
+          <b className={`block text-[22px] tracking-[-0.03em] ${off ? "line-through" : ""}`}>Salade de saison</b>
+          <span className="text-[17px] text-white/70">{off ? "Retirée de toutes les tables" : "Au menu ce soir"}</span>
         </span>
-        <button type="button" role="switch" aria-checked={!off} aria-label="Risotto disponible" onClick={() => setOff((v) => !v)} className={`flex h-11 w-[76px] shrink-0 items-center rounded-full p-1 transition-colors ${off ? "justify-start bg-[#b9aa98]" : "justify-end bg-[#ff6a1a]"}`}>
+        <button type="button" role="switch" aria-checked={!off} aria-label="Salade disponible" onClick={() => setOff((v) => !v)} className={`flex h-11 w-[76px] shrink-0 items-center rounded-full p-1 transition-colors duration-500 ${off ? "justify-start bg-white/20" : "justify-end bg-[#ff9b3d]"}`}>
           <motion.span layout className="size-9 rounded-full bg-white shadow" />
         </button>
       </div>
@@ -1266,117 +1243,85 @@ function SoldOut() {
 }
 
 function MenuFlash({ price, url }: Props) {
-  const line = "#3a322c";
-  const muted = "#c4b5a5";
-  const word = LANGS[useTick(LANGS.length, 1700)].w;
-  const t: Theme = { bg: "#fff8ee", ink: "#14110f", muted: "#5f5346", line, accent: "#ff6a1a", on: "#14110f", panel: "#14110f", panelInk: "#fff8ee", display: "font-bold tracking-[-0.06em]", r: 20 };
+  const i = useTick(LANGS.length, 2100);
+  const A = night({ bg: "#0f0a07", ink: "#fff3e2", accent: "#ffab5c", on: "#1a120c", glow: "rgba(200,100,30,.22)", display: "font-bold tracking-[-0.06em]", r: 20 });
   return (
-    <div className={`${spaceGrotesk.className} bg-[#14110f] text-[#fff8ee]`}>
-      <div className={`${HERO} bg-[#ff6a1a] text-[#14110f]`}>
-        <div className="bg-[#14110f]">
-          <Wrap className="flex items-center justify-between py-3">
+    <div className={spaceGrotesk.className}>
+      <Act t={A}>
+        <div className={HERO}>
+          <Photo src="menu-room" pos="42% 50%" fade="bottom" eager scrim="rgba(15,10,7,.72),rgba(15,10,7,.4) 40%,rgba(15,10,7,.75) 80%" />
+          <Wrap className="relative flex items-center justify-between py-4">
             <LogoMenu />
-            <Cta className="!min-h-[42px] rounded-[10px] bg-[#ff6a1a] !px-4 !text-[14px] text-[#14110f]">Créer mon menu</Cta>
+            <Cta className="!min-h-[42px] rounded-full border border-white/25 bg-white/10 !px-4 !text-[14px] backdrop-blur-md">Essayer</Cta>
+          </Wrap>
+          <Wrap className="relative grid flex-1 content-evenly gap-6 pb-6 lg:grid-cols-2 lg:items-center">
+            <div>
+              <h1 className="text-[56px] font-bold leading-[0.92] tracking-[-0.065em] sm:text-[108px]">
+                Ta carte parle
+                <span className="relative block h-[1.15em]">
+                  <AnimatePresence initial={false}>
+                    <motion.span key={i} initial={{ opacity: 0, y: 26, filter: "blur(14px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -26, filter: "blur(14px)" }} transition={{ duration: 0.6, ease: EASE }} className="absolute inset-x-0 text-[#ffab5c]">
+                      {LANGS[i].w}.
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+              </h1>
+              <p className="mt-2 max-w-sm text-[18px] leading-snug text-white/85">Un QR code sur la table. Douze langues dans l&apos;assiette.</p>
+            </div>
+            <MenuHero i={i} />
+            <Cta className="w-full rounded-[18px] bg-[linear-gradient(to_bottom,#ffc284,#ff9b3d)] text-[#1a120c] lg:w-fit">
+              Traduire ma carte <ArrowRight className="size-5" />
+            </Cta>
           </Wrap>
         </div>
-        <Wrap className="grid flex-1 content-evenly gap-6 py-6 lg:grid-cols-2 lg:items-center">
-          <div>
-            <h1 className="text-[56px] font-bold leading-[0.88] tracking-[-0.065em] sm:text-[104px]">
-              Ta carte parle
-              <span className="relative -mb-[0.1em] block h-[1.2em] overflow-hidden leading-[1.15] text-[#fff8ee]">
-                <AnimatePresence initial={false}>
-                  <motion.span key={word} initial={{ y: 70 }} animate={{ y: 0 }} exit={{ y: -70, opacity: 0 }} transition={{ duration: 0.45, ease: EASE }} className="absolute inset-x-0">
-                    {word}.
-                  </motion.span>
-                </AnimatePresence>
-              </span>
-            </h1>
-            <p className="mt-3 max-w-sm text-[18px] leading-snug">Un QR code sur la table. Douze langues dans l&apos;assiette.</p>
-          </div>
-          <MenuHero />
-          <Cta className="w-full rounded-[16px] bg-[#14110f] text-[#fff8ee] lg:w-fit">
-            Traduire ma carte <ArrowRight className="size-5" />
-          </Cta>
-        </Wrap>
-      </div>
-
-      <Marquee items={["Français", "English", "Español", "Deutsch", "日本語", "Italiano", "Português", "العربية"]} bg="#14110f" ink="#ff6a1a" className="text-[30px] font-bold tracking-[-0.04em]" />
-
-      <Scene steps={2}>
-        {(_, p) => <QrZoom p={p} />}
-      </Scene>
-      <Steps t={t} title="Photo. QR. Service." steps={[["Envoie une photo de ta carte", "On lit les plats, les prix, et on met tout en page."], ["Pose le QR sur les tables", "Imprimé sur un chevalet, en vitrine ou sur l'addition."], ["Change quand tu veux", "Chaque modification est en ligne immédiatement."]]} />
-
-      <section className="py-20 sm:py-28">
-        <Wrap className="grid items-center gap-10 lg:grid-cols-2">
-          <Reveal>
-            <h2 className="text-[48px] font-bold leading-[0.92] tracking-[-0.06em] sm:text-[84px]">Plus de risotto ? Un geste.</h2>
-            <p className="mt-4 max-w-md text-[19px] leading-snug" style={{ color: muted }}>
-              Prix, plat du jour, rupture : tu changes en plein service, toutes les tables suivent. Essaie le bouton.
-            </p>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <SoldOut />
-          </Reveal>
-        </Wrap>
-      </section>
-
-      <Showcase
-        t={t}
-        items={[
-          { title: "Un plat, douze façons de donner faim.", text: "Pas du mot à mot : une traduction pensée pour la cuisine. Change de langue.", bg: "#ffd93b", ink: "#14110f", demo: <Pick color="#ff6a1a" on="#14110f" options={[["Français", "Risotto crémeux aux cèpes, copeaux de parmesan, huile de noisette."], ["English", "Creamy porcini risotto, shaved parmesan, hazelnut oil."], ["Español", "Risotto cremoso de boletus, lascas de parmesano, aceite de avellana."], ["Deutsch", "Cremiges Steinpilzrisotto, gehobelter Parmesan, Haselnussöl."]]} /> },
-          { title: "Les allergènes, sans la question gênante.", text: "Affichés plat par plat, dans la langue du client.", bg: "#2f6b3c", ink: "#fff8ee", demo: <Rows color="#2f6b3c" rows={[["Burrata, tomates anciennes", "Contient : lait"], ["Risotto aux cèpes", "Contient : lait, fruits à coque"], ["Tarte au citron", "Contient : gluten, œuf, lait"]]} /> },
-          { title: "Tu sais ce qui fait envie.", text: "Les plats les plus regardés remontent. À toi de les mettre en avant.", bg: "#14110f", ink: "#fff8ee", demo: <Bars color="#ff6a1a" note="Exemple de plats ouverts sur une soirée" data={[["Tarte", 21], ["Soupe", 28], ["Burrata", 46], ["Risotto", 63]]} /> },
-        ]}
-      />
-      <BeforeAfter t={t} title="Range l'imprimante." before={["Une réimpression à chaque nouveau prix", "Des mimes pour expliquer le boudin", "« Désolé, il n'y en a plus »"]} after={["Le prix change en deux secondes", "Chacun lit la carte dans sa langue", "Le plat épuisé disparaît tout seul"]} />
-      <Calc t={t} title="Le prix du papier." label={(n) => `${n} changements de carte par an`} min={1} max={24} start={6} compute={(n) => n * 120} unit="euros d'impression évités par an" note="Hypothèse : 120 € par réimpression." />
-      <section data-prix className="bg-[#fff8ee] py-20 text-[#14110f] sm:py-28">
-        <Wrap className="max-w-3xl">
-          <Reveal>
-            <h2 className="text-center text-[46px] font-bold tracking-[-0.06em] sm:text-[76px]">L&apos;addition</h2>
-            <ul className="mt-8 text-[19px]">
-              {["12 langues", "QR codes illimités", "Mises à jour en direct", "Allergènes affichés"].map((t) => (
-                <li key={t} className="flex items-baseline gap-2 py-2.5">
-                  {t} <span className="flex-1 border-b-2 border-dotted border-[#c4b5a5]" /> offert
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex items-end justify-between border-t-4 border-[#14110f] pt-5">
-              <span className="text-[22px] font-bold">Par mois</span>
-              <span className="text-[92px] font-bold leading-[0.8] tracking-[-0.07em] text-[#d94800]">{price} €</span>
+        <Marquee items={["Français", "English", "Español", "Deutsch", "日本語", "Italiano", "Português", "العربية"]} className="text-[30px] font-bold tracking-[-0.04em]" />
+        <Scene steps={2}>{(_, p) => <QrZoom p={p} />}</Scene>
+        <Steps title="Photo. QR." em="Service." steps={[["Envoie une photo de ta carte", "On lit les plats, les prix, et on met tout en page."], ["Pose le QR sur les tables", "Imprimé sur un chevalet, en vitrine ou sur l'addition."], ["Change quand tu veux", "Chaque modification est en ligne immédiatement."]]} />
+        <Show title="Plus de salade ?" em="Un geste." text="Prix, plat du jour, rupture : tu changes en plein service, toutes les tables suivent. Essaie le bouton." demo={<SoldOut />} />
+        <Show flip title="Douze façons" em="de donner faim." text="Pas du mot à mot : une traduction pensée pour la cuisine. Change de langue." demo={<Pick options={[["Français", "Risotto crémeux aux herbes, copeaux de parmesan, huile de noisette."], ["English", "Creamy herb risotto, shaved parmesan, hazelnut oil."], ["Español", "Risotto cremoso a las hierbas, lascas de parmesano, aceite de avellana."], ["Deutsch", "Cremiges Kräuterrisotto, gehobelter Parmesan, Haselnussöl."]]} />} />
+        <BeforeAfter title="Range" em="l'imprimante." photo="menu-table" pos="42% 50%" before={["Une réimpression à chaque nouveau prix", "Des mimes pour expliquer le boudin", "« Désolé, il n'y en a plus »"]} after={["Le prix change en deux secondes", "Chacun lit la carte dans sa langue", "Le plat épuisé disparaît tout seul"]} />
+        <Show title="Les allergènes," em="sans la question gênante." text="Affichés plat par plat, dans la langue du client." demo={<Rows rows={[["Salade de saison", "Contient : lait, fruits à coque"], ["Risotto aux herbes", "Contient : lait, fruits à coque"], ["Tarte au citron", "Contient : gluten, œuf, lait"]]} />} />
+        <Calc title="Le prix du papier." label={(n) => `${n} changements de carte par an`} min={1} max={24} start={6} compute={(n) => n * 120} unit="euros d'impression évités par an" note="Hypothèse : 120 € par réimpression." />
+        <PriceGlow>
+          <Reveal className="mx-auto max-w-md">
+            <div className="rotate-1 bg-[linear-gradient(160deg,#fff6e9,#f3dcc0)] p-8 text-[#1a120c] shadow-[0_70px_120px_-30px_#000]">
+              <h2 className="text-center text-[44px] font-bold tracking-[-0.06em]">L&apos;addition</h2>
+              <ul className="mt-6 text-[18px]">
+                {["12 langues", "QR codes illimités", "Mises à jour en direct", "Allergènes affichés"].map((x) => (
+                  <li key={x} className="flex items-baseline gap-2 py-2.5">
+                    {x} <span className="flex-1 border-b-2 border-dotted border-[#1a120c]/25" /> inclus
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 flex items-end justify-between border-t-[3px] border-[#1a120c] pt-5">
+                <span className="text-[20px] font-bold">Par mois</span>
+                <span className="text-[84px] font-bold leading-[0.8] tracking-[-0.07em]">{price} €</span>
+              </div>
+              <button type="button" className="mt-9 min-h-[58px] w-full rounded-[16px] bg-[#1a120c] text-[18px] font-bold text-[#fff3e2]">
+                Créer mon menu
+              </button>
+              <p className="mt-3 text-center text-[15px]">Sans engagement</p>
             </div>
-            <button type="button" className="mt-9 min-h-[58px] w-full rounded-[16px] bg-[#14110f] text-[18px] font-bold text-[#fff8ee]">
-              Créer mon menu
-            </button>
-            <p className="mt-3 text-center text-[15px]">Sans engagement</p>
           </Reveal>
-        </Wrap>
-      </section>
-
-      <Wrap className="py-20">
-        <Faq
-          line={line}
-          text="#fff8ee"
-          muted={muted}
-          open="#ff6a1a"
+        </PriceGlow>
+        <Questions
           items={[
             { q: "Mes clients doivent télécharger une appli ?", a: "Non. Ils scannent le QR code avec l'appareil photo et la carte s'ouvre." },
             { q: "La traduction est fiable ?", a: "Elle est faite pour la cuisine, et tu peux corriger n'importe quel plat dans n'importe quelle langue." },
-            { q: "Je garde ma carte papier ?", a: "Si tu veux : les deux vont très bien ensemble." },
+            { q: "Je garde ma carte papier ?", a: "Si tu veux : les deux vont très bien ensemble." },
             { q: "Je peux mettre mes propres photos ?", a: "Oui, plat par plat. Sans photo, la carte reste belle aussi." },
             { q: "Ça marche pour plusieurs restaurants ?", a: "Oui, chaque adresse a sa carte, ses QR codes et son abonnement." },
-            { q: "Et si le wifi est mauvais ?", a: "La carte est très légère : elle s'ouvre avec une simple connexion mobile." },
+            { q: "Et si le wifi est mauvais ?", a: "La carte est très légère : elle s'ouvre avec une simple connexion mobile." },
           ]}
         />
-      </Wrap>
-      <Final t={t} title="À table, tout le monde." cta="Traduire ma carte" />
-      <Footer name="MenuFlash" url={url} logo={<LogoMenu />} line={line} muted={muted} tagline="La carte de ton restaurant, dans la langue de chaque client." />
+        <Final photo="menu-table" pos="42% 50%" title="À table, tout le monde." cta="Traduire ma carte" />
+        <Footer name="MenuFlash" url={url} logo={<LogoMenu />} line={A.line} muted={A.muted} tagline="La carte de ton restaurant, dans la langue de chaque client." />
+      </Act>
     </div>
   );
 }
 
-/* ───────────────────────── 5. CoachPlan: load the bar ───────────────────────── */
+/* ───────────────────────── 5. CoachPlan: black, one lime light ───────────────────────── */
 
 const SESSION = [
   ["Squat", "4 × 8", "60 kg"],
@@ -1386,32 +1331,29 @@ const SESSION = [
 ];
 
 function CoachHero() {
-  const t = useTick(7, 850);
+  const t = useTick(7, 1000);
   const done = Math.min(t, 4);
-  const C = 2 * Math.PI * 44;
   return (
-    <div className="mx-auto w-full max-w-[430px]">
-      <div className="relative mx-auto size-[220px] sm:size-[290px]">
-        <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
-          <circle cx="50" cy="50" r="44" fill="none" stroke="#2b2540" strokeWidth="11" />
-          <motion.circle cx="50" cy="50" r="44" fill="none" stroke="#c6ff3d" strokeWidth="11" strokeDasharray={C} initial={false} animate={{ strokeDashoffset: C * (1 - done / 4) }} transition={{ type: "spring", stiffness: 90, damping: 18 }} />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <motion.b key={done} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="text-[46px] font-black italic leading-none tracking-[-0.05em] sm:text-[64px]">
-            {done * 25}%
-          </motion.b>
-          <span className="text-[15px] text-[#c9c2dd]">Séance de Sarah</span>
-        </div>
+    <div className="mx-auto w-full max-w-[460px]">
+      <div className="flex items-end justify-between">
+        <span className="text-[17px] text-white/80">Séance de Sarah</span>
+        <motion.b key={done} initial={{ opacity: 0, filter: "blur(10px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.5 }} className="text-[64px] font-black italic leading-[0.85] tracking-[-0.06em] text-[#c6ff3d] [text-shadow:0_0_50px_rgba(198,255,61,0.55)]">
+          {done * 25}%
+        </motion.b>
       </div>
-      <ul className="mt-5 space-y-1.5">
+      <span className="mt-4 block h-1.5 overflow-hidden rounded-full bg-white/15">
+        <motion.span className="block h-full origin-left rounded-full bg-[#c6ff3d]" initial={false} animate={{ scaleX: done / 4 }} transition={{ duration: 0.8, ease: EASE }} />
+      </span>
+      <ul className="mt-4 space-y-2">
         {SESSION.map(([n, r, k], i) => {
           const ok = i < done;
           return (
-            <motion.li key={n} initial={false} animate={{ backgroundColor: ok ? "#c6ff3d" : "#1c172c", color: ok ? "#0c0a14" : "#ffffff" }} transition={{ duration: 0.25 }} className="flex h-[46px] items-center gap-3 rounded-[10px] px-4 text-[16px]">
-              <b className="flex-1">{n}</b>
-              <span className="tabular-nums">{r}</span>
-              <span className="w-12 text-right font-bold tabular-nums">{k}</span>
-            </motion.li>
+            <li key={n} className="relative flex h-[50px] items-center gap-3 overflow-hidden rounded-[14px] border border-white/15 bg-black/45 px-4 text-[16px] backdrop-blur-md">
+              <motion.span aria-hidden initial={false} animate={{ scaleX: ok ? 1 : 0 }} transition={{ duration: 0.7, ease: EASE }} className="absolute inset-0 origin-left bg-[linear-gradient(90deg,rgba(198,255,61,.5),rgba(198,255,61,.08))]" />
+              <b className="relative flex-1">{n}</b>
+              <span className="relative tabular-nums">{r}</span>
+              <span className="relative w-12 text-right font-bold tabular-nums">{k}</span>
+            </li>
           );
         })}
       </ul>
@@ -1419,124 +1361,91 @@ function CoachHero() {
   );
 }
 
-const PLATES = [
-  { h: 200, w: 26, c: "#c6ff3d" },
-  { h: 172, w: 22, c: "#8b5cff" },
-  { h: 140, w: 18, c: "#ff4d6d" },
-  { h: 104, w: 14, c: "#ffffff" },
-];
 const LOADS = [20, 60, 90, 110, 120];
-
-function Barbell({ n }: { n: number }) {
-  return (
-    <div className="relative flex h-[220px] w-full items-center justify-center">
-      <span className="absolute inset-x-0 h-3 rounded-full bg-[#8d86a3]" />
-      {[-1, 1].map((side) => (
-        <div key={side} className={`relative flex flex-1 items-center gap-1 ${side < 0 ? "flex-row-reverse pl-3 pr-[52px]" : "pl-[52px] pr-3"}`}>
-          <span className="h-9 w-2.5 rounded-sm bg-[#c9c2dd]" />
-          {PLATES.map((pl, i) => (
-            <motion.span key={i} initial={false} animate={i < n ? { x: 0, opacity: 1 } : { x: side * 190, opacity: 0 }} transition={{ type: "spring", stiffness: 240, damping: 22 }} className="shrink-0 rounded-[6px]" style={{ height: pl.h, width: pl.w, background: pl.c }} />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
+const WEEKS = [1, 6, 14, 24, 36];
 
 function CoachPlan({ price, url }: Props) {
-  const line = "#2b2540";
-  const muted = "#c9c2dd";
-  const t: Theme = { bg: "#0c0a14", ink: "#ffffff", muted, line, accent: "#c6ff3d", on: "#0c0a14", panel: "#5b2ee6", panelInk: "#ffffff", display: "font-black uppercase italic tracking-[-0.05em]", r: 14 };
+  const A = night({ bg: "#08090a", accent: "#c6ff3d", on: "#08090a", glow: "rgba(150,200,40,.13)", display: "font-black uppercase italic tracking-[-0.05em] lg:!text-[62px]", r: 16 });
   return (
-    <div className={`${archivo.className} bg-[#0c0a14] text-white`}>
-      <div className={HERO}>
-        <Wrap className="flex items-center justify-between py-4">
-          <LogoCoach />
-          <Cta className="!min-h-[42px] rounded-full bg-[#c6ff3d] !px-4 !text-[14px] text-[#0c0a14]">Essayer</Cta>
-        </Wrap>
-        <Wrap className="grid flex-1 content-evenly gap-6 pb-6 lg:grid-cols-2 lg:items-center">
-          <h1 className="text-[54px] font-black uppercase italic leading-[0.84] tracking-[-0.05em] sm:text-[104px]">
-            Tu coaches. <span className="text-[#c6ff3d]">L&apos;IA écrit.</span>
-          </h1>
-          <CoachHero />
-          <Cta className="w-full rounded-full bg-[#c6ff3d] text-[#0c0a14] lg:w-fit">
-            Créer un programme <ArrowRight className="size-5" />
-          </Cta>
-        </Wrap>
-      </div>
+    <div className={archivo.className}>
+      <Act t={A}>
+        <div className={HERO}>
+          <Photo src="coach-back" pos="68% 50%" fade="bottom" eager scrim="rgba(8,9,10,.5),rgba(8,9,10,.05) 40%,rgba(8,9,10,.85) 78%" />
+          <Wrap className="relative flex items-center justify-between py-4">
+            <LogoCoach />
+            <Cta className="!min-h-[42px] rounded-full border border-white/25 bg-white/10 !px-4 !text-[14px] backdrop-blur-md">Essayer</Cta>
+          </Wrap>
+          <Wrap className="relative grid flex-1 content-between gap-6 pb-6 pt-3 lg:grid-cols-2 lg:content-center lg:items-center">
+            <h1 className="text-[58px] font-black uppercase italic leading-[0.86] tracking-[-0.05em] [text-shadow:0_4px_40px_#000] sm:text-[112px] lg:text-[84px]">
+              <Words em="L'IA écrit.">Tu coaches.</Words>
+            </h1>
+            <div className="space-y-6">
+              <CoachHero />
+              <Cta className="w-full rounded-full bg-[#c6ff3d] text-[#08090a]">
+                Créer un programme <ArrowRight className="size-5" />
+              </Cta>
+            </div>
+          </Wrap>
+        </div>
+        <Marquee items={["Musculation", "Course", "Yoga", "Boxe", "Mobilité", "Remise en forme"]} className="text-[30px] font-black uppercase italic tracking-[-0.03em]" />
+        <section className={PAD}>
+          <Wrap className="grid items-center gap-10 lg:grid-cols-2">
+            <H2 em="Une semaine de séances.">Une phrase.</H2>
+            <PromptToWeek />
+          </Wrap>
+        </section>
 
-      <Marquee items={["Musculation", "Course", "Yoga", "Boxe", "Mobilité", "Remise en forme"]} bg="#c6ff3d" ink="#0c0a14" className="text-[30px] font-black uppercase italic tracking-[-0.03em]" />
+        <Scene steps={5} ms={1400} tall>
+          {(s) => (
+            <div className="relative min-h-[120svh]">
+              <Photo src="coach-lift" pos="42% 50%" scrim="rgba(8,9,10,.45), rgba(8,9,10,.45)" />
+              <Wrap className="absolute inset-x-0 top-[20%]">
+                <h2 className="text-[48px] font-black uppercase italic leading-[0.9] tracking-[-0.05em] [text-shadow:0_4px_40px_#000] sm:text-[96px]">Chaque semaine, un peu plus lourd.</h2>
+              </Wrap>
+              <Wrap className="absolute inset-x-0 bottom-[20%]">
+                <p className="text-[18px] font-semibold [text-shadow:0_1px_14px_#000]">Semaine {WEEKS[s]}, exemple de suivi</p>
+                <motion.p key={s} initial={{ y: 30, opacity: 0, filter: "blur(16px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.8, ease: EASE }} className="whitespace-nowrap text-[min(37vw,300px)] font-black italic leading-[0.95] tracking-[-0.07em] text-[#c6ff3d] [text-shadow:0_0_90px_rgba(198,255,61,0.5)]">
+                  {LOADS[s]}
+                  <span className="text-[0.32em] tracking-[-0.03em]"> kg</span>
+                </motion.p>
+                <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-white/20">
+                  <motion.span className="block h-full origin-left bg-[#c6ff3d]" initial={false} animate={{ scaleX: LOADS[s] / 120 }} transition={{ duration: 1, ease: EASE }} />
+                </span>
+              </Wrap>
+            </div>
+          )}
+        </Scene>
 
-      <Scene steps={5} className="bg-[#5b2ee6]">
-        {(s) => (
-          <div className="flex h-full flex-col justify-center gap-6">
-            <Wrap>
-              <h2 className="text-[42px] font-black uppercase italic leading-[0.88] tracking-[-0.05em] sm:text-[88px]">Chaque semaine, un peu plus lourd.</h2>
-            </Wrap>
-            <Barbell n={s} />
-            <Wrap className="flex items-end justify-between">
-              <motion.p key={s} initial={{ y: 26, opacity: 0.2 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.3, ease: EASE }} className="whitespace-nowrap text-[min(25vw,100px)] font-black italic leading-[0.8] tracking-[-0.07em] text-[#c6ff3d] sm:text-[200px]">
-                {LOADS[s]}
-                <span className="text-[38px] tracking-[-0.03em]"> kg</span>
-              </motion.p>
-              <p className="pb-1 text-right text-[17px] leading-tight">
-                <b className="block whitespace-nowrap text-[20px] sm:text-[24px]">Semaine {[1, 6, 14, 24, 36][s]}</b>
-                exemple de suivi
-              </p>
-            </Wrap>
+        <Steps title="Nouveau client," em="programme envoyé." steps={[["Ajoute ton client", "Objectif, niveau, blessures, matériel. Une minute."], ["Valide la semaine", "L'IA propose, tu ajustes ce que tu veux."], ["Suis ses séances", "Charges, ressenti, régularité : tout remonte chez toi."]]} />
+        <Show title="À chacun" em="son programme." text="Change l'objectif, la séance se réécrit." demo={<Pick options={[["Force", "Squat 5 × 5 à 80 %. Repos 3 minutes. Développé couché 5 × 5. Tirage lourd 4 × 6."], ["Perte de poids", "Circuit de 25 minutes : fentes, pompes, rameur, gainage. 40 s d'effort, 20 s de repos."], ["Reprise", "Mobilité 10 minutes. Squat au poids du corps 3 × 10. Marche rapide 20 minutes."]]} />} />
+        <Show flip title="Ton client coche." em="Tu vois." text="Une séance ratée, une douleur, un record : tu réagis avant la prochaine." demo={<Chat msgs={[[true, "Séance finie. Genou un peu sensible sur les fentes."], [false, "Bien joué Sarah ! Je remplace les fentes par du hip thrust jeudi."], [true, "Top, merci coach"]]} />} />
+        <BeforeAfter title="Lâche Excel." em="Prends les haltères." photo="coach-lift" pos="42% 50%" before={["Des programmes copiés le dimanche soir", "Des vocaux perdus sur WhatsApp", "Des paiements à réclamer un par un"]} after={["Une semaine complète en quelques minutes", "Chaque échange au bon endroit", "Des abonnements prélevés tout seuls"]} />
+        <Calc title="Ton business, en chiffres." label={(n) => `${n} clients suivis en ligne`} min={1} max={60} start={15} compute={(n) => n * 60} unit="euros d'abonnements par mois" note="Simulation avec un suivi facturé 60 € par mois, hors charges." />
+        <PriceGlow>
+          <div className="flex flex-col items-center text-center">
+            <motion.div initial="off" whileInView="on" viewport={{ once: true, amount: 0.3 }}>
+              <motion.div variants={{ off: { x: -340, rotate: -300 }, on: { x: 0, rotate: 0 } }} transition={{ duration: 1.5, ease: EASE }} className="relative flex aspect-square w-[320px] items-center justify-center rounded-full bg-[conic-gradient(from_40deg,#17191a,#3c4142,#17191a_25%,#2c3031_50%,#141617_60%,#3c4142_80%,#17191a)] shadow-[0_60px_120px_-20px_#000,0_0_0_3px_rgba(198,255,61,0.6),0_0_80px_rgba(198,255,61,0.25)] sm:w-[420px]">
+                <span className="absolute inset-5 rounded-full border border-white/10" />
+                <span className="absolute inset-10 rounded-full border border-white/10 bg-[#0c0d0e]" />
+                <span className="relative">
+                  <b className="block text-[92px] font-black italic leading-[0.85] tracking-[-0.07em] text-[#c6ff3d] sm:text-[130px]">{price} €</b>
+                  <span className="mt-3 block text-[16px]">
+                    par mois,
+                    <br />
+                    clients illimités
+                  </span>
+                </span>
+              </motion.div>
+            </motion.div>
+            <button type="button" className="mt-12 min-h-[58px] w-full max-w-sm rounded-full bg-[#c6ff3d] text-[18px] font-bold text-[#08090a]">
+              Commencer gratuitement
+            </button>
+            <p className="mt-3 text-[16px]">Tes 3 premiers clients offerts</p>
           </div>
-        )}
-      </Scene>
-      <Steps t={t} title="Nouveau client, programme envoyé." steps={[["Ajoute ton client", "Objectif, niveau, blessures, matériel. Une minute."], ["Valide la semaine", "L'IA propose, tu ajustes ce que tu veux."], ["Suis ses séances", "Charges, ressenti, régularité : tout remonte chez toi."]]} />
-
-      <section className="overflow-hidden py-20 sm:py-28">
-        <Wrap className="grid items-center gap-10 lg:grid-cols-2">
-          <Reveal>
-            <h2 className="text-[46px] font-black uppercase italic leading-[0.86] tracking-[-0.05em] sm:text-[84px]">
-              Une phrase. <span className="text-[#c6ff3d]">Une semaine de séances.</span>
-            </h2>
-          </Reveal>
-          <PromptToWeek />
-        </Wrap>
-      </section>
-
-      <Showcase
-        t={t}
-        items={[
-          { title: "À chacun son programme.", text: "Change l'objectif, la séance se réécrit.", bg: "#c6ff3d", ink: "#0c0a14", demo: <Pick color="#5b2ee6" options={[["Force", "Squat 5 × 5 à 80 %. Repos 3 minutes. Développé couché 5 × 5. Tirage lourd 4 × 6."], ["Perte de poids", "Circuit de 25 minutes : fentes, pompes, rameur, gainage. 40 s d'effort, 20 s de repos."], ["Reprise", "Mobilité 10 minutes. Squat au poids du corps 3 × 10. Marche rapide 20 minutes."]]} /> },
-          { title: "Ton client coche. Tu vois.", text: "Une séance ratée, une douleur, un record : tu réagis avant la prochaine.", bg: "#1c172c", ink: "#ffffff", demo: <Chat tint="#c6ff3d" msgs={[[true, "Séance finie. Genou un peu sensible sur les fentes."], [false, "Bien joué Sarah ! Je remplace les fentes par du hip thrust jeudi."], [true, "Top, merci coach"]]} /> },
-          { title: "Les progrès se voient.", text: "De quoi garder tes clients motivés, chiffres à l'appui.", bg: "#5b2ee6", ink: "#ffffff", demo: <Bars color="#5b2ee6" note="Exemple de charge au squat, en kg" data={[["S1", 40], ["S4", 50], ["S8", 62], ["S12", 75], ["S16", 85]]} /> },
-        ]}
-      />
-      <BeforeAfter t={t} title="Lâche Excel. Prends les haltères." before={["Des programmes copiés le dimanche soir", "Des vocaux perdus sur WhatsApp", "Des paiements à réclamer un par un"]} after={["Une semaine complète en quelques minutes", "Chaque échange au bon endroit", "Des abonnements prélevés tout seuls"]} />
-      <Calc t={t} title="Ton business, en chiffres." label={(n) => `${n} clients suivis en ligne`} min={1} max={60} start={15} compute={(n) => n * 60} unit="euros d'abonnements par mois" note="Simulation avec un suivi facturé 60 € par mois, hors charges." />
-      <section data-prix className="overflow-hidden bg-[#c6ff3d] py-20 text-[#0c0a14] sm:py-28">
-        <Wrap className="flex flex-col items-center text-center">
-          <motion.div initial="off" whileInView="on" viewport={{ once: true, amount: 0.3 }}>
-          <motion.div variants={{ off: { x: -340, rotate: -300 }, on: { x: 0, rotate: 0 } }} transition={{ duration: 1.1, ease: EASE }} className="relative flex aspect-square w-[320px] items-center justify-center rounded-full bg-[#0c0a14] text-white sm:w-[420px]">
-            <span className="absolute inset-4 rounded-full border-[3px] border-[#3b3355]" />
-            <span className="absolute inset-9 rounded-full border-[3px] border-[#3b3355]" />
-            <span className="relative">
-              <b className="block text-[104px] font-black italic leading-[0.85] tracking-[-0.07em] sm:text-[140px]">{price} €</b>
-              <span className="mt-3 block text-[18px]">par mois, clients illimités</span>
-            </span>
-          </motion.div>
-          </motion.div>
-          <button type="button" className="mt-10 min-h-[58px] w-full max-w-sm rounded-full bg-[#0c0a14] text-[18px] font-bold text-white">
-            Commencer gratuitement
-          </button>
-          <p className="mt-3 text-[16px]">Tes 3 premiers clients offerts</p>
-        </Wrap>
-      </section>
-
-      <Wrap className="py-20">
-        <Faq
-          line={line}
-          text="#ffffff"
-          muted={muted}
-          open="#c6ff3d"
+        </PriceGlow>
+        <Questions
           items={[
-            { q: "Mes clients doivent installer une appli ?", a: "Non : ils reçoivent un lien et retrouvent leurs séances directement sur leur téléphone." },
+            { q: "Mes clients doivent installer une appli ?", a: "Non : ils reçoivent un lien et retrouvent leurs séances directement sur leur téléphone." },
             { q: "Je garde la main sur les programmes ?", a: "Toujours. L'IA fait une proposition, c'est toi qui valides chaque séance." },
             { q: "Comment je suis payé ?", a: "Les abonnements de tes clients sont prélevés chaque mois et versés sur ton compte bancaire." },
             { q: "L'IA connaît mes exercices ?", a: "Tu ajoutes les tiens, avec tes consignes. Elle pioche dedans en priorité." },
@@ -1544,9 +1453,9 @@ function CoachPlan({ price, url }: Props) {
             { q: "Et si un client arrête ?", a: "Tu archives son dossier. L'historique reste, le prélèvement s'arrête." },
           ]}
         />
-      </Wrap>
-      <Final t={t} title="Allez. Dernière série." cta="Créer un programme" />
-      <Footer name="CoachPlan" url={url} logo={<LogoCoach />} line={line} muted={muted} tagline="Les programmes, le suivi et les paiements des coachs sportifs." />
+        <Final photo="coach-back" pos="68% 50%" title="Allez. Dernière série." cta="Créer un programme" />
+        <Footer name="CoachPlan" url={url} logo={<LogoCoach />} line={A.line} muted={A.muted} tagline="Les programmes, le suivi et les paiements des coachs sportifs." />
+      </Act>
     </div>
   );
 }
@@ -1554,17 +1463,20 @@ function CoachPlan({ price, url }: Props) {
 function PromptToWeek() {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.4 });
-  const week = [["Lun", "Bas du corps", 90], ["Mar", "Repos", 28], ["Mer", "Haut du corps", 76], ["Jeu", "Cardio doux", 44], ["Ven", "Full body", 100]] as const;
+  const week = [["Lun", "Bas du corps", 90], ["Mar", "Repos", 30], ["Mer", "Haut du corps", 76], ["Jeu", "Cardio doux", 52], ["Ven", "Full body", 100]] as const;
+  const card = useCard();
   return (
     <div ref={ref}>
-      <p className="min-h-[92px] rounded-[20px] bg-white p-5 text-[18px] font-medium leading-snug text-[#0c0a14]">{seen && <Typed text="Sarah, débutante, 3 séances par semaine, genou fragile." />}</p>
-      <div className="mt-4 space-y-2">
+      <p className="min-h-[96px] p-5 text-[19px] font-medium leading-snug" style={card}>
+        {seen && <Typed text="Sarah, débutante, 3 séances par semaine, genou fragile." />}
+      </p>
+      <div className="mt-5 space-y-2.5">
         {week.map(([d, n, w], i) => (
           <div key={d} className="flex items-center gap-3">
-            <span className="w-9 text-[15px] text-[#c9c2dd]">{d}</span>
-            <span className="h-[46px] flex-1">
-              <motion.span initial={{ width: "0%" }} animate={seen ? { width: `${w}%` } : undefined} transition={{ delay: 1.7 + i * 0.12, duration: 0.6, ease: EASE }} className={`flex h-full items-center overflow-visible whitespace-nowrap rounded-[10px] text-[16px] font-bold ${w > 40 ? "bg-[#c6ff3d] text-[#0c0a14]" : "bg-[#2b2540] text-white"}`}>
-                <span className="px-3.5">{n}</span>
+            <span className="w-9 text-[15px] text-white/70">{d}</span>
+            <span className="h-[50px] flex-1">
+              <motion.span initial={{ width: "0%", opacity: 0 }} animate={seen ? { width: `${w}%`, opacity: 1 } : undefined} transition={{ delay: 1.7 + i * 0.14, duration: 0.9, ease: EASE }} className={`flex h-full items-center overflow-hidden whitespace-nowrap rounded-[12px] text-[17px] font-bold ${w > 40 ? "bg-[linear-gradient(90deg,#c6ff3d,#86b51e)] text-[#08090a]" : "bg-white/10"}`}>
+                <span className="px-4">{n}</span>
               </motion.span>
             </span>
           </div>
@@ -1574,63 +1486,40 @@ function PromptToWeek() {
   );
 }
 
-/* ───────────────────────── 6. AnnonceImmo: the AI reads the room ───────────────────────── */
+/* ───────────────────────── 6. AnnonceImmo: a visit, from morning light to dusk ───────────────────────── */
 
 const ROOM_TAGS = [
-  { x: 25, y: 20, t: "Plein sud", s: "Baigné de lumière," },
-  { x: 74, y: 30, t: "Balcon", s: "ouvert sur son balcon," },
-  { x: 40, y: 86, t: "Parquet", s: "parquet d'origine," },
+  { x: 36, y: 30, t: "Grande fenêtre", s: "Baigné de lumière," },
+  { x: 68, y: 86, t: "Parquet", s: "parquet en chevrons," },
+  { x: 66, y: 50, t: "Volumes ouverts", s: "tout en volumes :" },
 ];
 
-function RoomArt() {
-  return (
-    <svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMid slice" className="size-full" aria-hidden>
-      <rect width="400" height="330" fill="#f1dcc0" />
-      <path d="M0 235h400v95H0Z" fill="#b87842" />
-      <path d="M0 262h400M0 294h400M70 235 30 330M150 235l-20 95M235 235l10 95M320 235l40 95" stroke="#96592a" strokeWidth="2" />
-      <rect x="36" y="34" width="116" height="201" fill="#fff8ec" />
-      <rect x="44" y="42" width="47" height="193" fill="#9fd3e0" />
-      <rect x="97" y="42" width="47" height="193" fill="#9fd3e0" />
-      <path d="M44 170q24-30 47-8v73H44ZM97 160q26-24 47 6v69H97Z" fill="#3f7d62" />
-      <path d="M44 42h47v40H44ZM97 42h47v40H97Z" fill="#ffe59a" opacity=".75" />
-      <path d="M44 235h100l80 95H70Z" fill="#ffe3a3" opacity=".55" />
-      <rect x="252" y="50" width="104" height="185" fill="#fff8ec" />
-      <rect x="260" y="58" width="88" height="177" fill="#bfe3ea" />
-      <path d="M260 175h88M268 175v60M282 175v60M296 175v60M310 175v60M324 175v60M338 175v60" stroke="#0f3d3e" strokeWidth="3" />
-      <rect x="172" y="70" width="58" height="72" fill="#0f3d3e" />
-      <circle cx="201" cy="106" r="17" fill="#e07b39" />
-      <path d="M160 208q0-20 20-20h92q20 0 20 20v46H160Z" fill="#1c6a64" />
-      <path d="M150 218q14-8 20 6v18h112v-18q6-14 20-6v44H150Z" fill="#0f3d3e" />
-      <path d="M160 262v12M292 262v12" stroke="#3a2412" strokeWidth="5" />
-    </svg>
-  );
-}
-
 function RoomHero() {
-  const t = useTick(6, 1150);
+  const t = useTick(7, 1350);
   const n = Math.min(t, 3);
   return (
-    <div className="mx-auto w-full max-w-[560px]">
-      <div className="relative aspect-[400/330] overflow-hidden rounded-[6px]">
-        <RoomArt />
-        {t < 4 && <motion.span key={t} initial={{ top: "-10%" }} animate={{ top: "105%" }} transition={{ duration: 1.1, ease: "linear" }} className="absolute inset-x-0 h-1 bg-white shadow-[0_0_24px_8px_rgba(255,255,255,0.8)]" />}
+    <div className="mx-auto w-full max-w-[600px]">
+      <div className="relative aspect-[400/310] overflow-hidden rounded-[22px] shadow-[0_50px_100px_-40px_rgba(60,35,15,0.7)]">
+        { }
+        <motion.img src="/images/lp/immo-room.webp" alt="" className="size-full object-cover" animate={{ scale: [1.02, 1.12] }} transition={{ duration: 9, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
+        {t < 4 && <motion.span key={t} initial={{ top: "-20%" }} animate={{ top: "110%" }} transition={{ duration: 1.3, ease: "linear" }} className="absolute inset-x-0 h-24 bg-[linear-gradient(to_bottom,transparent,rgba(255,255,255,.55))]" />}
         <AnimatePresence>
           {ROOM_TAGS.slice(0, n).map((g) => (
-            <motion.span key={g.t} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 20 }} className="absolute flex items-center gap-2 rounded-full bg-[#0f3d3e] px-3.5 py-2 text-[15px] font-semibold text-white" style={{ left: `${g.x}%`, top: `${g.y}%`, x: "-50%", y: "-50%" }}>
-              <span className="size-2 rounded-full bg-[#ffcf70]" /> {g.t}
+            <motion.span key={g.t} initial={{ scale: 0.6, opacity: 0, filter: "blur(8px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: EASE }} className="absolute flex items-center gap-2 whitespace-nowrap rounded-full bg-[#122b2c]/85 px-3.5 py-2 text-[15px] font-semibold text-white" style={{ left: `${g.x}%`, top: `${g.y}%`, x: "-50%", y: "-50%" }}>
+              <span className="size-2 rounded-full bg-[#f0c98a]" /> {g.t}
             </motion.span>
           ))}
         </AnimatePresence>
       </div>
-      <p className={`${newsreader.className} mt-4 min-h-[96px] text-[26px] leading-[1.16] tracking-[-0.02em] sm:text-[32px]`}>
-        {n === 0 && <span className="text-[#6d7f7c]">L&apos;IA regarde ta photo…</span>}
+      <p className={`${newsreader.className} mt-5 min-h-[96px] text-[27px] leading-[1.16] tracking-[-0.02em] sm:text-[34px]`}>
+        {n === 0 && <span className="opacity-60">L&apos;IA regarde ta photo…</span>}
         {ROOM_TAGS.slice(0, n).map((g) => (
-          <motion.span key={g.s} initial={{ opacity: 0, filter: "blur(6px)" }} animate={{ opacity: 1, filter: "blur(0px)" }}>
+          <motion.span key={g.s} initial={{ opacity: 0, filter: "blur(8px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.7 }}>
             {g.s}{" "}
           </motion.span>
         ))}
         {t >= 4 && (
-          <motion.em initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[#a8481a]">
+          <motion.em initial={{ opacity: 0, filter: "blur(8px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.9 }} className="text-[#a0522a]">
             un séjour où l&apos;on se voit déjà.
           </motion.em>
         )}
@@ -1639,125 +1528,95 @@ function RoomHero() {
   );
 }
 
-const FLOORS = [
-  { k: "Rez-de-jardin", t: "Un jardin pour les dimanches, la ville à deux rues." },
-  { k: "2e étage", t: "Trois chambres, et enfin une vraie cuisine." },
-  { k: "4e étage", t: "Balcon plein sud. Le café s'y prend toute l'année." },
-  { k: "Sous les toits", t: "Un studio, une verrière, tout le ciel." },
+const VISIT = [
+  { p: "immo-studio", k: "Le matin", t: "Un salon au soleil, et le temps de lire.", pos: "17% 50%" },
+  { p: "immo-living", k: "À midi", t: "Une cuisine ouverte où tout le monde finit.", pos: "36% 50%" },
+  { p: "immo-villa", k: "L'après-midi", t: "Une terrasse, et l'eau à deux pas.", pos: "52% 50%" },
+  { p: "immo-dusk", k: "Le soir", t: "La maison s'allume. Tu es rentré.", pos: "62% 50%" },
 ];
 
-function Building({ lit }: { lit: number }) {
-  const rows = [3, 2, 1, 0];
-  return (
-    <svg viewBox="0 0 240 330" className="h-full" aria-hidden>
-      <path d="M22 78 54 20h132l32 58Z" fill="#2c5a5b" />
-      <rect x="22" y="78" width="196" height="252" fill="#efdcbf" />
-      {rows.map((floor, r) => {
-        const y = r === 0 ? 34 : 96 + (r - 1) * 80;
-        const on = floor === lit;
-        return (
-          <g key={floor}>
-            {(r === 0 ? [82, 126] : [42, 101, 160]).map((x) => (
-              <motion.rect key={x} x={x} y={y} width={r === 0 ? 32 : 38} height={r === 0 ? 34 : 54} rx="2" initial={false} animate={{ fill: on ? "#ffcf4d" : "#123536" }} transition={{ duration: 0.35 }} />
-            ))}
-            {r > 0 && <path d={`M30 ${y + 60}h180`} stroke="#0f3d3e" strokeWidth="4" />}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 function AnnonceImmo({ price, url }: Props) {
-  const line = "#dccfb9";
-  const muted = "#4f625f";
-  const t: Theme = { bg: "#f8f1e4", ink: "#0f3d3e", muted, line, accent: "#a8481a", on: "#fff6e8", panel: "#0f3d3e", panelInk: "#f8f1e4", display: `${newsreader.className} tracking-[-0.04em]`, r: 8 };
+  const display = `${newsreader.className} tracking-[-0.04em]`;
+  const A = day({ bg: "#f7f0e5", ink: "#122b2c", muted: "#55645f", accent: "#a0522a", glow: "rgba(240,201,138,.42)", display, r: 14 });
+  const B = night({ bg: "#0c1518", ink: "#f7f0e5", accent: "#f0c98a", on: "#122b2c", glow: "rgba(200,140,70,.17)", display, r: 14 });
   return (
-    <div className={`${interTight.className} bg-[#f8f1e4] text-[#0f3d3e]`}>
-      <div className={HERO}>
-        <Wrap className="flex items-center justify-between py-4">
-          <LogoImmo />
-          <Cta className="!min-h-[42px] rounded-[8px] bg-[#0f3d3e] !px-4 !text-[14px] text-white">Essayer</Cta>
-        </Wrap>
-        <Wrap className="grid flex-1 content-evenly gap-5 pb-6 lg:grid-cols-2 lg:items-center">
-          <h1 className={`${newsreader.className} text-[54px] leading-[0.92] tracking-[-0.045em] sm:text-[96px]`}>
-            Une photo. <em className="text-[#a8481a]">L&apos;annonce est écrite.</em>
-          </h1>
-          <RoomHero />
-          <Cta className="w-full rounded-[10px] bg-[#0f3d3e] text-white lg:w-fit">
-            Écrire ma première annonce <ArrowRight className="size-5" />
-          </Cta>
-        </Wrap>
-      </div>
-
-      <Marquee items={["Appartements", "Maisons", "Lofts", "Terrains", "Locaux", "Locations"]} bg="#ffcf70" ink="#0f3d3e" className={`${newsreader.className} text-[28px] italic`} />
-
-      <Scene steps={4} className="bg-[#0f3d3e] text-[#f8f1e4]">
-        {(s) => (
-          <Wrap className="flex h-full flex-col justify-end gap-6 lg:grid lg:grid-cols-2 lg:items-end">
-            <div className="flex min-h-[210px] flex-col justify-center lg:self-center">
-              <p className="text-[18px] text-[#ffcf70]">{FLOORS[s].k}</p>
-              <motion.h2 key={s} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className={`${newsreader.className} mt-2 text-[40px] leading-[1] tracking-[-0.035em] sm:text-[68px]`}>
-                {FLOORS[s].t}
-              </motion.h2>
-            </div>
-            <div className="flex h-[50svh] justify-center">
-              <Building lit={s} />
-            </div>
+    <div className={interTight.className}>
+      <Act t={A}>
+        <div className={HERO}>
+          <Wrap className="relative flex items-center justify-between py-4">
+            <LogoImmo />
+            <Cta className="!min-h-[42px] rounded-full border border-[#122b2c]/25 !px-4 !text-[14px]">Essayer</Cta>
           </Wrap>
+          <Wrap className="grid flex-1 content-evenly gap-5 pb-6 lg:grid-cols-2 lg:items-center">
+            <h1 className={`${newsreader.className} text-[56px] leading-[0.94] tracking-[-0.045em] sm:text-[104px] lg:text-[90px]`}>
+              <Words em="L'annonce est écrite.">Une photo.</Words>
+            </h1>
+            <RoomHero />
+            <Cta className="w-full rounded-[14px] bg-[#122b2c] text-white lg:w-fit">
+              Écrire ma première annonce <ArrowRight className="size-5" />
+            </Cta>
+          </Wrap>
+        </div>
+        <Marquee items={["Appartements", "Maisons", "Lofts", "Terrains", "Locaux", "Locations"]} className={`${newsreader.className} text-[30px] italic`} />
+        <Show title="Le ton" em="de ton agence." text="Sobre, chaleureux ou haut de gamme. Choisis, la même photo raconte autre chose." demo={<Pick options={[["Sobre", "Séjour de 28 m², grande fenêtre, parquet en chevrons. Deux chambres sur cour."], ["Chaleureux", "On y lit au soleil dès le matin. Le salon respire, les chambres dorment au calme."], ["Haut de gamme", "Une lumière franche, un parquet en chevrons préservé, des volumes généreux : une adresse rare."]]} />} />
+        <Steps title="Du mandat" em="à l'annonce." steps={[["Dépose tes photos", "Elles restent privées, dans ton espace."], ["Ajoute trois infos", "Surface, étage, quartier : l'IA s'occupe du reste."], ["Copie, publie", "Le texte est prêt pour tes portails habituels."]]} />
+      </Act>
+
+      <Scene steps={4} ms={2300} tall>
+        {(s) => (
+          <Bridge from={A} to={B} light={1} tall>
+            {VISIT.map((v, i) => (
+              <motion.div key={v.p} initial={false} animate={{ opacity: i <= s ? 1 : 0, scale: i <= s ? 1 : 1.12 }} transition={{ duration: 1.6, ease: "easeInOut" }} className="absolute inset-0">
+                <Photo src={v.p} pos={v.pos} />
+              </motion.div>
+            ))}
+            <span aria-hidden className="absolute inset-x-0 bottom-0 top-[35%]" style={{ background: `linear-gradient(to bottom, transparent, ${B.bg}e6 55%, ${B.bg})` }} />
+            <Wrap className="absolute inset-x-0 bottom-[14%] text-[#f7f0e5]">
+              <p className="text-[19px] text-[#f0c98a]">{VISIT[s].k}</p>
+              <motion.h2 key={s} initial={{ opacity: 0, y: 24, filter: "blur(12px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1, ease: EASE }} className={`${newsreader.className} mt-2 min-h-[150px] max-w-4xl text-[48px] leading-[1.02] tracking-[-0.035em] sm:text-[92px]`}>
+                {VISIT[s].t}
+              </motion.h2>
+              <p className="mt-2 text-[15px] opacity-75">Quatre photos, quatre phrases. Exemple.</p>
+            </Wrap>
+          </Bridge>
         )}
       </Scene>
-      <Showcase
-        t={t}
-        items={[
-          { title: "Le ton de ton agence.", text: "Sobre, chaleureux ou haut de gamme. Choisis, la même photo raconte autre chose.", bg: "#ffcf70", ink: "#0f3d3e", demo: <Pick color="#0f3d3e" options={[["Sobre", "Séjour de 28 m² exposé plein sud, ouvert sur balcon. Parquet ancien. Deux chambres sur cour."], ["Chaleureux", "On y prend le café au soleil dès le matin. Le salon s'ouvre sur le balcon, les chambres dorment au calme."], ["Haut de gamme", "Une lumière traversante, un parquet d'origine préservé, un balcon filant : une adresse rare."]]} /> },
-          { title: "Rien d'oublié.", text: "Les mentions attendues sont rassemblées et placées au bon endroit. Tu relis, tu publies.", bg: "#0f3d3e", ink: "#f8f1e4", demo: <Rows color="#a8481a" rows={[["Surface et pièces", "68 m², trois pièces"], ["Diagnostic énergie", "Classe C, indiquée"], ["Honoraires", "Précisés en bas d'annonce"], ["Charges", "Montant annuel affiché"]]} /> },
-        ]}
-      />
 
-      <section className="py-20 sm:py-28">
-        <Wrap>
-          <Reveal>
-            <h2 className={`${newsreader.className} max-w-3xl text-[46px] leading-[0.96] tracking-[-0.04em] sm:text-[80px]`}>Et l&apos;acheteur de Londres comprend aussi.</h2>
-          </Reveal>
-          <TwoLanguages />
-        </Wrap>
-      </section>
-
-      <Steps t={t} title="Du mandat à l'annonce." steps={[["Dépose tes photos", "Elles restent privées, dans ton espace."], ["Ajoute trois infos", "Surface, étage, quartier : l'IA s'occupe du reste."], ["Copie, publie", "Le texte est prêt pour tes portails habituels."]]} />
-      <BeforeAfter t={t} title="Oublie « lumineux et fonctionnel »." before={["Trente minutes devant une page blanche", "Les mêmes cinq adjectifs partout", "La version anglaise, un autre jour"]} after={["Un premier texte en quelques secondes", "Une phrase propre à chaque bien", "Le français et l'anglais ensemble"]} />
-      <Calc t={{ ...t, accent: "#ffcf70" }} title="Du temps pour tes visites." label={(n) => `${n} annonces par mois`} min={2} max={60} start={20} compute={(n) => (n * 30) / 60} unit="heures libérées chaque mois" note="Hypothèse : 30 minutes gagnées par annonce." />
-      <section data-prix className="bg-[#e07b39] px-5 pb-24 pt-0 text-[#0f3d3e]">
-        <div className="mx-auto flex h-16 max-w-[300px] justify-between">
-          <span className="w-1.5 bg-[#0f3d3e]" />
-          <span className="w-1.5 bg-[#0f3d3e]" />
-        </div>
-        <motion.div initial={{ rotate: -7 }} whileInView={{ rotate: [-7, 5, -3, 1.5, 0] }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1.8 }} style={{ transformOrigin: "50% 0%" }} className="mx-auto max-w-md bg-[#f8f1e4] p-7 text-center">
-          <p className="bg-[#0f3d3e] py-3 text-[24px] font-bold text-white">À saisir</p>
-          <p className={`${newsreader.className} mt-6 text-[104px] leading-[0.85] tracking-[-0.06em]`}>{price} €</p>
-          <p className="mt-3 text-[18px]">par mois, annonces illimitées</p>
-          <ul className="mt-6 space-y-2.5 text-left text-[17px]">
-            {["Français et anglais", "Prête pour tes portails habituels", "Le ton de ton agence, gardé"].map((t) => (
-              <li key={t} className="flex items-center gap-3">
-                <Check className="size-5 text-[#a8481a]" strokeWidth={3} /> {t}
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="mt-7 min-h-[56px] w-full rounded-[10px] bg-[#0f3d3e] text-[17px] font-bold text-white">
-            Écrire 5 annonces offertes
-          </button>
-          <p className="mt-3 text-[15px]" style={{ color: muted }}>
-            Sans engagement
-          </p>
-        </motion.div>
-      </section>
-
-      <Wrap className="py-20">
-        <Faq
-          line={line}
-          text="#0f3d3e"
-          muted={muted}
-          open="#a8481a"
+      <Act t={B}>
+        <section className={PAD}>
+          <Wrap>
+            <H2 em="comprend aussi.">L&apos;acheteur de Londres</H2>
+            <TwoLanguages />
+          </Wrap>
+        </section>
+        <Show title="Rien" em="d'oublié." text="Les mentions attendues sont rassemblées et placées au bon endroit. Tu relis, tu publies." demo={<Rows rows={[["Surface et pièces", "68 m², trois pièces"], ["Diagnostic énergie", "Classe C, indiquée"], ["Honoraires", "Précisés en bas d'annonce"], ["Charges", "Montant annuel affiché"]]} />} />
+        <BeforeAfter title="Oublie" em="« lumineux et fonctionnel »." photo="immo-living" pos="36% 50%" before={["Trente minutes devant une page blanche", "Les mêmes cinq adjectifs partout", "La version anglaise, un autre jour"]} after={["Un premier texte en quelques secondes", "Une phrase propre à chaque bien", "Le français et l'anglais ensemble"]} />
+        <Calc title="Du temps pour tes visites." label={(n) => `${n} annonces par mois`} min={2} max={60} start={20} compute={(n) => (n * 30) / 60} unit="heures libérées chaque mois" note="Hypothèse : 30 minutes gagnées par annonce." />
+        <PriceGlow>
+          <motion.div initial={{ rotate: -7 }} whileInView={{ rotate: [-7, 5, -3, 1.5, 0] }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 2.2 }} style={{ transformOrigin: "50% 0%" }} className="mx-auto max-w-md">
+            <div className="mx-auto flex h-14 max-w-[280px] justify-between">
+              <span className="w-1 bg-[linear-gradient(to_bottom,transparent,#f0c98a)]" />
+              <span className="w-1 bg-[linear-gradient(to_bottom,transparent,#f0c98a)]" />
+            </div>
+            <div className="rounded-[14px] bg-[linear-gradient(160deg,#fdf6ea,#ecd9ba)] p-8 text-center text-[#122b2c] shadow-[0_70px_120px_-30px_#000]">
+              <p className={`${newsreader.className} text-[34px] italic`}>À saisir</p>
+              <p className={`${newsreader.className} mt-4 text-[108px] leading-[0.85] tracking-[-0.06em]`}>{price} €</p>
+              <p className="mt-4 text-[18px]">par mois, annonces illimitées</p>
+              <ul className="mt-6 space-y-3 text-left text-[17px]">
+                {["Français et anglais", "Prête pour tes portails habituels", "Le ton de ton agence, gardé"].map((x) => (
+                  <li key={x} className="flex items-center gap-3">
+                    <Check className="size-5 text-[#a0522a]" strokeWidth={3} /> {x}
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="mt-7 min-h-[56px] w-full rounded-[12px] bg-[#122b2c] text-[17px] font-bold text-white">
+                Écrire 5 annonces offertes
+              </button>
+              <p className="mt-3 text-[15px] text-[#55645f]">Sans engagement</p>
+            </div>
+          </motion.div>
+        </PriceGlow>
+        <Questions
           items={[
             { q: "Je peux modifier l'annonce ?", a: "Chaque phrase est modifiable, et tu peux demander une autre version en un clic." },
             { q: "Ça marche pour la location ?", a: "Oui, vente comme location, appartement comme maison ou local." },
@@ -1767,27 +1626,30 @@ function AnnonceImmo({ price, url }: Props) {
             { q: "Combien de photos faut-il ?", a: "Une suffit pour commencer. Avec cinq, le texte devient bien plus précis." },
           ]}
         />
-      </Wrap>
-      <Final t={t} title="La prochaine se vend en une phrase." cta="Écrire ma première annonce" />
-      <Footer name="AnnonceImmo" url={url} logo={<LogoImmo />} line={line} muted={muted} tagline="Les annonces immobilières écrites à partir de tes photos." />
+        <Final photo="immo-dusk" pos="62% 50%" title="La prochaine se vend en une phrase." cta="Écrire ma première annonce" />
+        <Footer name="AnnonceImmo" url={url} logo={<LogoImmo />} line={B.line} muted={B.muted} tagline="Les annonces immobilières écrites à partir de tes photos." />
+      </Act>
     </div>
   );
 }
 
 function TwoLanguages() {
+  const t = useSkin();
   const [en, setEn] = useState(false);
-  const text = en ? "Sun-drenched and open to its own south-facing balcony: the living room you can already picture yourself in." : "Baigné de lumière, ouvert sur son balcon plein sud : le séjour où l'on se voit déjà.";
+  const text = en ? "Sun-drenched, with herringbone floors and generous volumes: the living room you can already picture yourself in." : "Baigné de lumière, parquet en chevrons, tout en volumes : le séjour où l'on se voit déjà.";
   return (
-    <div className="mt-9 max-w-3xl">
-      <div className="inline-flex rounded-full bg-[#e9dcc5] p-1">
+    <div className="mt-10 max-w-3xl">
+      <div className="inline-flex rounded-full p-1" style={{ background: t.line }}>
         {["Français", "English"].map((l, i) => (
           <button key={l} type="button" aria-pressed={en === !!i} onClick={() => setEn(!!i)} className="relative min-h-[46px] px-6 text-[17px] font-semibold">
-            {en === !!i && <motion.span layoutId="immo-lang" className="absolute inset-0 rounded-full bg-[#0f3d3e]" />}
-            <span className={`relative ${en === !!i ? "text-white" : ""}`}>{l}</span>
+            {en === !!i && <motion.span layoutId="immo-lang" className="absolute inset-0 rounded-full" style={{ background: t.accent }} />}
+            <span className="relative" style={en === !!i ? { color: t.on } : undefined}>
+              {l}
+            </span>
           </button>
         ))}
       </div>
-      <p className={`${newsreader.className} mt-6 min-h-[190px] text-[34px] leading-[1.12] tracking-[-0.025em] sm:text-[48px]`}>
+      <p className={`${newsreader.className} mt-7 min-h-[200px] text-[36px] leading-[1.12] tracking-[-0.025em] sm:text-[52px]`}>
         <Typed key={text} text={text} speed={14} />
       </p>
     </div>
