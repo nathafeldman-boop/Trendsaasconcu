@@ -1,20 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowUpRight,
   Check,
   ChevronDown,
-  CreditCard,
-  Database,
+  Layers,
   Lightbulb,
   Loader2,
   type LucideIcon,
   Code2,
   Rocket,
-  Server,
   Sparkles,
   RefreshCw,
   PartyPopper,
@@ -24,21 +20,19 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { HERO_IDEA_STORAGE_KEY } from "@/components/landing/hero-prompt";
 import { createClient } from "@/lib/supabase/client";
 import {
-  CHECKLIST_HELP,
   CHECKLIST_ITEMS,
   CODE_TOOLS,
-  DATA_OPTIONS,
-  HOSTS,
   IDEA_SUGGESTIONS,
-  PAYMENT_GUIDE,
   type ToolOption,
 } from "@/lib/espace/content";
 import { ideaToText, type SaasIdea } from "@/lib/espace/ideas";
 import { creationRecommendations } from "@/lib/espace/recommendations";
 import { WelcomeTour } from "@/components/vsl/welcome-tour";
 import { TOUR_EVENTS } from "@/lib/espace/tour";
+import { BuildGuide, type SavedPlan } from "@/components/espace/build-guide";
+import { GUIDE_STEPS, PHASES, type StoredChoices } from "@/lib/espace/guide";
 import { Recommendations } from "@/components/espace/recommendations";
-import { PromptBlock, scrollToSection, StatusChip, Steps, TabHeader } from "@/components/espace/kit";
+import { PromptBlock, scrollToSection, StatusChip, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
 
@@ -64,6 +58,8 @@ export function CreationTab({
   initialBuilder,
   initialIdeas,
   initialPrompt,
+  initialPlan,
+  initialChoices,
 }: {
   userId: string;
   firstName: string | null;
@@ -73,12 +69,18 @@ export function CreationTab({
   initialBuilder: BuilderState;
   initialIdeas: SaasIdea[] | null;
   initialPrompt: { text: string; key: string } | null;
+  initialPlan: SavedPlan | null;
+  initialChoices: StoredChoices | null;
 }) {
   const [builder, setBuilder] = useState<BuilderState>(initialBuilder);
   const [saveError, setSaveError] = useState(false);
 
   async function persist(patch: Partial<BuilderState>) {
     setBuilder((b) => ({ ...b, ...patch }));
+    await save(patch);
+  }
+
+  async function save(patch: Partial<BuilderState> & { guide_choices?: StoredChoices }) {
     const supabase = createClient();
     if (!supabase) return;
     const { error } = await supabase.from("builder_progress").upsert({ user_id: userId, ...patch });
@@ -124,11 +126,11 @@ export function CreationTab({
 
   const stages = [
     { id: "idee", label: "Idée", done: !!builder.idea_text },
-    { id: "code", label: "Code", done: !!builder.chosen_tool && !!builder.checklist.site },
-    { id: "hebergement", label: "Hébergement", done: !!builder.checklist.deploy },
-    { id: "donnees", label: "Données", done: !!builder.checklist.auth },
-    { id: "paiements", label: "Paiements", done: !!builder.checklist.payment },
-    { id: "lancement", label: "Lancement", done: builder.mvp_launched },
+    { id: "code", label: "Outil", done: !!builder.chosen_tool },
+    ...PHASES.map((phase) => {
+      const steps = GUIDE_STEPS.filter((s) => s.phase === phase.id);
+      return { id: `etape-${steps[0].id}`, label: phase.label, done: steps.every((s) => builder.checklist[s.id]) };
+    }),
   ];
   const doneCount =
     Number(!!builder.idea_text) +
@@ -142,7 +144,7 @@ export function CreationTab({
       <TabHeader
         eyebrow="Création de SaaS"
         title={firstName ? `${firstName}, on construit ton SaaS.` : "On construit ton SaaS."}
-        sub="De l'idée à la mise en ligne, une étape à la fois. Chaque étape a son guide et son prompt prêt à coller."
+        sub="De l'idée à la mise en ligne, une étape à la fois. À chaque étape, on te dit quoi choisir et on t'écrit le prompt."
       >
         <div className="flex flex-col items-start gap-3 sm:items-end">
           <ProgressRing value={progress} />
@@ -166,7 +168,7 @@ export function CreationTab({
           <button
             key={stage.id}
             type="button"
-            onClick={() => scrollToSection(stage.id)}
+            onClick={() => scrollToSection(stage.id.startsWith("etape-") && !document.getElementById(stage.id) ? "guide" : stage.id)}
             className={cn(
               "flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 font-body text-[13px] transition-colors",
               stage.done
@@ -185,78 +187,38 @@ export function CreationTab({
       </div>
 
       <IdeaSection builder={builder} persist={persist} initialIdeas={initialIdeas} />
-      <CodeSection builder={builder} persist={persist} toggle={toggle} initialPrompt={initialPrompt} />
+      <CodeSection builder={builder} persist={persist} />
 
       <Section
-        id="hebergement"
+        id="guide"
         num="03"
-        icon={Server}
-        title="Où héberger"
-        sub="Mettre ton site en ligne à une vraie adresse, accessible à tes clients."
-        done={!!builder.checklist.deploy}
+        icon={Layers}
+        title="Ton SaaS, étape par étape"
+        sub="D'abord ce que tes clients voient, ensuite ce qui le fait tourner. Une question, un prompt, et tu avances."
+        done={CHECKLIST_ITEMS.every((item) => builder.checklist[item.id])}
       >
-        <OptionGuide options={HOSTS} />
-        <CheckRow checked={!!builder.checklist.deploy} label="Mon site est en ligne" onToggle={() => toggle("deploy")} />
+        <div data-tour="build-prompt">
+          <BuildGuide
+            idea={builder.idea_text}
+            tool={builder.chosen_tool}
+            checklist={builder.checklist}
+            toggle={toggle}
+            initialPlan={initialPlan}
+            initialChoices={initialChoices}
+            saveChoices={(guide_choices) => save({ guide_choices })}
+          />
+        </div>
+        {initialPrompt?.key === promptKey(builder.chosen_tool, builder.idea_text) && (
+          <details className="mt-6">
+            <summary className="cursor-pointer font-body text-[13px] text-ink-faint hover:text-ink">Revoir ton ancien prompt en un seul bloc</summary>
+            <div className="mt-3">
+              <PromptBlock label="Ancien prompt de build" text={initialPrompt.text} tall />
+            </div>
+          </details>
+        )}
       </Section>
 
-      <Section
-        id="donnees"
-        num="04"
-        icon={Database}
-        title="Données et comptes utilisateurs"
-        sub="Où vivent les comptes de tes clients et leurs données. Supabase pour démarrer, un VPS si tu veux tout gérer."
-        done={!!builder.checklist.auth}
-      >
-        <OptionGuide options={DATA_OPTIONS} />
-        <CheckRow
-          checked={!!builder.checklist.auth}
-          label="L'inscription et la connexion fonctionnent"
-          onToggle={() => toggle("auth")}
-        />
-      </Section>
-
-      <Section
-        id="paiements"
-        num="05"
-        icon={CreditCard}
-        title="Paiements"
-        sub="Encaisser des abonnements avec Stripe : en mode test d'abord, en vrai ensuite."
-        done={!!builder.checklist.payment}
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-[12px] border border-ink/10 bg-ink/[0.04]">
-            <BrandLogo brand="stripe" className="size-5" />
-          </span>
-          <a
-            href="https://dashboard.stripe.com/register"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 font-body text-[14px] font-medium text-ink hover:text-accent"
-          >
-            Ouvrir Stripe <ArrowUpRight className="size-3.5" />
-          </a>
-        </div>
-        <div className="mt-5">
-          <Steps steps={PAYMENT_GUIDE.steps} />
-        </div>
-        <div className="mt-5">
-          <PromptBlock label="Prompt Stripe" text={PAYMENT_GUIDE.prompt} />
-        </div>
-        <p className="mt-4 font-body text-[13px] text-ink-faint">
-          Une fois en ligne, connecte ton Stripe dans{" "}
-          <Link href="/espace/revenus" className="text-accent underline underline-offset-2">
-            Revenus
-          </Link>{" "}
-          pour suivre ton MRR et recevoir des conseils sur ton prix.
-        </p>
-        <CheckRow
-          checked={!!builder.checklist.payment}
-          label="Un paiement test fonctionne de bout en bout"
-          onToggle={() => toggle("payment")}
-        />
-      </Section>
-
-      <LaunchSection builder={builder} persist={persist} toggle={toggle} />
+      <LaunchSection builder={builder} persist={persist} />
     </div>
   );
 }
@@ -336,29 +298,6 @@ function ProgressRing({ value }: { value: number }) {
   );
 }
 
-function CheckRow({ checked, label, onToggle }: { checked: boolean; label: string; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={cn(
-        "mt-6 flex w-full items-center gap-3 rounded-[14px] border px-4 py-3 text-left transition-colors",
-        checked ? "border-success/30 bg-success/[0.07]" : "border-ink/12 hover:border-accent/40"
-      )}
-    >
-      <span
-        className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-[6px] border",
-          checked ? "border-success bg-success" : "border-ink/25"
-        )}
-      >
-        {checked && <Check className="size-3.5 text-canvas" strokeWidth={3} />}
-      </span>
-      <span className={cn("font-body text-[14px]", checked ? "text-success" : "text-ink")}>{label}</span>
-    </button>
-  );
-}
-
 function ToolMark({ tool }: { tool: ToolOption }) {
   return (
     <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-ink/10 bg-ink/[0.04]">
@@ -368,71 +307,6 @@ function ToolMark({ tool }: { tool: ToolOption }) {
         <span className="font-display text-[16px] font-semibold text-ink-muted">{tool.name[0]}</span>
       )}
     </span>
-  );
-}
-
-/** Pick an option, see its steps and its prompt (hosting, data). */
-function OptionGuide({ options }: { options: (ToolOption & { steps: string[]; prompt: string })[] }) {
-  const [selected, setSelected] = useState(options.find((o) => o.recommended)?.id ?? options[0].id);
-  const option = options.find((o) => o.id === selected) ?? options[0];
-
-  return (
-    <div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {options.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            onClick={() => setSelected(o.id)}
-            className={cn(
-              "flex items-start gap-3.5 rounded-[18px] border p-4 text-left transition-colors",
-              o.id === selected ? "border-accent/50 bg-accent/[0.07]" : "border-ink/10 hover:border-ink/25"
-            )}
-          >
-            <ToolMark tool={o} />
-            <span className="min-w-0">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-display text-[15px] font-semibold text-ink">{o.name}</span>
-                {o.recommended && (
-                  <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-accent">
-                    Conseillé
-                  </span>
-                )}
-              </span>
-              <span className="mt-1 block font-body text-[13px] leading-relaxed text-ink-muted">{o.desc}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={option.id}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2 }}
-          className="mt-6"
-        >
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-ink-faint">
-              Comment faire avec {option.name}
-            </p>
-            <a
-              href={option.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 font-body text-[13px] text-accent hover:underline"
-            >
-              Ouvrir {option.name} <ArrowUpRight className="size-3.5" />
-            </a>
-          </div>
-          <Steps steps={option.steps} />
-          <div className="mt-5">
-            <PromptBlock label={`Prompt ${option.name}`} text={option.prompt} />
-          </div>
-        </motion.div>
-      </AnimatePresence>
-    </div>
   );
 }
 
@@ -744,68 +618,15 @@ function Detail({ title, children }: { title: string; children: React.ReactNode 
 
 // ───────────────────────── 02 · Où coder
 
-function CodeSection({
-  builder,
-  persist,
-  toggle,
-  initialPrompt,
-}: {
-  builder: BuilderState;
-  persist: Persist;
-  toggle: (id: string) => void;
-  initialPrompt: { text: string; key: string } | null;
-}) {
-  const [prompt, setPrompt] = useState(initialPrompt);
-  const [loading, setLoading] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const tool = CODE_TOOLS.find((t) => t.id === builder.chosen_tool) ?? null;
-  const currentKey = promptKey(builder.chosen_tool, builder.idea_text);
-  const currentPrompt = prompt?.key === currentKey ? prompt.text : null;
-
-  // The tour starts the generation, then moves on while Claude writes.
-  const generateRef = useRef<() => void>(() => {});
-  useEffect(() => {
-    generateRef.current = () => {
-      if (builder.chosen_tool && builder.idea_text && !currentPrompt && !loading) writePrompt();
-    };
-  });
-  useEffect(() => {
-    const onGenerate = () => generateRef.current();
-    window.addEventListener(TOUR_EVENTS.generatePrompt, onGenerate);
-    return () => window.removeEventListener(TOUR_EVENTS.generatePrompt, onGenerate);
-  }, []);
-
-  async function writePrompt(regenerate = false) {
-    setLoading(true);
-    setNote(null);
-    try {
-      const res = await fetch("/api/prompt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "build", tool: builder.chosen_tool, regenerate }),
-      });
-      const data = await res.json();
-      if (typeof data.prompt === "string") setPrompt({ text: data.prompt, key: currentKey });
-      track("build_prompt_generated", { tool: builder.chosen_tool, regenerate, source: data.source ?? null });
-      if (data.message) setNote(data.message);
-      else if (data.source === "fallback")
-        setNote("Prompt de secours : l'IA n'a pas pu écrire ton prompt sur mesure. Réessaie dans un moment.");
-      else if (!data.prompt) setNote("Impossible d'écrire le prompt pour l'instant. Réessaie dans un moment.");
-    } catch {
-      setNote("Erreur réseau, réessaie dans un moment.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
+function CodeSection({ builder, persist }: { builder: BuilderState; persist: Persist }) {
   return (
     <Section
       id="code"
       num="02"
       icon={Code2}
       title="Où coder"
-      sub="L'outil de codage IA qui va construire ton SaaS. Ton prompt de build s'écrit pour lui."
-      done={!!builder.chosen_tool && !!builder.checklist.site}
+      sub="L'IA qui va construire ton SaaS. Tous tes prompts s'écrivent pour elle."
+      done={!!builder.chosen_tool}
     >
       <div data-tour="tools" className="grid gap-3 sm:grid-cols-2">
         {CODE_TOOLS.map((t) => (
@@ -844,156 +665,27 @@ function CodeSection({
       <p className="mt-3 font-body text-[12px] text-ink-faint">
         Les offres gratuites et les tarifs changent souvent : vérifie l&apos;offre du moment sur le site de l&apos;outil.
       </p>
-
-      {tool && (
-        <div data-tour="build-prompt" className="mt-7 border-t border-ink/8 pt-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-display text-[17px] font-semibold text-ink">Ton prompt de build pour {tool.name}</p>
-            <a
-              href={tool.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 font-body text-[13px] text-accent hover:underline"
-            >
-              Ouvrir {tool.name} <ArrowUpRight className="size-3.5" />
-            </a>
-          </div>
-
-          {!builder.idea_text ? (
-            <p className="mt-3 font-body text-[14px] text-ink-muted">
-              Choisis d&apos;abord ton idée à l&apos;étape 01 : le prompt est écrit à partir d&apos;elle.
-            </p>
-          ) : loading ? (
-            <div className="mt-4 flex items-center gap-3 rounded-[18px] border border-ink/10 bg-ink/[0.03] p-5">
-              <Loader2 className="size-5 animate-spin text-accent" />
-              <div>
-                <p className="font-body text-[14px] text-ink">Claude écrit ton prompt sur mesure...</p>
-                <p className="font-body text-[12.5px] text-ink-faint">
-                  Ton idée, ton niveau et {tool.name} : 20 à 40 secondes.
-                </p>
-              </div>
-            </div>
-          ) : currentPrompt ? (
-            <div className="mt-4">
-              <PromptBlock label={`Prompt de build · ${tool.name}`} text={currentPrompt} tall />
-              <div className="mt-3 flex flex-wrap items-center gap-4">
-                <p className="font-body text-[12.5px] text-ink-faint">
-                  Colle-le tel quel dans {tool.name}, puis valide le plan qu&apos;il te propose.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => writePrompt(true)}
-                  className="flex items-center gap-1.5 font-body text-[12.5px] text-ink-faint hover:text-ink"
-                >
-                  <RefreshCw className="size-3.5" /> Réécrire
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-4 rounded-[18px] border border-ink/10 bg-ink/[0.03] p-5">
-              <p className="font-body text-[14px] leading-relaxed text-ink-muted">
-                Un prompt complet de 600 à 900 mots, écrit pour ton idée et pour {tool.name} : pages, base de données,
-                paiements Stripe, mise en ligne, design. Tu n&apos;as qu&apos;à le coller.
-              </p>
-              <Button showArrow={false} size="sm" className="mt-4" onClick={() => writePrompt()}>
-                <Sparkles className="-mt-0.5 mr-1.5 inline size-4" /> Écrire mon prompt de build
-              </Button>
-            </div>
-          )}
-          {note && <p className="mt-3 font-body text-[12.5px] text-ink-faint">{note}</p>}
-
-          <CheckRow
-            checked={!!builder.checklist.site}
-            label={`J'ai généré la première version avec ${tool.name}`}
-            onToggle={() => toggle("site")}
-          />
-        </div>
-      )}
     </Section>
   );
 }
 
-// ───────────────────────── 06 · Lancement
+// ───────────────────────── 04 · Lancement
 
-function LaunchSection({
-  builder,
-  persist,
-  toggle,
-}: {
-  builder: BuilderState;
-  persist: Persist;
-  toggle: (id: string) => void;
-}) {
-  const [helpOpen, setHelpOpen] = useState<string | null>(null);
-
+function LaunchSection({ builder, persist }: { builder: BuilderState; persist: Persist }) {
   return (
     <Section
       id="lancement"
-      num="06"
+      num="04"
       icon={Rocket}
-      title="Checklist de lancement"
-      sub="Les 6 points qui séparent un projet d'un SaaS qui encaisse. Coche au fur et à mesure."
+      title="C'est en ligne ?"
+      sub="Dès qu'un inconnu peut s'inscrire et payer, déclare ton lancement : on passe aux premiers clients."
       done={builder.mvp_launched}
     >
-      <div className="flex flex-col gap-2.5">
-        {CHECKLIST_ITEMS.map((item) => {
-          const checked = !!builder.checklist[item.id];
-          const isOpen = helpOpen === item.id;
-          return (
-            <div
-              key={item.id}
-              className={cn(
-                "rounded-[16px] border transition-colors",
-                checked ? "border-success/25 bg-success/[0.05]" : "border-ink/10 bg-ink/[0.02]"
-              )}
-            >
-              <div className="flex items-center gap-3 px-4 py-3">
-                <button type="button" onClick={() => toggle(item.id)} className="flex flex-1 items-center gap-3 text-left">
-                  <span
-                    className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded-[6px] border",
-                      checked ? "border-success bg-success" : "border-ink/25"
-                    )}
-                  >
-                    {checked && <Check className="size-3.5 text-canvas" strokeWidth={3} />}
-                  </span>
-                  <span className={cn("font-body text-[14px]", checked ? "text-ink-faint line-through" : "text-ink")}>
-                    {item.label}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHelpOpen(isOpen ? null : item.id)}
-                  className="shrink-0 font-body text-[12px] text-ink-faint underline-offset-2 hover:text-accent hover:underline"
-                >
-                  {isOpen ? "Masquer" : "Comment faire ?"}
-                </button>
-              </div>
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="border-t border-ink/8 px-4 py-4">
-                      <Steps steps={CHECKLIST_HELP[item.id] ?? []} />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
-      </div>
-
       {builder.mvp_launched ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="mt-6 rounded-[20px] border border-success/30 bg-success/[0.07] p-5"
+          className="rounded-[20px] border border-success/30 bg-success/[0.07] p-5"
         >
           <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-success">
             <PartyPopper className="size-5" /> Ta MVP est lancée. Bravo !
@@ -1021,7 +713,7 @@ function LaunchSection({
         <Button showArrow={false} onClick={() => {
             track("mvp_launched");
             persist({ mvp_launched: true });
-          }} className="mt-6 w-full">
+          }} className="w-full">
           <Rocket className="-mt-0.5 mr-1.5 inline size-4" />
           J&apos;ai lancé ma MVP
         </Button>

@@ -107,7 +107,10 @@ export function StatusChip({ done, label }: { done: boolean; label?: string }) {
   );
 }
 
-/** Scrolls to a section of the current tab, below the sticky top bar. */
+export const OPEN_STEP_EVENT = "sf:open-step";
+
+/** Scrolls to a section of the current tab, below the sticky top bar; « etape-… » opens that step of the guide. */
 export function scrollToSection(id: string) {
+  if (id.startsWith("etape-")) window.dispatchEvent(new CustomEvent(OPEN_STEP_EVENT, { detail: id.slice(6) }));
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }

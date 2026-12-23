@@ -5,6 +5,7 @@ import { LaunchTab } from "@/components/espace/launch-tab";
 import { CoachChatLoader } from "@/components/espace/coach-chat-loader";
 import { RevenueTab } from "@/components/espace/revenue-tab";
 import { MarketingTab } from "@/components/espace/marketing-tab";
+import { fallbackPlan, guideKey } from "@/lib/espace/guide";
 import { SeedStorage } from "@/app/vsl-capture/seed-storage";
 import {
   DEMO_COACH,
@@ -49,6 +50,8 @@ export default async function VslCapture({ params }: { params: Promise<{ scene: 
           }}
           initialIdeas={null}
           initialPrompt={{ text: DEMO_PROMPT, key: `claude::${DEMO_IDEA_TEXT.trim().slice(0, 2000)}` }}
+          initialPlan={{ key: guideKey(DEMO_IDEA_TEXT), plan: fallbackPlan(DEMO_IDEA_TEXT) }}
+          initialChoices={null}
         />
       );
     case "pilote":

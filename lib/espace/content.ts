@@ -1,4 +1,5 @@
 import type { Brand } from "@/components/ui/brand-logo";
+import { GUIDE_STEPS } from "@/lib/espace/guide";
 
 // The member area's static guidance, shared by the tabs (client) and the
 // coach's project context (server). Prices and free tiers of third-party
@@ -144,21 +145,35 @@ export const PAYMENT_GUIDE = {
     "Ajoute les paiements Stripe à mon SaaS : un bouton « S'abonner » qui ouvre Stripe Checkout en mode abonnement avec mon prix (identifiant lu depuis STRIPE_PRICE_ID), un webhook /api/stripe/webhook qui vérifie la signature et active l'accès de l'utilisateur sur checkout.session.completed, le désactive sur customer.subscription.deleted, et un lien « Gérer mon abonnement » vers le portail client Stripe. Clés lues depuis les variables d'environnement, jamais dans le code.",
 };
 
-export const CHECKLIST_ITEMS = [
-  { id: "site", label: "Génère ton site avec l'outil choisi et le prompt fourni" },
-  { id: "auth", label: "Vérifie que l'inscription et la connexion fonctionnent" },
-  { id: "payment", label: "Ajoute un moyen de paiement (Stripe Checkout)" },
-  { id: "deploy", label: "Mets ton site en ligne (Vercel, Hostinger...)" },
-  { id: "test", label: "Teste le parcours complet toi-même, de bout en bout" },
-  { id: "share", label: "Partage le lien à 5 personnes pour un premier retour" },
-];
+/** The launch checklist is the guide's steps, so progress has one source. */
+export const CHECKLIST_ITEMS: { id: string; label: string }[] = GUIDE_STEPS.map((s) => ({ id: s.id, label: s.check }));
 
 export const CHECKLIST_HELP: Record<string, string[]> = {
   site: [
-    "Colle le prompt fourni dans l'outil choisi sans le modifier la première fois : tu ajusteras une fois le résultat sous les yeux.",
-    "Laisse l'outil générer une première version complète avant de juger.",
-    "Si le résultat ne correspond pas, précise en une phrase ce qui cloche (« le formulaire est en anglais », « il manque une page tarifs ») plutôt que de tout redemander.",
-    "Note où vit le code (ton compte Replit/Lovable, ou un dépôt GitHub) : tu en auras besoin pour la mise en ligne.",
+    "Colle le prompt en entier, sans le modifier la première fois, et laisse l'outil finir avant de juger.",
+    "Ouvre la page sur ton téléphone : en 5 secondes, on comprend à quoi ça sert ?",
+    "Un détail ne va pas ? Dis-le en une phrase (« le titre est trop petit »), plutôt que de tout redemander.",
+  ],
+  login: [
+    "Essaie un e-mail mal écrit et un mot de passe trop court : le message doit être clair.",
+    "Vérifie que le bouton t'emmène bien à l'onboarding.",
+  ],
+  onboarding: [
+    "Réponds à toutes les questions sur ton téléphone, d'une seule main.",
+    "Reviens en arrière : tes réponses doivent être encore là.",
+    "Change une réponse : le résultat final doit changer aussi.",
+  ],
+  paywall: [
+    "Le prix, la date du premier paiement et la façon d'annuler se lisent sans chercher.",
+    "Montre l'écran à quelqu'un : il doit pouvoir dire ce qu'il obtient en payant.",
+  ],
+  premium: [
+    "En arrivant, tu sais quoi faire en premier sans réfléchir.",
+    "Chaque écran vide explique comment le remplir.",
+  ],
+  features: [
+    "Va au bout de l'action principale avec chaque fonctionnalité, une par une.",
+    "Colle le prompt suivant seulement quand la fonctionnalité en cours marche.",
   ],
   auth: [
     "Crée un compte test avec un email que tu contrôles, déconnecte-toi, puis reconnecte-toi.",
@@ -166,13 +181,16 @@ export const CHECKLIST_HELP: Record<string, string[]> = {
     "Teste aussi le « mot de passe oublié » s'il existe : c'est souvent oublié et ça bloque de vrais utilisateurs.",
   ],
   payment: [
-    "Reste en mode test au début : aucune vraie carte n'est débitée.",
-    "Un seul prix pour commencer : pas besoin de plusieurs formules tout de suite.",
+    "Reste en mode test : aucune vraie carte n'est débitée.",
+    "Paie avec la carte 4242 4242 4242 4242 (date future, code au hasard) et vérifie que l'accès s'ouvre.",
+    "Annule l'abonnement : l'accès doit se fermer au bon moment.",
     "Ne partage jamais tes clés Stripe dans un message ou un dépôt public.",
-    "Teste un paiement avec la carte 4242 4242 4242 4242 et vérifie qu'il apparaît dans ton dashboard Stripe.",
+  ],
+  emails: [
+    "Crée un compte avec une autre adresse : l'e-mail de bienvenue arrive, et pas dans les spams.",
+    "Teste le mot de passe oublié jusqu'au bout.",
   ],
   deploy: [
-    "Suis l'étape « Où héberger » juste au-dessus : Vercel est le plus simple pour démarrer.",
     "Ajoute dans l'hébergeur les mêmes variables d'environnement qu'en local, sinon le site en ligne ne se connecte à rien.",
     "Ouvre le lien sur ton téléphone en plus de l'ordinateur pour vérifier l'affichage.",
   ],

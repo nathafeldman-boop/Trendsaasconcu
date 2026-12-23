@@ -1,5 +1,6 @@
 import type { StripeMetrics } from "@/lib/stripe/metrics";
 import { CHECKLIST_HELP, CHECKLIST_ITEMS, CODE_TOOLS, DATA_OPTIONS, HOSTS, PAYMENT_GUIDE } from "@/lib/espace/content";
+import { GUIDE_STEPS } from "@/lib/espace/guide";
 
 // The « que faire maintenant » cards shown at the top of each tab. Pure rules
 // on data we already have (progress, real Stripe numbers, marketing state):
@@ -65,41 +66,32 @@ const CHECKLIST_RECS: Record<string, Omit<Recommendation, "id" | "impact">> = {
     summary: "Inscription, connexion et base de données, en une seule étape.",
     why: "Sans comptes, impossible de savoir qui a payé ni de garder les données de tes clients. Supabase gère les deux et reste gratuit pour démarrer.",
     steps: [...supabase.steps.slice(0, 4), CHECKLIST_HELP.auth[0]],
-    prompts: [{ label: "Prompt Supabase", text: supabase.prompt }],
     coachQuestion: "Je dois brancher Supabase (comptes + base de données) à mon SaaS. Guide-moi pas à pas.",
-    link: { label: "Voir l'étape Données", href: "#donnees" },
+    link: { label: "Ouvrir l'étape", href: "#etape-auth" },
   },
   payment: {
     title: "Ajoute le paiement par abonnement avec Stripe",
     summary: "Le bouton qui transforme un visiteur en client.",
     why: "Tant qu'on ne peut pas payer, tu ne sais pas si ton idée vaut quelque chose. En mode test, Stripe se branche en une après-midi, sans risque.",
     steps: PAYMENT_GUIDE.steps,
-    prompts: [{ label: "Prompt Stripe", text: PAYMENT_GUIDE.prompt }],
     coachQuestion: "Je dois ajouter Stripe à mon SaaS (abonnement mensuel). Guide-moi pas à pas.",
-    link: { label: "Voir l'étape Paiements", href: "#paiements" },
+    link: { label: "Ouvrir l'étape", href: "#etape-payment" },
   },
   deploy: {
     title: "Mets ton site en ligne sur Vercel",
     summary: "Une vraie adresse à partager, mise à jour à chaque modification.",
     why: "Tant que ton site tourne seulement sur ton ordinateur ou dans l'éditeur, personne ne peut s'inscrire ni payer. Vercel le met en ligne gratuitement depuis GitHub.",
     steps: vercel.steps,
-    prompts: [{ label: "Prompt mise en ligne", text: vercel.prompt }],
     coachQuestion: "Je veux mettre mon SaaS en ligne sur Vercel. Explique-moi chaque étape.",
-    link: { label: "Voir l'étape Hébergement", href: "#hebergement" },
+    link: { label: "Ouvrir l'étape", href: "#etape-deploy" },
   },
   test: {
     title: "Teste tout le parcours comme un inconnu",
     summary: "Inscription, paiement en mode test, fonctionnalité principale : de bout en bout.",
     why: "Tu connais ton site par cœur, tes visiteurs non. Chaque endroit où tu hésites, même une seconde, est un endroit où un vrai visiteur abandonne.",
     steps: CHECKLIST_HELP.test,
-    prompts: [
-      {
-        label: "Prompt de vérification",
-        text: "Fais une revue complète de mon SaaS avant lancement : vérifie que chaque lien et chaque bouton mène quelque part, que les formulaires affichent des erreurs claires, que le site s'affiche bien sur mobile, que les pages réservées sont protégées quand on n'est pas connecté, et qu'aucune clé secrète n'apparaît dans le code envoyé au navigateur. Donne-moi la liste des problèmes, du plus grave au moins grave, puis corrige-les un par un avec mon accord.",
-      },
-    ],
     coachQuestion: "Je vais tester mon SaaS avant de le lancer. Qu'est-ce que je dois vérifier en priorité ?",
-    link: { label: "Voir la checklist", href: "#lancement" },
+    link: { label: "Ouvrir l'étape", href: "#etape-test" },
   },
   share: {
     title: "Fais tester ton site à 5 personnes",
@@ -107,7 +99,7 @@ const CHECKLIST_RECS: Record<string, Omit<Recommendation, "id" | "impact">> = {
     why: "Tes proches te diront que c'est bien. Cinq personnes de ta cible te diront où elles bloquent, et c'est ça qui te fait vendre.",
     steps: CHECKLIST_HELP.share,
     coachQuestion: "Je veux faire tester mon SaaS à 5 personnes de ma cible. Où les trouver et quoi leur demander ?",
-    link: { label: "Voir la checklist", href: "#lancement" },
+    link: { label: "Ouvrir l'étape", href: "#etape-share" },
   },
 };
 
@@ -137,7 +129,7 @@ export function creationRecommendations(s: CreationState): Recommendation[] {
       id: "idea",
       impact: "fort",
       title: "Choisis ton idée de SaaS",
-      summary: "Tout le reste en dépend : ton prompt de build, ton prix, ta cible.",
+      summary: "Tout le reste en dépend : tes prompts, ton prix, ta cible.",
       why: "Une idée précise (« un outil de planning pour les coachs sportifs indépendants ») donne un prompt précis et un site qui parle à quelqu'un. Une idée vague (« une app pour gagner du temps ») donne un site que personne ne comprend.",
       steps: [
         "Si tu as déjà une idée, écris-la en 3 phrases : pour qui, quel problème, ce que ce problème leur coûte aujourd'hui.",
@@ -175,11 +167,11 @@ export function creationRecommendations(s: CreationState): Recommendation[] {
       impact: "fort",
       title: "Choisis où coder ton SaaS",
       summary: "Claude Code pour le plus solide, Replit ou Lovable pour ne rien installer.",
-      why: "Ton prompt de build est écrit pour l'outil choisi : Claude Code travaille dans un dossier sur ton ordinateur, Replit et Lovable directement dans le navigateur. Choisir maintenant évite de tout refaire.",
+      why: "Tes prompts sont écrits pour l'outil choisi : Claude Code travaille dans un dossier sur ton ordinateur, Replit et Lovable directement dans le navigateur. Choisir maintenant évite de tout refaire.",
       steps: [
         "Tu débutes complètement et tu ne veux rien installer : Replit ou Lovable.",
         "Tu veux une app solide qui grandira avec tes clients : Claude Code (recommandé).",
-        "Clique sur l'outil dans l'étape « Où coder » : ton prompt de build s'écrit pour lui.",
+        "Clique sur l'outil dans l'étape « Où coder » : tes prompts s'écrivent pour lui.",
         "Crée ton compte sur l'outil en parallèle (vérifie l'offre du moment sur son site).",
       ],
       coachQuestion: "Quel outil de codage IA me conseilles-tu pour mon idée et mon niveau ?",
@@ -189,16 +181,17 @@ export function creationRecommendations(s: CreationState): Recommendation[] {
   }
 
   const next = CHECKLIST_ITEMS.find((item) => !s.checklist[item.id]);
-  if (next?.id === "site") {
+  const step = GUIDE_STEPS.find((g) => g.id === next?.id);
+  if (step && !CHECKLIST_RECS[step.id]) {
     recs.push({
-      id: "site",
+      id: step.id,
       impact: "fort",
-      title: `Génère la première version avec ${tool.name}`,
-      summary: "Colle ton prompt de build et laisse l'outil construire, sans rien retoucher au début.",
-      why: "Une première version imparfaite t'apprend plus qu'une semaine de réflexion : tu vois tout de suite ce qui manque et tu le demandes en une phrase.",
-      steps: CHECKLIST_HELP.site,
-      coachQuestion: `Je viens de coller mon prompt de build dans ${tool.name}. Comment je vérifie que le résultat est bon et quoi demander ensuite ?`,
-      link: { label: "Voir mon prompt de build", href: "#code" },
+      title: `Prochaine étape : ${step.title.charAt(0).toLowerCase()}${step.title.slice(1)}`,
+      summary: step.sub,
+      why: `Une étape à la fois : tu colles le prompt dans ${tool.name}, tu regardes le résultat, tu corriges en une phrase, puis tu passes à la suite. C'est plus rapide, et tu dépenses moins de crédits qu'avec un seul énorme prompt.`,
+      steps: ["Réponds à la question de l'étape s'il y en a une : la réponse conseillée pour ton SaaS est déjà choisie.", `Copie le prompt et colle-le en entier dans ${tool.name}.`, ...(CHECKLIST_HELP[step.id] ?? [])],
+      coachQuestion: `Je suis à l'étape « ${step.title} » dans ${tool.name}. Comment vérifier que le résultat est bon ?`,
+      link: { label: "Ouvrir l'étape", href: `#etape-${step.id}` },
     });
   } else if (next && CHECKLIST_RECS[next.id]) {
     const rec = CHECKLIST_RECS[next.id];

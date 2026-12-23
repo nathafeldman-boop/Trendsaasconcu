@@ -159,7 +159,9 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
     case "tool_chosen":
       return `Choisit ${CODE_TOOLS.find((t) => t.id === p.tool)?.name ?? text(p.tool)} pour coder`;
     case "build_prompt_generated":
-      return p.regenerate ? "Réécrit son prompt de build" : "Génère son prompt de build";
+      return p.regenerate ? "Refait son plan de création" : "Génère son plan de création";
+    case "guide_choice":
+      return `Choix dans le guide : ${Object.entries(p).map(([k, v]) => `${k} = ${text(v)}`).join(", ")}`;
     case "prompt_copied":
       return `Copie un prompt (${text(p.label)})`;
     case "checklist_toggled": {
@@ -250,7 +252,7 @@ export const ACTION_NAMES: Record<string, string> = {
   idea_saved: "Choisit son idée",
   ideas_generated: "Demande 3 idées IA",
   tool_chosen: "Choisit son outil",
-  build_prompt_generated: "Génère son prompt",
+  build_prompt_generated: "Génère son plan",
   prompt_copied: "Copie un prompt",
   checklist_toggled: "Coche la checklist",
   mvp_launched: "Lance sa MVP",

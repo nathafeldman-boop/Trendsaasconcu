@@ -31,7 +31,7 @@ export type TourStep = {
   finish?: string;
 };
 
-const PROMPT = '[data-tour="build-prompt"], #code';
+const PROMPT = '[data-tour="build-prompt"], #guide';
 
 export const FULL_TOUR: TourStep[] = [
   {
@@ -47,7 +47,7 @@ export const FULL_TOUR: TourStep[] = [
     kind: "pick-tool",
     chapter: "Création",
     title: "Avec quoi tu veux coder ?",
-    body: "Ton prompt de build sera écrit pour cet outil. Pas sûr ? Prends Claude Code, c'est celui qu'on conseille.",
+    body: "Tous tes prompts seront écrits pour cet outil. Pas sûr ? Prends Claude Code, c'est celui qu'on conseille.",
   },
   {
     id: "why-prompt",
@@ -76,16 +76,16 @@ export const FULL_TOUR: TourStep[] = [
     target: PROMPT,
     kind: "generate",
     chapter: "Création",
-    title: "On écrit ton prompt.",
-    body: "Claude écrit un prompt de 600 à 900 mots pour ton idée et pour {tool} : pages, base de données, paiements, mise en ligne. Ça prend 20 à 40 secondes, on continue la visite pendant ce temps.",
+    title: "On prépare ton plan.",
+    body: "L'IA étudie ton idée : les questions de ton onboarding, essai gratuit ou paiement direct, les fonctionnalités à faire en premier. Moins d'une minute, on continue la visite pendant ce temps.",
   },
   {
     id: "stages",
     path: "/espace",
     target: '[data-tour="stages"]',
     chapter: "Création",
-    title: "Ta route en 6 étapes.",
-    body: "Idée, code, hébergement, données, paiements, lancement. Chaque étape finie passe au vert. Touche une étape pour y aller direct.",
+    title: "Ta route.",
+    body: "Ton idée, ton outil, le front-end (ce que tes clients voient), le back-end (ce qui le fait tourner), puis le lancement. Chaque partie finie passe au vert. Touche une étape pour y aller direct.",
   },
   {
     id: "recs",
@@ -98,18 +98,18 @@ export const FULL_TOUR: TourStep[] = [
   {
     id: "guides",
     path: "/espace",
-    target: "#hebergement",
+    target: "#guide",
     chapter: "Création",
     title: "Chaque étape a son guide.",
-    body: "Hébergement, données, paiements : l'outil conseillé, les étapes une par une et un prompt prêt à coller. Tu coches quand c'est fait.",
+    body: "Une question quand il y a un choix à faire, avec notre conseil pour ton SaaS, puis un prompt prêt à coller. Pour les clés, tu as le lien direct vers la bonne page. Tu coches, on passe à la suite.",
   },
   {
     id: "prompt-ready",
     path: "/espace",
     target: PROMPT,
     chapter: "Création",
-    title: "Ton prompt est prêt.",
-    body: "Copie-le en entier, ouvre {tool}, colle-le d'un coup et valide le plan qu'il te propose. Ne le découpe pas et n'écris pas ta propre version : c'est lui qui t'évite de gaspiller tes crédits. Il est encore en cours ? Il apparaît ici dans quelques secondes.",
+    title: "Ton premier prompt est prêt.",
+    body: "Copie-le en entier, colle-le dans {tool} et regarde le résultat avant de cocher. Une étape à la fois : c'est ce qui t'évite de gaspiller tes crédits. Ton plan est encore en cours ? Il apparaît ici dans quelques secondes.",
   },
   {
     id: "coach",
@@ -188,8 +188,8 @@ export const FULL_TOUR: TourStep[] = [
     title: "À toi de jouer.",
     body: "Ton plan pour aujourd'hui :",
     list: [
-      "Copie ton prompt et colle-le dans {tool}.",
-      "Valide le plan qu'il te propose et laisse-le construire.",
+      "Ouvre l'étape 1, la landing page, et copie son prompt.",
+      "Colle-le dans {tool} et laisse-le construire.",
       "Bloqué ? Écris au coach, avec une capture d'écran.",
       "Coche chaque étape : ta route passe au vert.",
     ],
@@ -234,8 +234,8 @@ export const SECOND_SAAS_TOUR: TourStep[] = [
     target: PROMPT,
     kind: "generate",
     chapter: "Étape 2",
-    title: "Ton nouveau prompt.",
-    body: "Il s'écrit pour ta nouvelle idée. Ouvre un nouveau projet dans {tool} (pas l'ancien !) et colle-le dedans.",
+    title: "Ton nouveau plan.",
+    body: "Il se prépare pour ta nouvelle idée. Ouvre un nouveau projet dans {tool} (pas l'ancien !) et colle le premier prompt dedans.",
   },
   {
     id: "reset",
