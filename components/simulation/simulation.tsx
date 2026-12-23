@@ -386,10 +386,6 @@ function PotentialScreen({
     `Ton temps : ${LABELS[answers.hours] ?? "1 h par jour"}`,
     `Automatisé : ${answers.doneForYou === "non" ? "non" : "oui"}`,
   ];
-  const [show] = useState<"1" | "2" | "3">(() => {
-    const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("anim");
-    return v === "2" || v === "3" ? v : "1";
-  });
   const [analysed, setAnalysed] = useState(false);
   const finish = useCallback(() => setAnalysed(true), []);
   const d: PotentialData = {
@@ -403,13 +399,12 @@ function PotentialScreen({
     ideaTitle: idea.title,
     onNext,
   };
-  const { Analysis, Result } = POTENTIAL_SHOWS[show];
-  return analysed ? <Result d={d} /> : <Analysis d={d} onDone={finish} />;
+  return analysed ? <RadarResult d={d} /> : <RadarAnalysis d={d} onDone={finish} />;
 }
 
-/* ───────────────────────── potential: 3 shows to pick from ───────────────────────── */
-// Preview with /simulation?anim=1, 2 or 3. Each has its own analysis
-// animation and its own result screen; the numbers are the same.
+/* ───────────────────────── potential: radar show ───────────────────────── */
+// Radar: we scan for their future customers, then the potential lights
+// up and the first payments land like phone notifications.
 
 type PotentialData = {
   goal: number;
@@ -584,239 +579,6 @@ function RadarResult({ d }: { d: PotentialData }) {
   );
 }
 
-/* ── 2. Curve: your revenue drawn month by month, crossing your goal ── */
-
-function curvePoints(amount: number) {
-  return Array.from({ length: 12 }, (_, m) => {
-    const rev = amount * Math.pow((m + 1) / 12, 1.7);
-    return { x: 12 + (m / 11) * 276, y: 150 - (rev / amount) * 128, rev };
-  });
-}
-
-function CurveChart({ d, progress, full }: { d: PotentialData; progress: number; full?: boolean }) {
-  const pts = curvePoints(d.amount);
-  const line = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-  const goalY = 150 - (d.goal / d.amount) * 128;
-  const crossed = pts.findIndex((p) => p.rev >= d.goal);
-  const reached = progress * 11 >= crossed;
-  const tip = pts[Math.min(11, Math.round(progress * 11))];
-  return (
-    <svg viewBox="0 0 300 165" className="w-full overflow-visible">
-      <defs>
-        <linearGradient id="curve-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-        </linearGradient>
-        <clipPath id="curve-clip">
-          <motion.rect x="0" y="0" height="165" initial={false} animate={{ width: 12 + progress * 280 }} transition={{ duration: 0.7, ease: EASE }} />
-        </clipPath>
-      </defs>
-      {[0, 1, 2, 3].map((i) => (
-        <line key={i} x1="12" x2="288" y1={22 + i * 42.7} y2={22 + i * 42.7} stroke="#000" strokeOpacity="0.06" />
-      ))}
-      <line x1="12" x2="288" y1={goalY} y2={goalY} stroke="#000" strokeOpacity="0.45" strokeDasharray="4 4" />
-      <text x="288" y={goalY - 5} textAnchor="end" fontSize="9" fontWeight="700" fill="#525252">
-        Ton objectif · {eur(d.goal)}
-      </text>
-      <g clipPath="url(#curve-clip)">
-        <path d={`${line} L288,150 L12,150 Z`} fill="url(#curve-fill)" />
-        <path d={line} fill="none" stroke="#059669" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-      {progress > 0 && (
-        <motion.circle cx={tip.x} cy={tip.y} r="5" fill="#059669" animate={{ cx: tip.x, cy: tip.y }} transition={{ duration: 0.7, ease: EASE }} />
-      )}
-      {progress > 0 && (
-        <motion.circle cx={tip.x} cy={tip.y} r="5" fill="none" stroke="#059669" animate={{ cx: tip.x, cy: tip.y, r: [5, 14], opacity: [0.8, 0] }} transition={{ duration: 1.2, repeat: Infinity }} />
-      )}
-      {reached && (
-        <motion.g initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-          <rect x={pts[crossed].x - 42} y={pts[crossed].y - 34} width="84" height="20" rx="10" fill="#000" />
-          <text x={pts[crossed].x} y={pts[crossed].y - 20} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">
-            Objectif dépassé
-          </text>
-        </motion.g>
-      )}
-      {full && (
-        <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
-          <circle cx={pts[0].x} cy={pts[0].y} r="5" fill="#000" />
-          <text x={pts[0].x + 8} y={pts[0].y - 8} fontSize="9.5" fontWeight="700" fill="#000">
-            1re vente : {d.saleWhen}
-          </text>
-        </motion.g>
-      )}
-      {["M1", "M3", "M6", "M9", "M12"].map((m, i) => (
-        <text key={m} x={12 + [0, 2, 5, 8, 11][i] * (276 / 11)} y="163" textAnchor="middle" fontSize="8.5" fill="#a3a3a3">
-          {m}
-        </text>
-      ))}
-    </svg>
-  );
-}
-
-function CurveAnalysis({ d, onDone }: { d: PotentialData; onDone: () => void }) {
-  const step = useSteps(d.checks.length, 800, onDone, 1300);
-  const progress = step / d.checks.length;
-  const month = Math.max(1, Math.round(progress * 12));
-  return (
-    <Frame index={7} kicker="Analyse en cours" title="On projette tes revenus…">
-      <div className="rounded-[28px] border-2 border-black/10 bg-white p-5">
-        <div className="flex items-end justify-between">
-          <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-neutral-500">Mois {month}</span>
-          <span className="font-display text-[34px] font-bold leading-none text-black">
-            <Ticker value={Math.round(curvePoints(d.amount)[month - 1].rev / 10) * 10} />
-            <span className="ml-1 text-[14px] font-medium text-neutral-500">/ mois</span>
-          </span>
-        </div>
-        <div className="mt-3">
-          <CurveChart d={d} progress={progress} />
-        </div>
-      </div>
-      <CheckChips checks={d.checks} step={step} />
-    </Frame>
-  );
-}
-
-function CurveResult({ d }: { d: PotentialData }) {
-  const above = Math.round(((d.amount - d.goal) / d.goal) * 100);
-  return (
-    <Frame index={7} kicker="Ton potentiel" footer={<BigButton onClick={d.onNext}>Lancer mon business</BigButton>}>
-      <div className="text-center">
-        <p className="bg-gradient-to-r from-emerald-500 via-green-600 to-emerald-700 bg-clip-text font-display text-[60px] font-bold leading-none tracking-[-0.04em] text-transparent">
-          <Ticker value={d.amount} duration={1.4} />
-        </p>
-        <p className="mt-1 text-[16px] text-neutral-600">
-          par mois · <strong className="text-emerald-700">+{above} %</strong> au-dessus de ton objectif
-        </p>
-      </div>
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-[28px] border-2 border-black/10 bg-white p-4">
-        <CurveChart d={d} progress={1} full />
-      </motion.div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {[
-          { v: String(d.customers), l: "clients" },
-          { v: d.saleWhen, l: "1re vente" },
-          { v: `${Math.round((d.amount * 12) / 1000)} k€`, l: "par an" },
-        ].map((s, i) => (
-          <motion.div
-            key={s.l}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 + i * 0.15 }}
-            className={cn("rounded-[16px] px-2 py-3 text-center", i === 1 ? "bg-black text-white" : "bg-white text-black")}
-          >
-            <p className="font-display text-[18px] font-bold leading-tight">{s.v}</p>
-            <p className={cn("mt-0.5 text-[12px]", i === 1 ? "text-white/60" : "text-neutral-500")}>{s.l}</p>
-          </motion.div>
-        ))}
-      </div>
-      {DISCLAIMER}
-    </Frame>
-  );
-}
-
-/* ── 3. Live: the amount spins like a counter, then your payments arrive ── */
-
-function Reel({ digit, locked, delay }: { digit: string; locked: boolean; delay: number }) {
-  const [spin, setSpin] = useState(0);
-  useEffect(() => {
-    if (locked) return;
-    const id = window.setInterval(() => setSpin((n) => (n + 1) % 10), 60 + delay * 10);
-    return () => window.clearInterval(id);
-  }, [locked, delay]);
-  return (
-    <span className={cn("inline-flex h-[72px] w-[44px] items-center justify-center rounded-[12px] font-display text-[48px] font-bold tabular-nums transition-colors", locked ? "bg-black text-white" : "bg-neutral-200 text-neutral-500")}>
-      <motion.span key={locked ? "l" + digit : spin} initial={{ y: locked ? -20 : -10, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: locked ? 0.35 : 0.05 }}>
-        {locked ? digit : spin}
-      </motion.span>
-    </span>
-  );
-}
-
-function LiveAnalysis({ d, onDone }: { d: PotentialData; onDone: () => void }) {
-  const step = useSteps(d.checks.length, 800, onDone, 1100);
-  const digits = String(d.amount).split("");
-  const lockedCount = Math.floor((step / d.checks.length) * digits.length);
-  return (
-    <Frame index={7} kicker="Analyse en cours" title="On calcule ce que tu peux encaisser…">
-      <div className="rounded-[28px] border-2 border-black/10 bg-white p-5 text-center">
-        <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-neutral-500">Ton potentiel par mois</p>
-        <div className="mt-3 flex items-center justify-center gap-1.5">
-          {digits.map((dg, i) => (
-            <Reel key={i} digit={dg} locked={i < lockedCount} delay={i} />
-          ))}
-          <span className="ml-1 font-display text-[40px] font-bold text-black">€</span>
-        </div>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-black/10">
-          <motion.div className="h-full rounded-full bg-emerald-500" animate={{ width: `${(step / d.checks.length) * 100}%` }} transition={{ duration: 0.6 }} />
-        </div>
-      </div>
-      <CheckChips checks={d.checks} step={step} />
-    </Frame>
-  );
-}
-
-function LiveResult({ d }: { d: PotentialData }) {
-  const [rows, setRows] = useState(0);
-  useEffect(() => {
-    if (rows >= 6) return;
-    const id = window.setTimeout(() => setRows((n) => n + 1), rows === 0 ? 900 : 650);
-    return () => window.clearTimeout(id);
-  }, [rows]);
-  const names = ["Studio Lumen", "Atelier Nova", "Cabinet Morel", "Maison Iris", "Agence Pixel", "Café Marcel"];
-  const times = [d.saleWhen, "+1 jour", "+2 jours", "+4 jours", "+5 jours", "+1 semaine"];
-  return (
-    <Frame index={7} footer={<BigButton onClick={d.onNext}>Lancer mon business</BigButton>}>
-      <AnimatePresence>
-        {rows >= 1 && (
-          <motion.div
-            initial={{ opacity: 0, y: -30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 320, damping: 26 }}
-            className="mb-3 flex items-center gap-3 rounded-[20px] bg-black p-3.5 text-white shadow-[0_18px_40px_-12px_rgba(0,0,0,0.5)]"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-emerald-500">
-              <Check className="size-6" strokeWidth={3} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex justify-between text-[12px] text-white/60">
-                <span className="font-semibold text-white">{d.ideaTitle}</span>
-                <span>{d.saleWhen}</span>
-              </span>
-              <span className="block text-[15px] font-semibold">Ton premier paiement : +{d.price},00 €</span>
-            </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <div className="rounded-[28px] border-2 border-black/10 bg-white p-5">
-        <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-neutral-500">Encaissé chaque mois (scénario)</p>
-        <p className="mt-1 font-display text-[54px] font-bold leading-none tracking-[-0.04em] text-black">
-          <Ticker value={d.amount} duration={2.6} />
-        </p>
-        <p className="mt-1 text-[14px] font-semibold text-emerald-700">
-          {d.customers} clients × {d.price} € · +{Math.round(((d.amount - d.goal) / d.goal) * 100)} % vs ton objectif
-        </p>
-        <div className="mt-4 divide-y divide-black/5">
-          {names.slice(0, rows).map((n, i) => (
-            <motion.div key={n} initial={{ opacity: 0, x: -12, backgroundColor: "rgba(16,185,129,0.15)" }} animate={{ opacity: 1, x: 0, backgroundColor: "rgba(16,185,129,0)" }} transition={{ duration: 0.9 }} className="flex items-center justify-between py-2">
-              <span>
-                <span className="block text-[14px] font-semibold text-black">{n}</span>
-                <span className="text-[12px] text-neutral-500">{times[i]}</span>
-              </span>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[13px] font-bold text-emerald-700">+{d.price},00 €</span>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-      {DISCLAIMER}
-    </Frame>
-  );
-}
-
-const POTENTIAL_SHOWS = {
-  "1": { Analysis: RadarAnalysis, Result: RadarResult },
-  "2": { Analysis: CurveAnalysis, Result: CurveResult },
-  "3": { Analysis: LiveAnalysis, Result: LiveResult },
-} as const;
 
 // The generation: a browser where the SaaS page builds itself live, and
 // under it a terminal log of each step, numbered, with a progress bar.
@@ -1155,13 +917,11 @@ function LiveScreen({ idea, price, onReplay }: { idea: Idea; price: number; onRe
         <span className="shrink-0 font-display text-[13px] font-bold tracking-[-0.02em] text-white/70">SaaSFounder.eu</span>
       </div>
       <SaasLanding id={idea.title} price={price} url={url} />
-      <div className="bg-[#f2f2ef] px-5 py-14 text-center">
-        <p className="font-display text-[22px] font-bold tracking-[-0.03em] text-black sm:text-[28px]">Ce site a été généré en 8 secondes.</p>
-        <button
-          type="button"
-          onClick={onReplay}
-          className="mx-auto mt-6 flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-[16px] bg-black text-[18px] font-bold text-white"
-        >
+      <div className="flex min-h-[100svh] flex-col items-center justify-center bg-black px-5 py-16 text-center text-white">
+        <p className="font-display text-[60px] font-bold leading-[0.92] tracking-[-0.055em] sm:text-[110px]">Et toi, c&apos;est quoi ton idée ?</p>
+        <p className="mt-6 max-w-md text-[19px] leading-snug text-white/75">Ce site vient d&apos;être généré à partir de quelques réponses. Le tien commence ici :</p>
+        <p className="mt-8 rounded-[20px] bg-white px-6 py-5 font-display text-[32px] font-bold leading-none tracking-[-0.045em] text-black sm:text-[52px]">SaaSFounder.eu</p>
+        <button type="button" onClick={onReplay} className="mt-10 flex min-h-[48px] items-center gap-2 px-4 text-[16px] font-semibold text-white/75">
           <RotateCcw className="size-5" /> Rejouer
         </button>
       </div>
