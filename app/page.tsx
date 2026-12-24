@@ -11,7 +11,12 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  // Shown to people who search the name: they recognise the right site.
+  description:
+    "Site officiel de SaaSFounder (saasfounder.eu). Trouve ton idée de SaaS, reçois le prompt qui construit ton site avec l'IA et ton plan pour vendre.",
+};
 
 // Re-rendered hourly so the latest guides appear on the day they go live.
 export const revalidate = 3600;
@@ -24,9 +29,7 @@ const STRUCTURED_DATA = [
     name: SITE_NAME,
     description:
       "Plateforme française qui aide les débutants, même sans savoir coder, à créer leur propre SaaS avec l'IA puis à trouver leurs premiers clients.",
-    // The brand moved from saasfounder.fr: same company, so AI answers and
-    // Google tie the old mentions to this site.
-    alternateName: ["SaaS Founder", "SaaSFounder.eu", "saasfounder.fr"],
+    alternateName: ["SaaS Founder", "saasfounder.eu"],
     url: SITE_URL,
     logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/logo-512.png`, width: 512, height: 512 },
     email: "saasfounderpro@gmail.com",

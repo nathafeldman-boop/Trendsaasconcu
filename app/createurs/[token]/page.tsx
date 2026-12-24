@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/ui/logo";
 import { AddMissingLink, AddVideoForm } from "@/components/creators/add-video-form";
+import { AddressKit } from "@/components/creators/address-kit";
 import { CopyLink } from "@/components/creators/copy-link";
 import { PayoutForm } from "@/components/creators/payout-form";
 import { PaypalPrompt } from "@/components/creators/paypal-prompt";
@@ -158,6 +159,11 @@ export default async function CreatorAccountPage({
         <span className="shrink-0 rounded-full bg-[#5865F2] px-3.5 py-2 font-body text-[13px] font-semibold text-white">Rejoindre</span>
       </a>
 
+      <AddressKit
+        tiktok={creator.tiktok_handle}
+        instagram={creator.instagram_handle}
+      />
+
       <section id="ajouter" className="glass-panel mt-6 rounded-[20px] border border-accent/30 p-5">
         <h2 className="font-body text-[17px] font-semibold text-ink">Ajouter une vidéo</h2>
         <p className="mb-4 mt-1 font-body text-[13px] leading-relaxed text-ink-muted">
@@ -250,7 +256,7 @@ export default async function CreatorAccountPage({
           Roue de Noël : des cadeaux de riches (Rolex, GT3 RS, Tesla…), elle tombe sur un cadeau au hasard à chaque tour.
         </p>
         <p className="mt-3 font-body text-[12.5px] text-ink-faint">
-          Pense à indiquer « Collaboration commerciale » sur chaque vidéo, et à écrire l&apos;adresse complète, saasfounder.eu, avec le « .eu » : sur la dernière image, dans la description et en commentaire épinglé.
+          Pense à indiquer « Collaboration commerciale » sur chaque vidéo.
         </p>
       </section>
 

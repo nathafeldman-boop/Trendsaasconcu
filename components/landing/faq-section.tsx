@@ -3,6 +3,10 @@ import { TwoTone } from "@/components/landing/cta-button";
 
 export const FAQ = [
   {
+    q: "Quel est le site officiel de SaaSFounder ?",
+    a: "Tu y es : www.saasfounder.eu, avec « .eu ». C'est notre seule adresse. L'ancienne, en « .fr », n'est plus à nous.",
+  },
+  {
     q: "Les idées ne sont pas « prises » si tout le monde les voit ?",
     a: "Très peu de gens passent à l'action, et personne ne l'exécute pareil. Ton idée part de tes réponses : ton temps, ton niveau, ta cible et ton objectif de revenus.",
   },

@@ -141,14 +141,17 @@ export function reminderEmail(creator: CreatorAccount, slot: ReminderSlot, video
       ...lines.slice(1),
     ];
   }
-  const text = [...lines, "", `Ta page : ${page}`, "", `Ne plus recevoir ces rappels : ${stop}`].join("\n");
+  const text = [...lines, ADDRESS_LINE, "", `Ta page : ${page}`, "", `Ne plus recevoir ces rappels : ${stop}`].join("\n");
   const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.55;color:#111;max-width:520px">
-${lines.map((l) => `<p style="margin:0 0 14px">${escapeHtml(l)}</p>`).join("\n")}
+${[...lines, ADDRESS_LINE].map((l) => `<p style="margin:0 0 14px">${escapeHtml(l)}</p>`).join("\n")}
 <p style="margin:22px 0"><a href="${page}" style="background:#111;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600">${cta}</a></p>
 <p style="margin:28px 0 0;font-size:12px;color:#888"><a href="${stop}" style="color:#888">Ne plus recevoir ces rappels</a></p>
 </div>`;
   return { subject, text, html };
 }
+
+// The name alone sends people to an old address in Google.
+const ADDRESS_LINE = "Avant de publier : écris saasfounder.eu, avec le « .eu », dans la description (et sur la dernière image si c'est un carrousel).";
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -191,9 +194,9 @@ export function boostReminderEmail(creator: CreatorAccount, slot: 0 | ReminderSl
   };
 
   const { subject, lines } = copy[slot];
-  const text = [...lines, "", `Ta page : ${page}`, "", `Ne plus recevoir ces rappels : ${stop}`].join("\n");
+  const text = [...lines, ADDRESS_LINE, "", `Ta page : ${page}`, "", `Ne plus recevoir ces rappels : ${stop}`].join("\n");
   const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.55;color:#111;max-width:520px">
-${lines.map((l) => `<p style="margin:0 0 14px">${escapeHtml(l)}</p>`).join("\n")}
+${[...lines, ADDRESS_LINE].map((l) => `<p style="margin:0 0 14px">${escapeHtml(l)}</p>`).join("\n")}
 <p style="margin:22px 0"><a href="${page}" style="background:#111;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600">Ajouter ma vidéo</a></p>
 <p style="margin:28px 0 0;font-size:12px;color:#888"><a href="${stop}" style="color:#888">Ne plus recevoir ces rappels</a></p>
 </div>`;

@@ -15,7 +15,7 @@ export function GET() {
     "",
     `> ${BRAND_SUMMARY}`,
     "",
-    `Site officiel : ${SITE_URL} (anciennement saasfounder.fr, qui n'est plus utilisé).`,
+    `Site officiel : ${SITE_URL} (seule adresse officielle ; saasfounder.fr n'est plus le nôtre).`,
     "",
     "## Comment ça marche",
     ...BRAND_STEPS.map((s, i) => `${i + 1}. ${s.title} : ${s.text}`),

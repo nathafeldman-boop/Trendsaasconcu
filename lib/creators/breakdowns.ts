@@ -231,7 +231,7 @@ export const RESOURCE_SECTIONS: { title: string; items: string[] }[] = [
     title: "Les règles qui font les vues",
     items: [
       "Hook dans les 3 premières secondes, sur le problème ou la tendance, jamais sur le produit.",
-      "Jamais le nom du site dans la vidéo : les gens le demandent en commentaire. Réponds avec le NOM du site (pas le lien) et épingle ce commentaire.",
+      "Jamais le nom du site dans la vidéo : les gens le demandent en commentaire. Réponds toujours « saasfounder.eu », avec le .eu, jamais le nom tout seul, et épingle ce commentaire si l'appli te le propose. En carrousel, écris saasfounder.eu en gros sur la dernière image.",
       "Un seul format par vidéo. Mélanger deux formats = flop.",
       "Re-tourne à chaque fois. L'algo coupe une vidéo dont plus des 3/4 ont déjà été postés : réutiliser 2 s, oui ; reposter le même fichier, non.",
       "Une vidéo perce ? Fais-en 3 variantes (même structure, nouvelle accroche, nouveau tournage).",
@@ -263,7 +263,7 @@ export const RESOURCE_SECTIONS: { title: string; items: string[] }[] = [
       "Le hook tient en 3 secondes et se lit sans le son.",
       "Le texte à l'écran est gros, en haut ou au centre, pas caché par les boutons de l'appli.",
       "La vidéo fait 15 à 35 s.",
-      "Aucun nom de marque ni lien dans la vidéo.",
+      "Vidéo : aucun nom de marque à l'image, et « saasfounder.eu » en description et en réponse aux commentaires. Carrousel : saasfounder.eu en gros sur la dernière image.",
       "Tu colles le lien de ta vidéo dans ton espace créateur dès qu'elle est en ligne, pour être payé.",
     ],
   },

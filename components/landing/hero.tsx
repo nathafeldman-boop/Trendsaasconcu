@@ -19,7 +19,7 @@ export function Hero() {
       />
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:pb-24 lg:pt-20">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-ink-muted">Idée · Site · Premiers clients</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-ink-muted">SaaSFounder · Idée · Site · Premiers clients</p>
           <h1 className="mt-5 font-display text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[64px]">
             <HeroTitle />
           </h1>
