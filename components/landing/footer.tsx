@@ -26,7 +26,9 @@ export function Footer() {
     <footer className="border-t border-ink/8">
       <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-10 sm:flex-row sm:items-center sm:gap-8 sm:px-8">
         <div className="flex items-center gap-4">
-          <Logo />
+          <Link href="/" aria-label="SaaSFounder, accueil" className="inline-flex shrink-0">
+            <Logo />
+          </Link>
           <span className="font-body text-[13px] text-ink-faint">Lance ton premier SaaS.</span>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2 font-body text-[13px] text-ink-muted sm:ml-auto">

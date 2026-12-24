@@ -5,7 +5,7 @@ export const POSTS_7: BlogPost[] = [
     slug: "gagner-de-l-argent-en-ligne",
     title: "Gagner de l'argent en ligne en 2026 : 12 méthodes honnêtes",
     description:
-      "12 façons réalistes de gagner de l'argent sur internet, ce qu'elles demandent vraiment, ce qu'elles rapportent, et les arnaques à éviter. Sans promesse miracle.",
+      "12 façons de gagner de l'argent sur internet, de la plus rapide à la plus durable : ce que chacune demande et les arnaques à éviter.",
     category: "argent",
     date: "2026-11-25",
     body: `Il existe des centaines de vidéos qui promettent de gagner de l'argent en ligne « sans rien faire ». La réalité : toutes les méthodes qui marchent demandent du temps, une compétence ou un produit. Voici 12 pistes honnêtes, classées de la plus rapide à la plus durable.
@@ -234,7 +234,7 @@ Baby-sitting, cours particuliers, aide aux devoirs, jardinage : c'est le plus si
 Montage vidéo, création de visuels, gestion de réseaux sociaux, revente : beaucoup de jeunes démarrent ainsi. Pour facturer légalement, un statut est nécessaire.
 
 ### Le statut de micro-entrepreneur
-Sous conditions, un mineur peut devenir micro-entrepreneur dès 16 ans, avec l'autorisation de ses parents ou s'il est émancipé. Voir notre article sur le [statut micro-entreprise](/blog/statut-micro-entreprise-saas).
+Attention : un mineur non émancipé ne peut pas créer de micro-entreprise. Dès 16 ans, il peut seulement créer une société à associé unique, avec l'autorisation de ses parents ([règle officielle](https://entreprendre.service-public.gouv.fr/vosdroits/F31627)). Voir notre article sur le [statut micro-entreprise](/blog/statut-micro-entreprise-saas).
 
 ## Les idées qui marchent bien quand on est jeune
 
@@ -261,7 +261,7 @@ Tu as du temps, peu de charges, et tu maîtrises les outils et les réseaux que 
     faq: [
       {
         q: "Comment gagner de l'argent à 16 ans ?",
-        a: "Petits jobs, cours particuliers, montage vidéo, réseaux sociaux pour commerces. Pour facturer une activité, un mineur peut sous conditions devenir micro-entrepreneur avec l'accord de ses parents.",
+        a: "Petits jobs, cours particuliers, montage vidéo, réseaux sociaux pour commerces. Pour créer une entreprise, attention : un mineur non émancipé ne peut pas créer de micro-entreprise. Dès 16 ans, il peut seulement créer une société à associé unique, avec l'autorisation de ses parents.",
       },
       {
         q: "Un mineur peut-il gagner de l'argent sur internet ?",

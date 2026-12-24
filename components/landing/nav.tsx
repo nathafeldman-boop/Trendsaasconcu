@@ -6,7 +6,9 @@ export function Nav() {
   return (
     <header className="sticky top-9 z-50 border-b border-ink/8 bg-canvas/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Logo />
+        <Link href="/" aria-label="SaaSFounder, accueil" className="inline-flex shrink-0">
+          <Logo />
+        </Link>
         <div className="flex items-center gap-5">
           <nav className="hidden items-center gap-5 font-body text-[14px] text-ink-muted sm:flex">
             <Link href="/#comment" className="transition-colors hover:text-ink">

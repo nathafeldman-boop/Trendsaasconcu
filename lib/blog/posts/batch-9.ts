@@ -173,33 +173,33 @@ Un site vitrine présente. Un site qui vend un abonnement devient un vrai busine
     slug: "auto-entrepreneur-mineur",
     title: "Auto-entrepreneur mineur : peut-on créer son entreprise avant 18 ans ?",
     description:
-      "Peut-on être auto-entrepreneur avant 18 ans ? Les règles pour les mineurs à partir de 16 ans, l'accord des parents, et comment encaisser ses premiers revenus.",
+      "Auto-entrepreneur avant 18 ans : seulement si tu es émancipé. Sinon, dès 16 ans, une société à associé unique est possible avec l'accord des parents.",
     category: "lancer",
     date: "2026-11-28",
-    body: `Beaucoup de jeunes veulent lancer leur business avant leur majorité. C'est possible en France, avec quelques règles à connaître.
+    body: `Beaucoup de jeunes veulent lancer leur business avant leur majorité. C'est possible en France à partir de 16 ans, mais pas avec n'importe quel statut : sans émancipation, la micro-entreprise ne t'est pas ouverte.
 
 > Cet article donne des repères généraux. Pour ta situation précise, vérifie sur les sites officiels (service-public.fr, URSSAF) avant de te lancer.
 
 ## À partir de 16 ans, c'est possible
 
-En France, un mineur peut créer une micro-entreprise (auto-entreprise) à partir de **16 ans**, dans deux cas :
-- **S'il est émancipé** : il peut alors agir presque comme un majeur.
-- **S'il n'est pas émancipé** : avec une **autorisation écrite de ses parents** (ses représentants légaux), qui lui permet de gérer seul son entreprise au quotidien.
+Un mineur peut créer une entreprise à partir de **16 ans**. Le statut possible dépend de sa situation, selon la [fiche officielle de Service Public](https://entreprendre.service-public.gouv.fr/vosdroits/F31627) :
+- **S'il est émancipé** : il peut créer une entreprise individuelle, micro-entreprise comprise. Pour une activité commerciale, il lui faut en plus l'autorisation d'un juge.
+- **S'il n'est pas émancipé** : pas de micro-entreprise. Il peut seulement créer une **société à associé unique** (EURL ou SASU), avec l'**autorisation de ses parents**, et sans exercer une activité de commerçant.
 
 Avant 16 ans, il n'est en principe pas possible d'avoir sa propre entreprise.
 
 ## Ce que l'autorisation permet
 
-L'autorisation des parents permet au mineur d'accomplir seul les actes de gestion courante de son entreprise. Pour les décisions importantes (vendre l'entreprise, par exemple), l'accord des parents reste nécessaire.
+L'autorisation est une déclaration écrite signée par les parents et le mineur, ou un acte notarié. Elle liste les actes de gestion que le mineur peut faire seul, comme ouvrir un compte bancaire ou signer un contrat d'assurance. Les actes les plus lourds, comme un emprunt, lui restent interdits.
 
 ## Les démarches
 
-1. Obtenir l'autorisation écrite des parents (ou l'émancipation).
+1. Obtenir l'autorisation écrite des parents (ou l'émancipation), puis choisir le statut permis dans ton cas.
 2. Déclarer son activité sur le guichet unique des formalités d'entreprises.
 3. Recevoir son numéro SIRET.
 4. Ouvrir un compte bancaire dédié (conseillé, et parfois obligatoire selon ton chiffre d'affaires).
 
-Voir aussi [le statut de micro-entreprise pour un SaaS](/blog/statut-micro-entreprise-saas).
+Une société coûte plus cher à créer et à gérer qu'une micro-entreprise : fais-toi aider avant de te lancer. Pour tes 18 ans, voir aussi [le statut de micro-entreprise pour un SaaS](/blog/statut-micro-entreprise-saas).
 
 ## Les activités adaptées
 
@@ -215,7 +215,7 @@ Rien ne t'empêche de construire ton projet dès maintenant, de le tester avec d
     faq: [
       {
         q: "À quel âge peut-on être auto-entrepreneur ?",
-        a: "À partir de 16 ans, si le mineur est émancipé ou si ses parents l'autorisent par écrit à gérer son entreprise. Avant 16 ans, ce n'est en principe pas possible.",
+        a: "À 18 ans, ou dès 16 ans si tu es émancipé. Un mineur non émancipé de 16 ans ou plus peut seulement créer une société à associé unique (EURL ou SASU), avec l'autorisation de ses parents.",
       },
       {
         q: "Un mineur peut-il avoir un compte Stripe ?",

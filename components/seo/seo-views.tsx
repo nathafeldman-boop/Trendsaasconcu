@@ -18,6 +18,9 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const FAMILY_ORDER: SeoFamily[] = ["guides", "idees", "application", "argent", "glossaire", "alternatives", "comparatifs", "jeunes"];
 
+/** Pages for young readers that mention it get the official rule for minors. */
+const MICRO = /micro-?\s?entrepr|auto-?\s?entrepr/i;
+
 export async function seoPageMetadata(family: SeoFamily, slug: string): Promise<Metadata> {
   const page = await getSeoPage(family, slug);
   if (!page) return { robots: { index: false } };
@@ -55,7 +58,7 @@ export async function SeoArticle({ family, slug }: { family: SeoFamily; slug: st
       url,
       image: `${SITE_URL}/opengraph-image`,
       author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-      publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: { "@type": "ImageObject", url: `${SITE_URL}/icon.svg` } },
+      publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/logo-512.png` } },
     },
     {
       "@context": "https://schema.org",
@@ -103,6 +106,15 @@ export async function SeoArticle({ family, slug }: { family: SeoFamily; slug: st
           <div className="mt-5">
             <ArticleBody body={content.intro} />
           </div>
+          {family === "jeunes" && MICRO.test(JSON.stringify(content)) && (
+            <aside className="mt-5 rounded-2xl border border-ink/12 bg-ink/[0.03] p-4 font-body text-[15px] leading-relaxed text-ink-muted" aria-label="Règle pour les moins de 18 ans">
+              <strong className="text-ink">Tu as moins de 18 ans ?</strong> Sans émancipation, tu ne peux pas créer de micro-entreprise. Dès 16 ans, tu
+              peux seulement créer une société à associé unique (EURL ou SASU), avec l&apos;autorisation de tes parents.{" "}
+              <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F31627" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">
+                Voir la règle officielle
+              </a>
+            </aside>
+          )}
           <div className="mt-6">
             <SeoTopCta />
           </div>

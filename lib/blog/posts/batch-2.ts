@@ -241,7 +241,7 @@ Les montants de ces seuils sont revus par la loi : vérifie les valeurs en vigue
 
 ## Et si je suis mineur ?
 
-En France, un mineur peut, sous conditions, devenir micro-entrepreneur à partir de 16 ans (avec l'autorisation de ses représentants légaux, ou s'il est émancipé). Les plateformes de paiement demandent souvent d'avoir 18 ans. Nous détaillons ce cas dans un article dédié au lancement d'un SaaS jeune.
+En France, un mineur non émancipé ne peut pas créer de micro-entreprise. Dès 16 ans, il peut seulement créer une société à associé unique, avec l'autorisation de ses parents ([règle officielle](https://entreprendre.service-public.gouv.fr/vosdroits/F31627)). Les plateformes de paiement demandent souvent d'avoir 18 ans. Nous détaillons ce cas dans un article dédié au lancement d'un SaaS jeune.
 
 ## Quand passer en société (SASU, EURL)
 

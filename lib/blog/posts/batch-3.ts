@@ -267,9 +267,9 @@ Mets ton MVP devant de vrais clients, observe comment ils l'utilisent, et améli
   },
   {
     slug: "stripe-abonnements-debutant",
-    title: "Encaisser des abonnements avec Stripe : le guide pour débutant",
+    title: "Abonnement Stripe : le guide débutant en 5 étapes",
     description:
-      "Comment encaisser les abonnements de ton SaaS avec Stripe : créer ton compte, tes produits et tes prix, la page de paiement, les frais et les erreurs à éviter.",
+      "Crée ton compte, tes prix et ta page de paiement, puis gère les accès et les résiliations. Les 5 étapes, les frais et les erreurs à éviter.",
     category: "lancer",
     date: "2026-12-02",
     body: `Stripe est la solution de paiement la plus utilisée par les SaaS. Elle gère la carte bancaire, les abonnements, les renouvellements, les factures et les échecs de paiement. Voici comment l'utiliser quand tu débutes.

@@ -43,7 +43,6 @@ export const metadata: Metadata = {
   openGraph: {
     title,
     description,
-    url: "/",
     siteName: "SaaSFounder",
     locale: "fr_FR",
     type: "website",

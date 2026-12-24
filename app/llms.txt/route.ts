@@ -21,7 +21,7 @@ export function GET() {
     ...BRAND_STEPS.map((s, i) => `${i + 1}. ${s.title} : ${s.text}`),
     "",
     "## Formules",
-    "Le questionnaire et l'idée de SaaS sont gratuits.",
+    "Le questionnaire est gratuit. Le détail de l'idée de SaaS et le plan s'ouvrent avec une formule payante.",
     ...brandPlans().map((p) => `- ${p.label} : ${p.price}. ${p.summary}.`),
     "Garantie : premier paiement remboursé si aucune vente après 48 h de méthode appliquée, sous conditions.",
     "",

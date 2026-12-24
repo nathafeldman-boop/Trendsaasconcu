@@ -83,7 +83,7 @@ export default function AboutPage() {
         <section className="mt-12">
           <h2 className="font-display text-[26px] font-semibold tracking-[-0.03em] text-ink">Combien ça coûte</h2>
           <p className="mt-4 font-body text-[15.5px] leading-relaxed text-ink-muted">
-            Le questionnaire et ton idée de SaaS sont gratuits. Ensuite, tu choisis une formule ; un prix de bienvenue
+            Le questionnaire est gratuit. Le détail de ton idée et le plan s&apos;ouvrent avec une formule ; un prix de bienvenue
             s&apos;affiche pendant 10 minutes à la fin du questionnaire. Les abonnements sont résiliables à tout moment.
           </p>
           <ul className="mt-4 flex flex-col gap-2 font-body text-[15px] text-ink-muted">

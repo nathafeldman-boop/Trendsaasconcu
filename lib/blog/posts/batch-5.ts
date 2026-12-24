@@ -18,7 +18,7 @@ export const POSTS_5: BlogPost[] = [
 Rien ne t'empêche de construire ton SaaS, de le montrer, de trouver des utilisateurs et de récolter leurs retours. C'est d'ailleurs la partie la plus longue.
 
 ### Le statut
-En France, un mineur peut, sous conditions, créer une micro-entreprise à partir de 16 ans : avec l'autorisation de ses représentants légaux pour certaines démarches, ou s'il est émancipé. Les détails sont sur les sites officiels. Voir aussi notre article sur le [statut micro-entreprise](/blog/statut-micro-entreprise-saas).
+En France, un mineur non émancipé ne peut pas créer de micro-entreprise. Dès 16 ans, il peut seulement créer une société à associé unique, avec l'autorisation de ses parents ([règle officielle](https://entreprendre.service-public.gouv.fr/vosdroits/F31627)). Voir aussi notre article sur le [statut micro-entreprise](/blog/statut-micro-entreprise-saas).
 
 ### Les paiements
 La plupart des plateformes de paiement, dont Stripe, demandent que le titulaire du compte soit majeur. Avant 18 ans, la solution la plus simple est souvent qu'un **parent** ouvre le compte et la structure, en accord avec toi, en attendant ta majorité.
