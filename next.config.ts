@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { MERGED } from "./lib/seo/merged";
 
 const nextConfig: NextConfig = {
   // The old address (saasfounder.fr) sends visitors, and its Google rankings,
@@ -12,6 +13,7 @@ const nextConfig: NextConfig = {
         destination: "https://www.saasfounder.eu/:path",
         permanent: true,
       },
+      ...Object.entries(MERGED).map(([source, destination]) => ({ source, destination, permanent: true })),
     ];
   },
 };

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SeoContent } from "@/lib/seo/generate";
-import { allTopics, type SeoFamily } from "@/lib/seo/topics";
+import { MERGED } from "@/lib/seo/merged";
+import { allTopics, FAMILIES, type SeoFamily } from "@/lib/seo/topics";
 
 export type SeoPage = {
   family: SeoFamily;
@@ -14,6 +15,9 @@ export type SeoPage = {
 };
 
 export type SeoLink = { family: SeoFamily; slug: string; title: string };
+
+/** Merged into another page: its address only redirects. */
+const isMerged = (p: { family: SeoFamily; slug: string }) => `${FAMILIES[p.family].path}/${p.slug}` in MERGED;
 
 function db() {
   return createAdminClient();
@@ -53,7 +57,7 @@ export async function listSeoPages(family?: SeoFamily): Promise<(SeoLink & { pub
     const { data } = await query;
     const rows = (data ?? []) as (SeoLink & { published_at: string; generated_at: string | null })[];
     // A page rewritten after publication counts as updated then (sitemaps).
-    out.push(...rows.map(({ generated_at, ...p }) => ({ ...p, updated_at: generated_at && generated_at > p.published_at ? generated_at : p.published_at })));
+    out.push(...rows.filter((p) => !isMerged(p)).map(({ generated_at, ...p }) => ({ ...p, updated_at: generated_at && generated_at > p.published_at ? generated_at : p.published_at })));
     if (!data || data.length < 1000) break;
   }
   return out;
@@ -98,6 +102,6 @@ export async function latestSeoPages(limit = 24): Promise<SeoLink[]> {
     .eq("status", "ready")
     .lte("published_at", new Date().toISOString())
     .order("published_at", { ascending: false })
-    .limit(limit);
-  return (data ?? []) as SeoLink[];
+    .limit(limit + Object.keys(MERGED).length);
+  return ((data ?? []) as SeoLink[]).filter((p) => !isMerged(p)).slice(0, limit);
 }
