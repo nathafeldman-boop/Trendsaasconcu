@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 // Reads Google Search Console with the service account that owns the
 // saasfounder.eu property (GOOGLE_INDEXING_KEY, or the private app_secrets
-// table). Read-only scope: nothing here can change the property.
+// table). The only thing it writes is a sitemap submission.
 
 type ServiceAccount = { client_email: string; private_key: string; token_uri?: string };
 
@@ -35,7 +35,7 @@ export async function searchConsoleToken(): Promise<string | null> {
   const tokenUri = key.token_uri ?? "https://oauth2.googleapis.com/token";
   const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = b64url(
-    JSON.stringify({ iss: key.client_email, scope: "https://www.googleapis.com/auth/webmasters.readonly", aud: tokenUri, iat: now, exp: now + 3600 })
+    JSON.stringify({ iss: key.client_email, scope: "https://www.googleapis.com/auth/webmasters", aud: tokenUri, iat: now, exp: now + 3600 })
   );
   const signer = createSign("RSA-SHA256");
   signer.update(`${head}.${claims}`);
@@ -70,11 +70,20 @@ export async function listSites(token: string) {
 }
 
 export function sitemaps(token: string, site: string) {
-  return call<unknown>(token, `${API}/sites/${encodeURIComponent(site)}/sitemaps`);
+  return call<{ sitemap?: { path: string }[] }>(token, `${API}/sites/${encodeURIComponent(site)}/sitemaps`);
+}
+
+/** Google answers with an empty body. */
+export async function submitSitemap(token: string, site: string, sitemap: string) {
+  const res = await fetch(`${API}/sites/${encodeURIComponent(site)}/sitemaps/${encodeURIComponent(sitemap)}`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(`Search Console ${res.status} on sitemap submission`);
 }
 
 /** Clicks, impressions and position, with Google's fresh (not final) days. */
-export function searchAnalytics(token: string, site: string, dimensions: string[], days: number, contains?: string) {
+export function searchAnalytics(token: string, site: string, dimensions: string[], days: number, filter?: { dimension: "query" | "page"; operator: "contains" | "equals"; expression: string }) {
   const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
   return call<unknown>(token, `${API}/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
     startDate: day(days),
@@ -82,7 +91,7 @@ export function searchAnalytics(token: string, site: string, dimensions: string[
     dimensions,
     rowLimit: 1000,
     dataState: "all",
-    ...(contains ? { dimensionFilterGroups: [{ filters: [{ dimension: "query", operator: "contains", expression: contains }] }] } : {}),
+    ...(filter ? { dimensionFilterGroups: [{ filters: [filter] }] } : {}),
   });
 }
 

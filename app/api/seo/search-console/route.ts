@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SITE_URL } from "@/lib/site";
-import { inspectUrl, listSites, searchAnalytics, searchConsoleToken, sitemaps } from "@/lib/seo/search-console";
+import { MAIN_SITEMAP } from "@/lib/seo/sitemaps";
+import { inspectUrl, listSites, searchAnalytics, searchConsoleToken, sitemaps, submitSitemap } from "@/lib/seo/search-console";
 
 // Saves what Google Search Console says about the site in the private
 // search_console table (once a day by pg_cron). The answer only says which
@@ -25,13 +26,17 @@ export async function GET() {
     const site = (sites.find((s) => s.siteUrl.startsWith("sc-domain:") && s.siteUrl.endsWith(".eu")) ?? sites.find((s) => s.siteUrl.includes(".eu")))?.siteUrl;
     if (!site) return NextResponse.json({ error: "No saasfounder.eu property for this account" }, { status: 404 });
 
+    const known = await sitemaps(token, site);
+    if (!known.sitemap?.some((s) => s.path === MAIN_SITEMAP)) await submitSitemap(token, site, MAIN_SITEMAP);
+
     const reports: Record<string, Promise<unknown>> = {
       sites: Promise.resolve(sites),
       sitemaps: sitemaps(token, site),
       dates: searchAnalytics(token, site, ["date"], 30),
       queries: searchAnalytics(token, site, ["query"], 30),
       pages: searchAnalytics(token, site, ["page"], 30),
-      brand: searchAnalytics(token, site, ["date", "query", "page"], 30, "founder"),
+      brand: searchAnalytics(token, site, ["date", "query", "page"], 30, { dimension: "query", operator: "contains", expression: "founder" }),
+      home: searchAnalytics(token, site, ["date", "device", "country"], 30, { dimension: "page", operator: "equals", expression: `${SITE_URL}/` }),
       ...Object.fromEntries(INSPECTED.map((path) => [`inspect:${path}`, inspectUrl(token, site, `${SITE_URL}${path}`)])),
     };
     const names = Object.keys(reports);

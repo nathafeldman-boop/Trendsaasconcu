@@ -18,6 +18,21 @@ export async function familySitemap(family: SeoFamily): Promise<MetadataRoute.Si
   return [hub, ...pages];
 }
 
+/** Bump when the main pages really change: Google ignores dates that always say "today". */
+const MAIN_UPDATED = new Date("2026-12-24T12:00:00Z");
+export const MAIN_SITEMAP = `${SITE_URL}/principal/sitemap.xml`;
+
+/** The pages that carry the brand, in a short sitemap Google reads quickly. */
+export function mainSitemap(): MetadataRoute.Sitemap {
+  const hubs = (Object.keys(FAMILIES) as SeoFamily[]).filter((f) => !isPruned(f)).map((f) => FAMILIES[f].path);
+  return ["", "/a-propos", "/commencer", "/tarifs", "/business", "/blog", ...hubs].map((path) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: MAIN_UPDATED,
+    changeFrequency: "weekly" as const,
+    priority: path ? 0.8 : 1,
+  }));
+}
+
 /** Every section's sitemap, for robots.txt. */
 export function familySitemapUrls() {
   return (Object.keys(FAMILIES) as SeoFamily[]).filter((f) => !isPruned(f)).map((f) => `${SITE_URL}${FAMILIES[f].path}/sitemap.xml`);

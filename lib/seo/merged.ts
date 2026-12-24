@@ -2,16 +2,15 @@
 // address redirects (next.config.ts) and the page leaves lists and sitemaps
 // (lib/seo/store.ts). Their rows stay in seo_pages: a deleted row would be
 // written again by the generator, and removing a line here brings it back.
-// First batch: 24 December 2026.
+// First batch: 24 December 2026. Before adding a line, check the page has no
+// impressions in Search Console (search_console table, report "pages").
 export const MERGED: Record<string, string> = {
   "/gagner-argent/animaux": "/gagner-argent/pet-sitting",
   "/gagner-argent/jardin": "/gagner-argent/jardinage",
   "/gagner-argent/mugs-personnalises": "/gagner-argent/impression-a-la-demande",
   "/gagner-argent/photos": "/gagner-argent/photographie",
-  "/gagner-argent/shorts-youtube": "/gagner-argent/youtube",
   "/gagner-argent/t-shirts-personnalises": "/gagner-argent/impression-a-la-demande",
   "/gagner-argent/videos-ugc": "/gagner-argent/ugc",
-  "/guides/ce-qu-il-faut-savoir-avant-de-lancer-un-saas": "/guides/la-checklist-complete-avant-de-lancer-son-saas",
   "/guides/combien-coute-la-creation-d-un-saas-avec-l-ia": "/guides/combien-coute-la-creation-d-un-saas",
   "/guides/combien-facturer-son-saas-par-mois": "/guides/comment-fixer-le-prix-de-son-saas",
   "/guides/comment-creer-un-saas-avec-chatgpt-sans-savoir-coder": "/guides/comment-creer-un-saas-avec-chatgpt",
