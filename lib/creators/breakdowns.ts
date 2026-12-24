@@ -89,9 +89,9 @@ export const COMPETITOR_BREAKDOWNS: VideoBreakdown[] = [
     rhythm: "4,8 s de face caméra, puis des étapes qui changent toutes les 2 à 4 secondes jusqu'à la fin.",
     remake: [
       "Accroche « POV : de 0 à X € en 40 secondes » avec un vrai chiffre.",
-      "Filme saasfounder.eu étape par étape, un bandeau numéroté par étape.",
+      "Filme saasfounder.eu étape par étape, un bandeau numéroté par étape. L'étape 1 est « Va sur saasfounder.eu », jamais « Tape le nom sur Google ».",
       "Garde ta tête en petit en haut de l'écran pendant le tuto (CapCut : Incrustation).",
-      "Finis par « Commente IA et je t'envoie le site » : les commentaires boostent la vidéo, réponds avec le nom du site.",
+      "Finis par « Commente IA et je t'envoie le site » : les commentaires boostent la vidéo, réponds avec l'adresse complète : saasfounder.eu.",
     ],
   },
   {

@@ -2,7 +2,18 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The old address (saasfounder.fr) sends visitors, and its Google rankings,
+  // to the same page on the current one. API calls are left alone.
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/).*)",
+        has: [{ type: "host", value: "(?:www\\.)?saasfounder\\.fr" }],
+        destination: "https://www.saasfounder.eu/:path",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 // Sentry: readable stack traces (source maps uploaded at build time when

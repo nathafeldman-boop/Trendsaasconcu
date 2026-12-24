@@ -162,6 +162,9 @@ export function CreatorGuide({ standalone = false }: { standalone?: boolean }) {
             ]}
           />
           <p>
+            <strong>L&apos;adresse à écrire partout : saasfounder.eu, toujours avec le « .eu ».</strong> Mets-la en gros sur la dernière image du carrousel, dans la description et en commentaire épinglé. N&apos;écris jamais « SaaSFounder » tout seul ni « tape le nom sur Google » : les gens tombent sur une ancienne adresse qui ne marche plus.
+          </p>
+          <p>
             <strong>La phrase à faire comprendre :</strong> « Tu as une idée de logiciel mais tu ne sais pas coder ni par où commencer ? SaaSFounder t&apos;aide à trouver une idée de SaaS, à la construire avec l&apos;IA et à la lancer. »
           </p>
           <p>
