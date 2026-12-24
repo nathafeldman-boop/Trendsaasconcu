@@ -151,7 +151,7 @@ ${[...lines, ADDRESS_LINE].map((l) => `<p style="margin:0 0 14px">${escapeHtml(l
 }
 
 // The name alone sends people to an old address in Google.
-const ADDRESS_LINE = "Avant de publier : écris saasfounder.eu, avec le « .eu », dans la description (et sur la dernière image si c'est un carrousel).";
+const ADDRESS_LINE = "Quand on te demande le site, réponds « SaaSFounder, en .eu », jamais le nom tout seul (et écris-le sur la dernière image si c'est un carrousel).";
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

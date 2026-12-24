@@ -89,9 +89,9 @@ export const COMPETITOR_BREAKDOWNS: VideoBreakdown[] = [
     rhythm: "4,8 s de face caméra, puis des étapes qui changent toutes les 2 à 4 secondes jusqu'à la fin.",
     remake: [
       "Accroche « POV : de 0 à X € en 40 secondes » avec un vrai chiffre.",
-      "Filme saasfounder.eu étape par étape, un bandeau numéroté par étape. L'étape 1 est « Va sur saasfounder.eu », jamais « Tape le nom sur Google ».",
+      "Filme saasfounder.eu étape par étape, un bandeau numéroté par étape. L'étape 1 est « Tape saasfounder eu sur Google », jamais le nom sans le « eu ».",
       "Garde ta tête en petit en haut de l'écran pendant le tuto (CapCut : Incrustation).",
-      "Finis par « Commente IA et je t'envoie le site » : les commentaires boostent la vidéo, réponds avec l'adresse complète : saasfounder.eu.",
+      "Finis par « Commente IA et je t'envoie le site » : les commentaires boostent la vidéo, réponds « SaaSFounder, en .eu », sans lien.",
     ],
   },
   {
@@ -231,7 +231,7 @@ export const RESOURCE_SECTIONS: { title: string; items: string[] }[] = [
     title: "Les règles qui font les vues",
     items: [
       "Hook dans les 3 premières secondes, sur le problème ou la tendance, jamais sur le produit.",
-      "Jamais le nom du site dans la vidéo : les gens le demandent en commentaire. Réponds toujours « saasfounder.eu », avec le .eu, jamais le nom tout seul, et épingle ce commentaire si l'appli te le propose. En carrousel, écris saasfounder.eu en gros sur la dernière image.",
+      "Jamais le nom du site dans la vidéo : les gens le demandent en commentaire. Réponds « C'est SaaSFounder, en .eu », jamais le nom tout seul ni un lien, et épingle ce commentaire si l'appli te le propose. En carrousel, écris « SaaSFounder .eu » en gros sur la dernière image.",
       "Un seul format par vidéo. Mélanger deux formats = flop.",
       "Re-tourne à chaque fois. L'algo coupe une vidéo dont plus des 3/4 ont déjà été postés : réutiliser 2 s, oui ; reposter le même fichier, non.",
       "Une vidéo perce ? Fais-en 3 variantes (même structure, nouvelle accroche, nouveau tournage).",
@@ -263,7 +263,7 @@ export const RESOURCE_SECTIONS: { title: string; items: string[] }[] = [
       "Le hook tient en 3 secondes et se lit sans le son.",
       "Le texte à l'écran est gros, en haut ou au centre, pas caché par les boutons de l'appli.",
       "La vidéo fait 15 à 35 s.",
-      "Vidéo : aucun nom de marque à l'image, et « saasfounder.eu » en description et en réponse aux commentaires. Carrousel : saasfounder.eu en gros sur la dernière image.",
+      "Vidéo : aucun nom de marque ni lien. Tu réponds « SaaSFounder, en .eu » en commentaire. Carrousel : « SaaSFounder .eu » en gros sur la dernière image.",
       "Tu colles le lien de ta vidéo dans ton espace créateur dès qu'elle est en ligne, pour être payé.",
     ],
   },

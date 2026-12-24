@@ -159,10 +159,7 @@ export default async function CreatorAccountPage({
         <span className="shrink-0 rounded-full bg-[#5865F2] px-3.5 py-2 font-body text-[13px] font-semibold text-white">Rejoindre</span>
       </a>
 
-      <AddressKit
-        tiktok={creator.tiktok_handle}
-        instagram={creator.instagram_handle}
-      />
+      <AddressKit instagram={creator.instagram_handle} />
 
       <section id="ajouter" className="glass-panel mt-6 rounded-[20px] border border-accent/30 p-5">
         <h2 className="font-body text-[17px] font-semibold text-ink">Ajouter une vidéo</h2>
