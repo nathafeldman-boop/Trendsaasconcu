@@ -29,7 +29,7 @@ const STRUCTURED_DATA = [
     name: SITE_NAME,
     description:
       "Plateforme française qui aide les débutants, même sans savoir coder, à créer leur propre SaaS avec l'IA puis à trouver leurs premiers clients.",
-    alternateName: ["SaaS Founder", "saasfounder.eu"],
+    alternateName: ["SaaS Founder", "saasfounder", "saasfounder.eu"],
     url: SITE_URL,
     logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/logo-512.png`, width: 512, height: 512 },
     email: "saasfounderpro@gmail.com",
@@ -43,7 +43,7 @@ const STRUCTURED_DATA = [
     "@id": `${SITE_URL}/#website`,
     // Google's "site name" in results: the brand, not the domain.
     name: SITE_NAME,
-    alternateName: ["SaaS Founder", "saasfounder.eu"],
+    alternateName: ["SaaS Founder", "saasfounder", "saasfounder.eu"],
     url: SITE_URL,
     publisher: { "@id": `${SITE_URL}/#organization` },
     inLanguage: "fr-FR",

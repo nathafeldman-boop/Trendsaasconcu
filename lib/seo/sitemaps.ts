@@ -19,7 +19,7 @@ export async function familySitemap(family: SeoFamily): Promise<MetadataRoute.Si
 }
 
 /** Bump when the main pages really change: Google ignores dates that always say "today". */
-const MAIN_UPDATED = new Date("2026-12-24T12:00:00Z");
+const MAIN_UPDATED = new Date("2026-12-25T23:00:00Z");
 export const MAIN_SITEMAP = `${SITE_URL}/principal/sitemap.xml`;
 
 /** The pages that carry the brand, in a short sitemap Google reads quickly. */

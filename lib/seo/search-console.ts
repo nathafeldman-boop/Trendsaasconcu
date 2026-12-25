@@ -70,7 +70,7 @@ export async function listSites(token: string) {
 }
 
 export function sitemaps(token: string, site: string) {
-  return call<{ sitemap?: { path: string }[] }>(token, `${API}/sites/${encodeURIComponent(site)}/sitemaps`);
+  return call<{ sitemap?: { path: string; isPending?: boolean }[] }>(token, `${API}/sites/${encodeURIComponent(site)}/sitemaps`);
 }
 
 /** Google answers with an empty body. */
@@ -83,7 +83,7 @@ export async function submitSitemap(token: string, site: string, sitemap: string
 }
 
 /** Clicks, impressions and position, with Google's fresh (not final) days. */
-export function searchAnalytics(token: string, site: string, dimensions: string[], days: number, filter?: { dimension: "query" | "page"; operator: "contains" | "equals"; expression: string }) {
+export function searchAnalytics(token: string, site: string, dimensions: string[], days: number) {
   const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
   return call<unknown>(token, `${API}/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
     startDate: day(days),
@@ -91,7 +91,6 @@ export function searchAnalytics(token: string, site: string, dimensions: string[
     dimensions,
     rowLimit: 1000,
     dataState: "all",
-    ...(filter ? { dimensionFilterGroups: [{ filters: [filter] }] } : {}),
   });
 }
 
