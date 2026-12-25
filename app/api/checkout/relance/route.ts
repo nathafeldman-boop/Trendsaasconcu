@@ -28,7 +28,7 @@ export async function GET() {
   });
   if (!candidates) return NextResponse.json({ error: "Candidates failed" }, { status: 500 });
 
-  let sent = 0;
+  let sent = await sendCorrection(admin);
   for (const c of candidates) {
     const expiresAt = new Date(Date.now() + VALID_MS);
     const { data: link, error: linkError } = await admin
@@ -46,6 +46,39 @@ export async function GET() {
     else await admin.from("email_offer_links").delete().eq("token", link.token);
   }
   return NextResponse.json({ candidates: candidates.length, sent });
+}
+
+// One-off, 25 Dec 2026 from 18:00 Paris: the earlier -20 % links were taken off
+// the expired price. The recipients are the correction_dec25 links; those who
+// paid since are skipped. Several runs fall in the window so a refused email
+// is retried: the idempotency key keeps it to one email each.
+const CORRECTION_FROM = Date.parse("2026-12-25T18:00:00+01:00");
+const CORRECTION_TO = Date.parse("2026-12-25T18:50:00+01:00");
+
+async function sendCorrection(admin: Admin) {
+  if (Date.now() < CORRECTION_FROM || Date.now() > CORRECTION_TO) return 0;
+  const { data: links, error } = await admin.from("email_offer_links").select("token, user_id, expires_at").eq("campaign", "correction_dec25");
+  if (error || !links?.length) {
+    if (error) console.error("correction email: links failed:", error.message);
+    return 0;
+  }
+  const { data: profiles, error: profilesError } = await admin
+    .from("profiles")
+    .select("id, email, first_name, has_access, is_admin")
+    .in("id", links.map((l) => l.user_id));
+  if (profilesError) {
+    console.error("correction email: profiles failed:", profilesError.message);
+    return 0;
+  }
+  const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+  let sent = 0;
+  for (const link of links) {
+    const p = byId.get(link.user_id);
+    if (!p?.email || p.has_access || p.is_admin) continue;
+    const email = paywallRelanceEmail(p.first_name, link.token, new Date(link.expires_at), "correction");
+    if (await sendEmail({ to: p.email, ...email, idempotencyKey: `correction-dec25-${link.token}` })) sent++;
+  }
+  return sent;
 }
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;

@@ -16,7 +16,7 @@ function esc(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function paywallRelanceEmail(firstName: string | null, token: string, expiresAt: Date, kind: "left" | "failed" = "left") {
+export function paywallRelanceEmail(firstName: string | null, token: string, expiresAt: Date, kind: "left" | "failed" | "correction" = "left") {
   const failed = kind === "failed";
   const raw = (firstName ?? "").trim().split(" ")[0];
   const name = /^[A-Za-zÀ-ÿ'’-]{2,20}$/.test(raw) ? raw[0].toUpperCase() + raw.slice(1).toLowerCase() : "";
@@ -31,8 +31,10 @@ export function paywallRelanceEmail(firstName: string | null, token: string, exp
     `<tr><td bgcolor="${dark ? "#111111" : "#f4f4f5"}" style="background-color:${dark ? "#111111" : "#f4f4f5"};border-radius:10px;text-align:center"><a href="${link(plan)}" style="display:block;padding-top:15px;padding-bottom:15px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;color:${dark ? "#ffffff" : "#111111"};font-weight:bold;text-decoration:none">${label}</a></td></tr><tr><td style="height:10px;font-size:1px;line-height:1px">&nbsp;</td></tr>`;
   const p = (text: string) => `<p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#111111">${text}</p>`;
 
-  const subject = failed ? "🎁 Ton paiement n'est pas passé : -20 % pour toi, 48 h" : "🎁 -20 % pour toi, pendant 48 h";
-  const intro = failed
+  const subject = kind === "correction" ? "On s'est trompés dans ta réduction : voici la bonne" : failed ? "🎁 Ton paiement n'est pas passé : -20 % pour toi, 48 h" : "🎁 -20 % pour toi, pendant 48 h";
+  const intro = kind === "correction"
+    ? "On t'avait envoyé une réduction de 20 %, mais on s'est trompés : elle s'appliquait au prix normal, pas au prix de bienvenue que tu avais vu. C'est corrigé : <b>-20 % sur le prix de bienvenue</b>, sur toutes les formules."
+    : failed
     ? "On a vu que ton paiement n'est pas passé. Pour t'aider à te lancer : <b>-20 % sur toutes les offres SaaSFounder</b>."
     : "Tu es allé jusqu'à la page des formules, mais tu ne t'es pas lancé. Pour t'aider à passer le cap : <b>-20 % sur toutes les offres SaaSFounder</b>.";
   const tip = "💡 Si ta carte bloque : valide le paiement dans l'appli de ta banque, ou paie avec <b>PayPal</b> (bouton jaune en haut de la page de paiement).";
