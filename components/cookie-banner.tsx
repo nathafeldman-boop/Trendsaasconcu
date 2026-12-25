@@ -1,32 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { CONSENT_KEY } from "@/lib/analytics/track";
 
 // The cookie choice, once per visitor. Accept or refuse: refusing keeps the
 // audience measurement to the current tab only (lib/analytics/track.ts).
+// One thin line at the top of the page, in the flow: it never covers a button.
 // Hidden on the pages creators film.
 const HIDDEN = ["/roue", "/roue-noel", "/simulation"];
 
+const noSubscription = () => () => {};
+
+function savedChoice() {
+  try {
+    return window.localStorage.getItem(CONSENT_KEY) ?? "";
+  } catch {
+    return "blocked";
+  }
+}
+
 export function CookieBanner() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  const saved = useSyncExternalStore(noSubscription, savedChoice, () => "unknown");
 
-  useEffect(() => {
-    let choice: string | null = null;
-    try {
-      choice = window.localStorage.getItem(CONSENT_KEY);
-    } catch {
-      return;
-    }
-    if (!choice) {
-      const timer = setTimeout(() => setOpen(true), 800);
-      return () => clearTimeout(timer);
-    }
-  }, []);
-
-  if (!open || HIDDEN.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+  if (done || saved || HIDDEN.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   const choose = (value: "accepted" | "refused") => {
     try {
@@ -38,33 +37,30 @@ export function CookieBanner() {
     } catch {
       // storage blocked: nothing kept anyway
     }
-    setOpen(false);
+    setDone(true);
   };
 
+  const button =
+    "h-8 shrink-0 rounded-full border border-ink/20 px-3 font-body text-[12.5px] font-semibold text-ink transition-colors hover:bg-ink/5";
+
   return (
-    <div className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[560px] rounded-2xl border border-ink/10 bg-canvas/95 p-4 shadow-2xl backdrop-blur sm:bottom-5">
-      <p className="font-body text-[13.5px] leading-relaxed text-ink-muted">
-        🍪 On utilise des cookies nécessaires au site et une mesure d&apos;audience anonyme, sans publicité.{" "}
+    <div
+      role="region"
+      aria-label="Cookies"
+      className="relative z-[60] flex items-center justify-center gap-2 border-b border-ink/8 bg-canvas px-3 py-1.5"
+    >
+      <p className="mr-auto font-body text-[12.5px] leading-tight text-ink-muted sm:mr-2">
+        🍪 Mesure d&apos;audience, sans pub.{" "}
         <a href="/confidentialite" className="underline underline-offset-2 hover:text-ink">
-          En savoir plus
+          Détails
         </a>
       </p>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => choose("refused")}
-          className="h-10 flex-1 rounded-full border border-ink/15 font-body text-[14px] font-semibold text-ink transition-colors hover:bg-ink/5"
-        >
-          Refuser
-        </button>
-        <button
-          type="button"
-          onClick={() => choose("accepted")}
-          className="h-10 flex-1 rounded-full bg-ink font-body text-[14px] font-semibold text-canvas transition-transform hover:scale-[1.02]"
-        >
-          Accepter
-        </button>
-      </div>
+      <button type="button" onClick={() => choose("refused")} className={button}>
+        Refuser
+      </button>
+      <button type="button" onClick={() => choose("accepted")} className={button}>
+        Accepter
+      </button>
     </div>
   );
 }

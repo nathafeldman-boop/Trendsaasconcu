@@ -4,7 +4,7 @@ import { CtaButton } from "@/components/landing/cta-button";
 
 export function Nav() {
   return (
-    <header className="sticky top-9 z-50 border-b border-ink/8 bg-canvas/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 [[data-signed-in]_&]:top-9 border-b border-ink/8 bg-canvas/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link href="/" aria-label="SaaSFounder, accueil" className="inline-flex shrink-0">
           <Logo />

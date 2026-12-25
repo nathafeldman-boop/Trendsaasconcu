@@ -1,22 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-// Always rendered, on every page, regardless of auth state — clicking it
-// while already signed out is a harmless no-op. Deliberately not gated on
-// a client-side session check: that check is async and can lag or race,
-// which was making the sign-out control unreliable on pages that only
-// showed it once a session was confirmed.
+// Shown on every page, only to people who are signed in. The check reads the
+// session cookie directly: it is immediate, where asking Supabase is async and
+// made the button come and go. usePathname re-reads it after each navigation,
+// so it appears right after signing in.
 //
 // This is a slim full-width bar that occupies real space at the very top
 // of the document (sticky, not fixed), so it reserves its own strip and
 // every page's own header renders below it — a floating/fixed button here
 // previously ended up overlapping page content once the user scrolled a
 // taller page like the signup form.
+const hasSession = () => /(?:^|;\s*)sb-[^=;]*-auth-token(?:\.\d+)?=[^;]/.test(document.cookie);
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("focus", onChange);
+  return () => window.removeEventListener("focus", onChange);
+}
+
 export function GlobalSignOut() {
+  usePathname();
   const [loading, setLoading] = useState(false);
+  const signedIn = useSyncExternalStore(subscribe, hasSession, () => false);
+
+  // Lets sticky headers sit under the bar only when it is there.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-signed-in", signedIn);
+  }, [signedIn]);
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -39,6 +53,8 @@ export function GlobalSignOut() {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/commencer");
   }
+
+  if (!signedIn) return null;
 
   return (
     <div className="sticky top-0 z-[100] flex justify-end border-b border-ink/8 bg-canvas/95 px-4 py-2 backdrop-blur-md">
