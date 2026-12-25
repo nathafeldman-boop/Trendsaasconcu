@@ -3,7 +3,6 @@ import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe/client";
 import { planFor } from "@/lib/stripe/plans";
-import { offerDeadline, priceTier } from "@/lib/stripe/offer";
 import { paymentMethodConfiguration } from "@/lib/stripe/payment-methods";
 import { resolvePrice } from "@/lib/stripe/prices";
 import { ensureStripeCustomer } from "@/lib/stripe/customer";
@@ -11,7 +10,7 @@ import { EMAIL_OFFER_PLANS, readOfferToken } from "@/lib/stripe/email-offer";
 import { logEvent } from "@/lib/analytics/server";
 
 // A plan button in the -20 % email: straight to Stripe, discount applied.
-// GET /api/checkout/offre?t=<signed token>&plan=monthly|quarterly|lifetime
+// GET /api/checkout/offre?t=<signed token>&plan=weekly|monthly|quarterly|lifetime
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
@@ -38,7 +37,9 @@ export async function GET(request: Request) {
     if (profile.has_access) return to(`/api/checkout/offre/fin?t=${encodeURIComponent(token!)}`);
 
     const id = planId as (typeof EMAIL_OFFER_PLANS)[number];
-    const tier = priceTier(await offerDeadline(offer.userId, {}));
+    // Always off the welcome price, even once its countdown is over: -20 % on
+    // the standard price would cost more than what they saw on the site.
+    const tier = "launch" as const;
     const plan = planFor(id, tier);
     const [priceId, methodsConfig] = await Promise.all([resolvePrice(stripe, plan, tier, origin), paymentMethodConfiguration(stripe)]);
     const user = { id: offer.userId, email: profile.email as string | null };
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
     const guarantee = "✅ -20 % appliqués. Satisfait ou remboursé : pas de résultat sous 48 h, tu es remboursé en totalité ([conditions](https://www.saasfounder.eu/remboursement)).";
     const terms = oneTime
       ? "Paiement unique, accès à vie, immédiat."
-      : `Accès immédiat. -20 % sur le 1er paiement, puis renouvellement ${plan.id === "quarterly" ? "tous les 3 mois" : "chaque mois"}, résiliable en un clic.`;
+      : `Accès immédiat. -20 % sur le 1er paiement, puis renouvellement ${plan.id === "weekly" ? "chaque semaine" : plan.id === "quarterly" ? "tous les 3 mois" : "chaque mois"} à ${plan.price}, résiliable en un clic.`;
 
     await logEvent({ name: "email_offer_click", user_id: offer.userId, props: { plan: plan.id, tier } });
 

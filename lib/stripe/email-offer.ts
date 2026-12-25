@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { euros, planFor } from "@/lib/stripe/plans";
 
 // The -20 % email offer (Dec 2026): each recipient gets links carrying their
 // own random token (table email_offer_links, migration 0046), valid 48 h.
@@ -8,7 +9,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /** The Stripe coupons (-20 %, first payment): the Dec 13 email, and the automatic paywall reminder (no end date: each link lasts 48 h). */
 export const EMAIL_OFFER_COUPON = "SF_EMAIL20_DEC13";
 export const RELANCE_COUPON = "SF_RELANCE20";
-export const EMAIL_OFFER_PLANS = ["monthly", "quarterly", "lifetime"] as const;
+export const EMAIL_OFFER_PLANS = ["weekly", "monthly", "quarterly", "lifetime"] as const;
+
+/** What a plan costs through the link: the welcome price minus 20 %. */
+export function emailOfferPrice(id: (typeof EMAIL_OFFER_PLANS)[number]) {
+  const plan = planFor(id, "launch");
+  return { label: plan.label, before: plan.price, now: euros(Math.round(plan.amountCents * 0.8)) };
+}
 
 /** The account a token was issued for, if it exists and hasn't expired. */
 export async function readOfferToken(token: string | null): Promise<{ userId: string; expiresAt: number; coupon: string } | null> {

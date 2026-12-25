@@ -159,8 +159,9 @@ export const UNLOCKS: { label: string; feature: Feature }[] = [
 
 /** "Toutes les formules", "3 mois et à vie", "À vie". */
 export function availability(feature: Feature) {
-  const ids = CARD_PLAN_IDS.filter((id) => FEATURES[id].includes(feature));
-  if (ids.length === CARD_PLAN_IDS.length) return "Toutes les formules";
+  const all: PlanId[] = ["weekly", ...CARD_PLAN_IDS];
+  const ids = all.filter((id) => FEATURES[id].includes(feature));
+  if (ids.length === all.length) return "Toutes les formules";
   if (ids.length === 1) return DEFS[ids[0]].label;
   return `${ids.slice(0, -1).map((id) => DEFS[id].label).join(", ")} et ${DEFS[ids[ids.length - 1]].label.toLowerCase()}`;
 }

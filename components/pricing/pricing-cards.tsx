@@ -5,7 +5,7 @@ import { preconnect } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CreditCard, Loader2, Lock, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
+import { Check, CreditCard, Loader2, Lock, ShieldCheck, Smartphone, Sparkles, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_PLAN,
@@ -15,6 +15,7 @@ import {
   UNLOCKS,
   availability,
   euros,
+  planFor,
   type PlanId,
   type PriceTier,
 } from "@/lib/stripe/plans";
@@ -28,6 +29,10 @@ import { InAppCheckout, inAppCheckoutReady } from "@/components/pricing/in-app-c
 import { track } from "@/lib/analytics/track";
 
 const EXIT_SEEN_KEY = "sf_exit_offer_seen";
+// Set in this tab just before Stripe opens: still there on return, they left without paying.
+const LEFT_FOR_STRIPE_KEY = "sf_left_for_stripe";
+// Shown first, at the same price whatever the countdown says.
+const WEEKLY = planFor("weekly");
 
 function formatCountdown(ms: number) {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -159,7 +164,7 @@ function AbandonReason({
     price: (
       <>
         <p>
-          Commence petit : la formule <span className="font-semibold text-ink">1 semaine à 10 €</span>, rien que pour toi. Ton idée et le
+          Commence petit : la formule <span className="font-semibold text-ink">1 semaine à 10 €</span>. Ton idée et le
           prompt qui écrit ton site, et tu résilies en un clic depuis ton espace si ça ne te convient pas.
         </p>
         {monthly}
@@ -272,7 +277,7 @@ function ConsentBoxes() {
 const FAQ = [
   {
     q: "Je peux arrêter quand je veux ?",
-    a: "Oui. Les formules 1 mois et 3 mois se résilient en un clic depuis ton espace, sans frais : tu gardes l'accès jusqu'à la fin de la période payée. La formule À vie est un paiement unique, sans renouvellement.",
+    a: "Oui. Les formules 1 semaine, 1 mois et 3 mois se résilient en un clic depuis ton espace, sans frais : tu gardes l'accès jusqu'à la fin de la période payée. La formule À vie est un paiement unique, sans renouvellement.",
   },
   {
     q: "Et si je ne fais aucune vente ?",
@@ -281,7 +286,7 @@ const FAQ = [
 ];
 
 /**
- * The pricing page: three plans at their welcome price for 10 minutes from
+ * The pricing page: the weekly plan, and three plans at their welcome price for 10 minutes from
  * the first time it's seen, then the standard price (enforced by checkout).
  * Someone about to leave gets the lifetime plan for less, once; someone back
  * from an unfinished payment is asked what stopped them (AbandonReason).
@@ -314,10 +319,38 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const running = remaining !== null && remaining > 0;
   const expired = remaining !== null && remaining <= 0;
   const tier: PriceTier = expired ? "standard" : "launch";
-  const plans = PLAN_TIERS[tier];
+  const plans = [WEEKLY, ...PLAN_TIERS[tier]];
   const current = plans.find((p) => p.id === selected) ?? plans.find((p) => p.recommended) ?? plans[0];
   const lifetime = plans.find((p) => p.id === "lifetime")!;
   const question = whatsappLink("Salut, j'ai une question sur SaaSFounder :");
+
+  // Back from Stripe with the browser's back button: no ?paiement=annule in the
+  // URL, and phones often restore the page as it was left, buttons disabled.
+  useEffect(() => {
+    const back = () => {
+      try {
+        if (!window.sessionStorage.getItem(LEFT_FOR_STRIPE_KEY)) return;
+        window.sessionStorage.removeItem(LEFT_FOR_STRIPE_KEY);
+      } catch {
+        return;
+      }
+      setClosedInApp(true);
+    };
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setLoading(null);
+      back();
+    };
+    // Reloaded rather than restored: only on a real "back", so someone who
+    // paid and opens this page later isn't told their payment failed.
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const id = window.setTimeout(() => nav?.type === "back_forward" && back(), 0);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, []);
 
   // Signed in: the account's deadline is the one checkout enforces.
   useEffect(() => {
@@ -327,7 +360,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   // A link can preselect a plan (/tarifs?plan=monthly), e.g. in a reminder email.
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("plan");
-    const found = PLAN_TIERS.launch.find((p) => p.id === wanted);
+    const found = [WEEKLY, ...PLAN_TIERS.launch].find((p) => p.id === wanted);
     if (!found) return;
     const id = window.setTimeout(() => setSelected(found.id), 0);
     return () => window.clearTimeout(id);
@@ -440,6 +473,11 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
         }
         if (result.url) {
           // Keep the button busy while Stripe loads.
+          try {
+            window.sessionStorage.setItem(LEFT_FOR_STRIPE_KEY, "1");
+          } catch {
+            // Storage blocked: they just won't be asked what stopped them.
+          }
           window.location.assign(result.url);
           return;
         }
@@ -574,6 +612,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {[
+              { label: "PayPal", icon: Wallet },
               { label: "Carte bancaire", icon: CreditCard },
               { label: "Apple Pay", icon: Smartphone },
               { label: "Google Pay", icon: Smartphone },
@@ -622,7 +661,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
         </div>
 
         <p className="font-body text-[11.5px] leading-relaxed text-ink-faint">
-          Dès 16 ans. Formules 1 et 3 mois : renouvellement automatique au prix indiqué (le prix de bienvenue est gardé tant que tu ne
+          Dès 16 ans. Formules 1 semaine, 1 mois et 3 mois : renouvellement automatique au prix indiqué (le prix de bienvenue est gardé tant que tu ne
           résilies pas), résiliable à tout moment. Formule à vie : paiement unique, sans renouvellement.{" "}
           <Link href="/conditions" className="underline underline-offset-2">
             CGV
