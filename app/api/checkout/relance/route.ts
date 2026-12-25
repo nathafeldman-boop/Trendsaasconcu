@@ -145,7 +145,7 @@ async function findFailedPayers(admin: Admin) {
   if (ids.length === 0) return [];
 
   const [{ data: profiles, error: e1 }, { data: links, error: e2 }] = await Promise.all([
-    admin.from("profiles").select("id, email, first_name, has_access, is_admin").in("id", ids),
+    admin.from("profiles").select("id, email, first_name, has_access, is_admin, stripe_subscription_id").in("id", ids),
     admin.from("email_offer_links").select("user_id, created_at, expires_at").in("user_id", ids),
   ]);
   if (e1 || e2) throw new Error((e1 ?? e2)!.message);
@@ -154,6 +154,8 @@ async function findFailedPayers(admin: Admin) {
   const covered = new Set((links ?? []).filter((l) => l.expires_at > nowIso || l.created_at > recent).map((l) => l.user_id as string));
 
   return (profiles ?? [])
-    .filter((p) => p.email && !p.has_access && !p.is_admin && !covered.has(p.id))
+    // A failed renewal: Stripe retries it on the subscription they already
+    // have, and the link would open a second one.
+    .filter((p) => p.email && !p.has_access && !p.is_admin && !p.stripe_subscription_id && !covered.has(p.id))
     .map((p) => ({ user_id: p.id as string, email: p.email as string, first_name: (p.first_name as string | null) ?? null, kind: "failed" as const }));
 }
