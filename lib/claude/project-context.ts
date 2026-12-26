@@ -1,4 +1,5 @@
 import { STEPS, type Answers } from "@/components/onboarding/funnel";
+import { PAST_QUESTIONS } from "@/lib/onboarding/past-questions";
 import { CHECKLIST_ITEMS, CODE_TOOLS } from "@/lib/espace/content";
 import { getStripeMetrics } from "@/lib/stripe/metrics";
 import type { AiSession } from "@/lib/claude/guard";
@@ -6,6 +7,10 @@ import type { AiSession } from "@/lib/claude/guard";
 // Everything the coach and the generators know about one user, as a short
 // French brief (a few hundred tokens). Built server-side from the database,
 // so the client can't make the coach believe something else about them.
+
+function pastLabel(id: string, value: unknown) {
+  return PAST_QUESTIONS.find((q) => q.id === id)?.options[String(value)] ?? null;
+}
 
 /** Onboarding answers turned back into readable « question → réponse » lines. */
 export function describeAnswers(answers: Answers) {
@@ -17,7 +22,7 @@ export function describeAnswers(answers: Answers) {
 
     let text: string | null = null;
     if (step.type === "single") {
-      text = value === "autre" ? String(answers[`${step.id}_libre`] ?? "") : step.options.find((o) => o.id === value)?.label ?? null;
+      text = value === "autre" ? String(answers[`${step.id}_libre`] ?? "") : step.options.find((o) => o.id === value)?.label ?? pastLabel(step.id, value);
     } else if (step.type === "multi" && Array.isArray(value)) {
       const labels = value.filter((v) => v !== "autre").map((v) => step.options.find((o) => o.id === v)?.label ?? v);
       const free = String(answers[`${step.id}_libre`] ?? "").trim();
@@ -30,6 +35,14 @@ export function describeAnswers(answers: Answers) {
       text = String(value);
     }
     if (text) lines.push(`- ${step.title} → ${text}`);
+  }
+  // Questions no longer asked, for members who answered them.
+  for (const past of PAST_QUESTIONS) {
+    if (STEPS.some((s) => s.id === past.id)) continue;
+    const value = answers[past.id];
+    if (typeof value !== "string" || !value.trim()) continue;
+    const text = value === "autre" ? String(answers[`${past.id}_libre`] ?? "") : (past.options[value] ?? (Object.keys(past.options).length ? "" : value));
+    if (text) lines.push(`- ${past.title} → ${text}`);
   }
   return lines;
 }

@@ -401,8 +401,8 @@ function LockedPreview({ idea }: { idea: FoundIdea }) {
 
 /**
  * The idea step of the onboarding: the idea is searched (or taken from the
- * loading screen's search) and kept with their answers, but neither shown nor
- * promised here: they only learn we're onto something for their goal.
+ * loading screen's search) and kept with their answers, but not shown. They
+ * learn it's ready and discover it in their space once they've paid.
  */
 export function IdeaReadyScreen({
   shell,
@@ -446,7 +446,7 @@ export function IdeaReadyScreen({
     };
   }, [attempt]);
 
-  if (phase !== "found" || !stored) {
+  if (phase !== "found") {
     return (
       <StepShell
         {...shell}
@@ -474,25 +474,15 @@ export function IdeaReadyScreen({
     );
   }
 
-  return <IdeaTeaser shell={shell} answers={answers} idea={stored} onNext={() => onNext()} />;
-}
-
-/** The suspense: the idea exists and fits their goal, and that's all it says. */
-function IdeaTeaser({ shell, answers, idea, onNext }: { shell: ShellProps; answers: Answers; idea: FoundIdea; onNext: () => void }) {
-  const goal = Number(answers.revenueGoal) || 3000;
   return (
     <StepShell
       {...shell}
       center
-      eyebrow="On tient quelque chose"
-      title={
-        <>
-          On est sur <span className="font-serif italic tracking-normal text-accent">une piste.</span>
-        </>
-      }
-      subtitle={`On pense avoir une idée pour toi, pour que tu atteignes tes ${euros(goal)} par mois.`}
+      eyebrow="C'est fait"
+      title="Ton idée de SaaS est prête."
+      subtitle="On l'a trouvée pour toi, à partir de tes réponses. Elle t'attend dans ton espace avec le prompt qui la construit."
       footer={
-        <Button showArrow={false} onClick={onNext} className="w-full">
+        <Button showArrow={false} onClick={() => onNext()} className="w-full">
           Continuer
         </Button>
       }
@@ -501,25 +491,24 @@ function IdeaTeaser({ shell, answers, idea, onNext }: { shell: ShellProps; answe
         initial={{ opacity: 0, y: 12, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.5, ease: EASE }}
-        className="glass-panel relative mx-auto w-full max-w-sm overflow-hidden rounded-[20px] p-6"
+        className="glass-panel relative mx-auto w-full max-w-sm overflow-hidden rounded-[20px] p-5 text-left"
       >
-        <div className="relative mx-auto flex size-20 items-center justify-center">
-          <motion.span
-            aria-hidden
-            className="absolute inset-0 rounded-full border border-accent/40"
-            animate={{ scale: [1, 1.35], opacity: [0.7, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
-          />
-          <span className="flex size-14 items-center justify-center rounded-full bg-accent/15 text-accent shadow-[0_0_40px_-6px_var(--color-accent)]">
-            <Lightbulb className="size-6" strokeWidth={1.75} />
-          </span>
+        <div aria-hidden className="select-none blur-[6px]">
+          <p className="font-display text-[22px] font-semibold text-ink">Idée verrouillée</p>
+          <p className="mt-2 font-body text-[14px] text-ink-muted">Un outil simple pour une cible précise, qui paie chaque mois.</p>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <span className="h-12 rounded-[10px] bg-ink/10" />
+            <span className="h-12 rounded-[10px] bg-ink/10" />
+            <span className="h-12 rounded-[10px] bg-ink/10" />
+          </div>
         </div>
-        <p className="mt-5 font-body text-[14px] leading-relaxed text-ink-muted">
-          D&apos;après tes réponses, cette piste colle à ton profil. Et le calcul tient :
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-ink/10 pt-5">
-          <Stat value={`${customersNeeded(goal, idea.price_per_month)} clients`} label={`à ${euros(idea.price_per_month)} par mois`} accent />
-          <Stat value={euros(goal)} label="par mois, ton objectif" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-canvas/40">
+          <span className="flex size-12 items-center justify-center rounded-full bg-accent text-canvas shadow-[0_0_30px_-4px_var(--color-accent)]">
+            <Check className="size-6" strokeWidth={3} />
+          </span>
+          <span className="flex items-center gap-1.5 font-body text-[13px] font-semibold text-ink">
+            <Lock className="size-3.5" /> Révélée dans ton espace
+          </span>
         </div>
       </motion.div>
     </StepShell>

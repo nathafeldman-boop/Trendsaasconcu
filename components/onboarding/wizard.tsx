@@ -1,6 +1,5 @@
 "use client";
 
-import { BeforeAfterScreen, RoadmapScreen, TrustScreen } from "@/components/onboarding/trust-screens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -22,10 +21,6 @@ import {
 } from "@/components/onboarding/funnel-screens";
 import { IdeaReadyScreen } from "@/components/onboarding/idea-reveal";
 import { BuildScreen } from "@/components/onboarding/build-screen";
-import { CoachChatScreen, PlanBuildScreen } from "@/components/onboarding/coach-screens";
-import { COACH_MOMENTS, CoachToast, coachSays } from "@/components/onboarding/coach";
-import { useFirstName } from "@/components/onboarding/trust-screens";
-import { useVariant } from "@/lib/ab";
 import { ValueScreen } from "@/components/onboarding/value-screen";
 import { CommitScreen } from "@/components/onboarding/commit-screen";
 import { PhoneScreen, PotentialScreen, ProjectionScreen, DiagnosisScreen } from "@/components/onboarding/potential-screen";
@@ -35,12 +30,26 @@ import { ideaToText, readFoundIdea } from "@/lib/onboarding/found-idea";
 // positions saved by the previous version are deliberately not reused.
 const STORAGE_KEY = "saasfounder-onboarding-v2";
 
+/** Where to resume someone who left on a screen of the 9-26 December version. */
+const PAST_STEPS: Record<string, string> = {
+  trust: "proof",
+  projection: "diagnosis",
+  ...Object.fromEntries(
+    ["beforeAfter", "living", "stage", "frustration", "blocker", "limits", "today", "deeper", "audience", "oneYear", "cap", "roadmap"].map((id) => [id, "idea"])
+  ),
+  method: "commit",
+  coachChat: "commit",
+  planBuild: "commit",
+  guarantee: "plans",
+};
+
 function readStoredState(): { stepId: string; answers: Answers } {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as { stepId?: string; answers?: Answers };
-      return { stepId: saved.stepId ?? STEPS[0].id, answers: saved.answers ?? {} };
+      const stepId = saved.stepId ?? STEPS[0].id;
+      return { stepId: PAST_STEPS[stepId] ?? stepId, answers: saved.answers ?? {} };
     }
   } catch {
     // ignore corrupted local storage
@@ -49,10 +58,8 @@ function readStoredState(): { stepId: string; answers: Answers } {
 }
 
 /** Steps actually shown: conditions met, and no signup step once signed in. */
-const COACH_ONLY = new Set(["coachChat", "planBuild"]);
-
-function visibleSteps(answers: Answers, signedIn: boolean | null, coach: boolean) {
-  return getSequence(answers).filter((s) => !(s.type === "account" && signedIn) && (coach || !COACH_ONLY.has(s.type)));
+function visibleSteps(answers: Answers, signedIn: boolean | null) {
+  return getSequence(answers).filter((s) => !(s.type === "account" && signedIn));
 }
 
 /**
@@ -88,9 +95,7 @@ export function OnboardingWizard() {
     });
   }, []);
 
-  // A/B test on the end of the onboarding (lib/ab.ts onboarding_end).
-  const coach = useVariant("onboarding_end") === 1;
-  const sequence = visibleSteps(answers, signedIn, coach);
+  const sequence = visibleSteps(answers, signedIn);
   const index = resolveIndex(stepId, sequence);
   const step = sequence[index];
 
@@ -139,21 +144,13 @@ export function OnboardingWizard() {
     })();
   }, [signedIn, foundIdea]);
 
-  const firstName = useFirstName();
-
   // One onboarding_step per step reached, for the drop-off chart in /admin.
   const trackedStep = useRef<string | null>(null);
   useEffect(() => {
     if (trackedStep.current === step.id) return;
     trackedStep.current = step.id;
     track("onboarding_step", { step: step.id, index, total: sequence.length });
-    // Max cheers at the big moments.
-    const moment = coach ? COACH_MOMENTS[step.id] : undefined;
-    if (moment) {
-      const id = window.setTimeout(() => coachSays(moment.replace("{name}", firstName ? `, ${firstName}` : "")), 900);
-      return () => window.clearTimeout(id);
-    }
-  }, [step.id, index, sequence.length, firstName, coach]);
+  }, [step.id, index, sequence.length]);
 
   /** Merge into the answers and return the merged result, for an immediate goNext. */
   const answer = useCallback(
@@ -168,14 +165,14 @@ export function OnboardingWizard() {
   // answer can open (or close) a branch, e.g. "jamais" adds "Un SaaS, c'est quoi ?".
   const goNext = useCallback(
     (fresh?: Answers) => {
-      const nextSequence = visibleSteps(fresh ?? answers, signedIn, coach);
+      const nextSequence = visibleSteps(fresh ?? answers, signedIn);
       const from = resolveIndex(step.id, nextSequence);
       const atCurrent = nextSequence[from]?.id === step.id;
       const target = atCurrent ? Math.min(from + 1, nextSequence.length - 1) : from;
       setStepId(nextSequence[target].id);
       window.scrollTo({ top: 0 });
     },
-    [answers, signedIn, step.id, coach]
+    [answers, signedIn, step.id]
   );
 
   const goBack = () => {
@@ -200,20 +197,10 @@ export function OnboardingWizard() {
         return <TextScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "url":
         return <UrlScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
-      case "coachChat":
-        return <CoachChatScreen shell={shell} onNext={next} />;
-      case "planBuild":
-        return <PlanBuildScreen shell={shell} answers={answers} onNext={next} />;
       case "message":
         return <MessageScreen shell={shell} step={step} onNext={next} />;
       case "saas101":
         return <Saas101Screen shell={shell} onNext={next} />;
-      case "trust":
-        return <TrustScreen shell={shell} onNext={next} />;
-      case "roadmap":
-        return <RoadmapScreen shell={shell} onNext={next} />;
-      case "beforeAfter":
-        return <BeforeAfterScreen shell={shell} onNext={next} />;
       case "analysis":
         return <AnalysisScreen shell={shell} answers={answers} onNext={next} />;
       case "loading":
@@ -253,13 +240,10 @@ export function OnboardingWizard() {
   }
 
   return (
-    <>
-      <CoachToast />
-      <AnimatePresence mode="wait">
-        <motion.div key={step.id} {...stepTransition}>
-          {renderStep()}
-        </motion.div>
-      </AnimatePresence>
-    </>
+    <AnimatePresence mode="wait">
+      <motion.div key={step.id} {...stepTransition}>
+        {renderStep()}
+      </motion.div>
+    </AnimatePresence>
   );
 }

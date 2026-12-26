@@ -14,9 +14,6 @@ export const AB_TESTS = {
     { strong: "Lance ton SaaS avec l'IA", soft: "sans savoir coder, en un week-end." },
     { strong: "Ton idée de business en 2 minutes", soft: "et le plan pour encaisser tes premiers euros." },
   ],
-  // End of the onboarding. 0: current (fingerprint → promise → plans).
-  // 1: coach version (Max's notifications, chat, live plan build, plan-ready sheet).
-  onboarding_end: ["actuel", "coach"],
 } as const;
 
 export type AbTest = keyof typeof AB_TESTS;
