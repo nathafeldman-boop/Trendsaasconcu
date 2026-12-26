@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 // What SaaSFounder's beta testers reported, as they reported it (names and
 // photos shared with their agreement). Shown on every waiting screen of the
 // questionnaire: idea search, calculation, potential, generation.
-type Review = { name: string; photo?: string; colors?: [string, string]; quote: string };
+export type Review = { name: string; photo?: string; colors?: [string, string]; quote: string };
 
-const REVIEWS: Review[] = [
+export const REVIEWS: Review[] = [
   { name: "Eléa", colors: ["#f472b6", "#8b5cf6"], quote: "J'ai fait 4 900 € en 2 semaines avec SaaSFounder. C'est incroyable." },
   { name: "Hugo", colors: ["#33f4ef", "#2563eb"], quote: "J'ai fait 4 000 € en 2 jours avec SaaSFounder. 2 paiements en moins de 8 heures, trop cool." },
   { name: "Kevin", photo: "/temoignages/kevin.webp", quote: "Incroyable. J'ai fait 3 700 € le premier mois." },

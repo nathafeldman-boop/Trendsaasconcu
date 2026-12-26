@@ -1,5 +1,6 @@
 "use client";
 
+import { BeforeAfterScreen, RoadmapScreen, TrustScreen } from "@/components/onboarding/trust-screens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -30,17 +31,18 @@ import { ideaToText, readFoundIdea } from "@/lib/onboarding/found-idea";
 // positions saved by the previous version are deliberately not reused.
 const STORAGE_KEY = "saasfounder-onboarding-v2";
 
-/** Where to resume someone who left on a screen of the 9-26 December version. */
+/** Where to resume someone who left on a screen of another version of the questionnaire. */
 const PAST_STEPS: Record<string, string> = {
-  trust: "proof",
-  projection: "diagnosis",
-  ...Object.fromEntries(
-    ["beforeAfter", "living", "stage", "frustration", "blocker", "limits", "today", "deeper", "audience", "oneYear", "cap", "roadmap"].map((id) => [id, "idea"])
-  ),
-  method: "commit",
-  coachChat: "commit",
-  planBuild: "commit",
-  guarantee: "plans",
+  proof: "trust",
+  payments: "living",
+  price: "living",
+  autoClients: "living",
+  doneForYou: "living",
+  potential: "living",
+  build: "living",
+  value: "commit",
+  coachChat: "guarantee",
+  planBuild: "guarantee",
 };
 
 function readStoredState(): { stepId: string; answers: Answers } {
@@ -201,6 +203,12 @@ export function OnboardingWizard() {
         return <MessageScreen shell={shell} step={step} onNext={next} />;
       case "saas101":
         return <Saas101Screen shell={shell} onNext={next} />;
+      case "trust":
+        return <TrustScreen shell={shell} onNext={next} />;
+      case "roadmap":
+        return <RoadmapScreen shell={shell} onNext={next} />;
+      case "beforeAfter":
+        return <BeforeAfterScreen shell={shell} onNext={next} />;
       case "analysis":
         return <AnalysisScreen shell={shell} answers={answers} onNext={next} />;
       case "loading":

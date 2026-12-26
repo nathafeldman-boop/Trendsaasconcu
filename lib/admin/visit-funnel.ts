@@ -9,14 +9,16 @@ export type VisitStep = { id: string; label: string; keys: string; phase: Phase 
 
 const PRE: [string, string][] = [
   ["dream", "Ton rêve"],
-  ["proof", "Tu n'es pas seul"],
+  ["trust", "Ils nous font confiance"],
   ["experience", "Ton expérience"],
+  ["saas101", "C'est quoi un SaaS"],
   ["almost", "Tu y es presque"],
   ["brake", "Ce qui te freine"],
   ["persistence", "Ta persévérance"],
   ["hours", "Ton temps dispo"],
   ["revenueGoal", "Ton objectif de revenus"],
   ["loading", "Analyse en cours"],
+  ["projection", "Ta projection"],
   ["diagnosis", "Ton diagnostic"],
   ["welcome", "Bienvenue"],
   ["ideaIntro", "Ton idée arrive"],
@@ -26,7 +28,7 @@ const PRE: [string, string][] = [
 
 export const VISIT_FUNNEL: VisitStep[] = [
   { id: "visit", label: "Visite le site", keys: "page_view", phase: "visite" },
-  ...PRE.map(([id, label], i): VisitStep => ({ id, label: i === 0 ? `Commence le questionnaire · ${label}` : label, keys: id === "proof" ? "step:proof|step:trust" : `step:${id}`, phase: "questionnaire" })),
+  ...PRE.map(([id, label], i): VisitStep => ({ id, label: i === 0 ? `Commence le questionnaire · ${label}` : label, keys: `step:${id}`, phase: "questionnaire" })),
   { id: "account", label: "Écran de création de compte", keys: "step:account", phase: "compte" },
   { id: "signup", label: "Crée son compte", keys: "signup_completed", phase: "compte" },
   ...SIGNUP_FUNNEL.slice(1, -4).map((s): VisitStep => ({ id: s.id, label: s.label, keys: s.keys.join("|"), phase: "après le compte" })),
