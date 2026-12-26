@@ -201,7 +201,8 @@ export function ContactBubble({ context, signedIn = false }: { context: ContactC
           className="flex size-12 items-center justify-center gap-2 rounded-full bg-accent font-body text-[14px] font-semibold text-white shadow-[0_12px_32px_-8px_rgba(74,116,201,0.9)] transition-transform hover:scale-105 sm:w-auto sm:px-4"
         >
           <MessageCircle className="size-5" />
-          <span className="hidden sm:inline">Contacte-nous</span>
+          {/* Small laptops: the icon alone, or the label covers the page's button. */}
+          <span className="hidden sm:inline lg:max-[1499px]:hidden">Contacte-nous</span>
         </button>
       </div>
     </div>

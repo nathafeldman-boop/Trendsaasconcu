@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* A small laptop: wide, but little height once the browser bars are there. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 720px));
+/* A big screen: the full-screen flows are scaled up to fill it. */
+@custom-variant large (@media (min-width: 1750px) and (min-height: 850px));
+
 @theme {
   /* Canvas & surfaces — charcoal #191919, the logo background */
   --color-canvas: #191919;
@@ -125,6 +130,14 @@ body {
   color: var(--color-ink);
   font-family: var(--font-body), system-ui, sans-serif;
   overflow-x: clip;
+}
+
+/* Full-screen pages (simulation, wheel) sit above the site and scroll on their
+   own: on a computer, the page behind must not add a second scrollbar. */
+@media (min-width: 1024px) {
+  html:has([data-fullscreen]) {
+    overflow: hidden;
+  }
 }
 
 ::selection {

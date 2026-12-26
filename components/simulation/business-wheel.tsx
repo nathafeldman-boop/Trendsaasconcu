@@ -258,6 +258,7 @@ export function BusinessWheel({ items = BUSINESSES, target = SAAS }: { items?: [
 
   return (
     <div
+      data-fullscreen
       className={`${bebas.className} fixed inset-0 z-[250] flex select-none flex-col overflow-hidden text-white`}
       style={{ background: "radial-gradient(120% 90% at 50% 40%, #b3121b 0%, #7d0a10 45%, #3a0306 100%)" }}
       onClick={phase === "idle" ? spin : undefined}

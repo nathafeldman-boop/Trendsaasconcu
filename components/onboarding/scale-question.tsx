@@ -32,14 +32,14 @@ export function ScaleQuestion({
             onClick={() => onSelect(index + 1)}
             aria-pressed={selected}
             className={cn(
-              "flex flex-col items-center gap-2 rounded-[16px] border px-1 py-4 transition-colors duration-150",
+              "flex flex-col items-center gap-2 rounded-[16px] border px-1 py-4 lg:py-7 transition-colors duration-150",
               selected
                 ? "border-accent/70 bg-accent/[0.1] text-accent shadow-[0_0_24px_-10px_var(--color-accent)]"
                 : "border-ink/12 bg-ink/[0.03] text-ink-muted hover:border-accent/40 hover:text-ink"
             )}
           >
-            <Face level={index} className="size-9 sm:size-11" />
-            <span className="text-center font-body text-[11px] leading-tight sm:text-[12px]">{label}</span>
+            <Face level={index} className="size-9 sm:size-11 lg:size-14" />
+            <span className="text-center font-body text-[11px] leading-tight sm:text-[12px] lg:text-[14px]">{label}</span>
           </motion.button>
         );
       })}

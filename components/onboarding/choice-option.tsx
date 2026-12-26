@@ -34,7 +34,7 @@ export function ChoiceOption({
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
       className={cn(
         "group relative flex w-full overflow-hidden rounded-[16px] border text-left font-body transition-colors duration-150",
-        layout === "tile" ? "flex-col items-start gap-3 p-4" : "items-center gap-3.5 px-5 py-4",
+        layout === "tile" ? "flex-col items-start gap-3 p-4" : "items-center gap-3.5 px-5 py-4 lg:px-6 lg:py-5",
         selected
           ? "border-accent/70 bg-accent/[0.1] text-ink shadow-[0_0_28px_-10px_var(--color-accent)]"
           : "border-ink/12 bg-ink/[0.03] text-ink hover:border-accent/40 hover:bg-ink/[0.05]"
@@ -60,8 +60,8 @@ export function ChoiceOption({
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-medium">{label}</span>
-        {detail ? <span className="mt-0.5 block text-[13px] text-ink-faint">{detail}</span> : null}
+        <span className="block text-[15px] font-medium lg:text-[18px]">{label}</span>
+        {detail ? <span className="mt-0.5 block text-[13px] text-ink-faint lg:text-[15px]">{detail}</span> : null}
       </span>
       <span
         className={cn(

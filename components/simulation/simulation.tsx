@@ -189,6 +189,7 @@ function Frame({
   subtitle,
   children,
   footer,
+  split = false,
 }: {
   index?: number;
   onBack?: () => void;
@@ -197,22 +198,35 @@ function Frame({
   subtitle?: string;
   children?: React.ReactNode;
   footer?: React.ReactNode;
+  /** Computer only: the title on the left, the content on the right. */
+  split?: boolean;
 }) {
   // Phone: exactly one screen (a 9:16 screen recording), header on top, the
   // button pinned at the bottom, the middle scrolling only if it must.
-  // Computer: one centred column, unchanged.
+  // Computer: the whole width. Logo and progress on one line, then either the
+  // question over its answers, or (split) the question left and the rest right.
+  // Small laptops ("short"): the same, scaled down so the button stays in view.
+  // Big screens ("large"): scaled up to fill them.
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-xl flex-col px-5 pt-4 lg:h-auto lg:min-h-screen lg:max-w-3xl lg:pb-8 lg:pt-7">
-      <div className="flex shrink-0 items-center justify-between gap-4 lg:flex-col lg:gap-4">
-        <span className="font-display text-[26px] font-bold leading-none tracking-[-0.04em] text-black lg:text-[48px]">SaaSFounder.eu</span>
+    <div className="mx-auto flex h-[100dvh] w-full max-w-xl flex-col px-5 pt-4 lg:h-auto lg:min-h-[100dvh] lg:max-w-[1320px] short:min-h-[120dvh] short:[zoom:0.83] large:min-h-[83dvh] large:[zoom:1.2] lg:px-12 lg:pb-8 lg:pt-7">
+      <div className="flex shrink-0 items-center justify-between gap-4">
+        <span className="font-display text-[26px] font-bold leading-none tracking-[-0.04em] text-black lg:text-[42px]">SaaSFounder.eu</span>
         {index !== undefined && (
-          <span className="font-mono text-[15px] font-semibold text-neutral-500 lg:hidden">
+          <span className="flex items-center gap-4 font-mono text-[15px] font-semibold text-neutral-500">
+            <span className="hidden h-2.5 w-[280px] overflow-hidden rounded-full bg-black/10 lg:block">
+              <motion.span
+                className="block h-full rounded-full bg-black"
+                initial={false}
+                animate={{ width: `${(index / COUNTED) * 100}%` }}
+                transition={{ duration: 0.5, ease: EASE }}
+              />
+            </span>
             {index} / {COUNTED}
           </span>
         )}
       </div>
       {index !== undefined && (
-        <div className="mt-3 h-2 shrink-0 overflow-hidden rounded-full bg-black/10 lg:mx-auto lg:mt-0 lg:hidden">
+        <div className="mt-3 h-2 shrink-0 overflow-hidden rounded-full bg-black/10 lg:hidden">
           <motion.div
             className="h-full rounded-full bg-black"
             initial={false}
@@ -221,36 +235,29 @@ function Frame({
           />
         </div>
       )}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4 [scrollbar-width:none] lg:justify-center lg:overflow-visible lg:pb-0 lg:text-center [&::-webkit-scrollbar]:hidden">
-        <div className="mt-2 h-6 shrink-0 lg:mt-0 lg:h-7">
-          {onBack && (
-            <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-[15px] font-medium text-neutral-500 lg:mx-auto lg:text-[14px]">
-              <ArrowLeft className="size-4" /> Retour
-            </button>
-          )}
-        </div>
-        {index !== undefined && (
-          <div className="mx-auto mt-2 hidden w-full max-w-sm items-center gap-3 lg:flex">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10">
-              <motion.div
-                className="h-full rounded-full bg-black"
-                initial={false}
-                animate={{ width: `${(index / COUNTED) * 100}%` }}
-                transition={{ duration: 0.5, ease: EASE }}
-              />
-            </div>
-            <span className="font-mono text-[13px] font-semibold text-neutral-500">
-              {index} / {COUNTED}
-            </span>
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-y-auto pb-4 [scrollbar-width:none] lg:justify-center lg:overflow-visible lg:py-6 [&::-webkit-scrollbar]:hidden",
+          split ? "lg:grid lg:grid-cols-[1fr_1.15fr] lg:content-center lg:items-center lg:gap-16" : "lg:text-center"
+        )}
+      >
+        <div className="shrink-0">
+          <div className={cn("mt-2 h-6 lg:mt-0 lg:h-8", !onBack && "lg:hidden")}>
+            {onBack && (
+              <button type="button" onClick={onBack} className={cn("flex items-center gap-1.5 text-[15px] font-medium text-neutral-500 hover:text-black", !split && "lg:mx-auto")}>
+                <ArrowLeft className="size-4" /> Retour
+              </button>
+            )}
           </div>
-        )}
-        {kicker && <p className="mt-2 text-[13px] font-bold uppercase tracking-[0.14em] text-neutral-500 lg:mt-5 lg:text-[13px]">{kicker}</p>}
-        {title && (
-          <h1 className="mt-1.5 font-display text-[30px] font-bold leading-[1.06] tracking-[-0.035em] text-black lg:mt-2 lg:text-[36px]">{title}</h1>
-        )}
-        {subtitle && <p className="mt-2 text-[17px] leading-snug text-neutral-600 lg:mt-3 lg:text-[17px]">{subtitle}</p>}
-        <div className="mt-5 lg:mt-6">{children}</div>
-        {footer && <div className="hidden lg:mt-6 lg:flex lg:justify-center">{footer}</div>}
+          {kicker && <p className="mt-2 text-[13px] font-bold uppercase tracking-[0.14em] text-neutral-500 lg:mt-3 lg:text-[14px]">{kicker}</p>}
+          {title && (
+            <h1 className="mt-1.5 font-display text-[30px] font-bold leading-[1.06] tracking-[-0.035em] text-black lg:mt-3 lg:text-balance lg:text-[clamp(40px,3.7vw,60px)]">{title}</h1>
+          )}
+          {subtitle && <p className="mt-2 text-[17px] leading-snug text-neutral-600 lg:mt-4 lg:text-[21px]">{subtitle}</p>}
+          {split && footer && <div className="mt-9 hidden lg:block">{footer}</div>}
+        </div>
+        <div className={cn("mt-5", split ? "lg:mt-0" : "lg:mt-10")}>{children}</div>
+        {!split && footer && <div className="hidden lg:mt-9 lg:flex lg:justify-center">{footer}</div>}
       </div>
       {footer && <div className="shrink-0 pb-[max(env(safe-area-inset-bottom),1rem)] pt-2 lg:hidden">{footer}</div>}
     </div>
@@ -263,7 +270,7 @@ function BigButton({ children, onClick, disabled }: { children: React.ReactNode;
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex h-[60px] w-full items-center justify-center gap-2 rounded-[18px] bg-black text-[19px] font-bold text-white transition-transform active:scale-[0.97] disabled:opacity-30 lg:h-14 lg:w-auto lg:min-w-[340px] lg:px-10 lg:text-[18px]"
+      className="flex h-[60px] w-full items-center justify-center gap-2 rounded-[18px] bg-black text-[19px] font-bold text-white transition-transform active:scale-[0.97] disabled:opacity-30 lg:h-[68px] lg:w-auto lg:min-w-[380px] lg:px-12 lg:text-[21px]"
     >
       {children}
     </button>
@@ -275,7 +282,7 @@ const COLS: Record<number, string> = { 2: "lg:grid-cols-2", 4: "lg:grid-cols-4",
 /** Stacked on a phone, side by side on a computer. */
 function Choices({ options, value, onPick }: { options: Choice[]; value?: string; onPick: (id: string) => void }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-2.5 lg:gap-3", COLS[options.length])}>
+    <div className={cn("grid grid-cols-1 gap-2.5 lg:gap-5", options.length === 2 && "lg:mx-auto lg:max-w-[980px]", COLS[options.length])}>
       {options.map((o, idx) => {
         const active = value === o.id;
         return (
@@ -287,17 +294,17 @@ function Choices({ options, value, onPick }: { options: Choice[]; value?: string
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.08 + idx * 0.07, duration: 0.35, ease: EASE }}
             className={cn(
-              "relative flex items-center gap-4 rounded-[18px] border-2 bg-white px-4 py-3 text-left transition-all active:scale-[0.98] lg:min-h-[140px] lg:flex-col lg:justify-center lg:gap-3 lg:px-6 lg:py-5 lg:text-center",
+              "relative flex items-center gap-4 rounded-[18px] border-2 bg-white px-4 py-3 text-left transition-all active:scale-[0.98] lg:min-h-[250px] lg:flex-col lg:justify-center lg:gap-4 lg:rounded-[26px] lg:px-5 lg:py-7 lg:text-center lg:[&>span:first-of-type:not(.absolute)]:scale-125 lg:[&>.absolute+span]:scale-125",
               active ? "border-black shadow-[0_10px_34px_-12px_rgba(0,0,0,0.45)]" : "border-black/10 hover:border-black/30"
             )}
           >
             {o.badge && (
-              <span className="absolute -top-2.5 right-4 rounded-full bg-black px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">{o.badge}</span>
+              <span className="absolute -top-2.5 right-4 rounded-full bg-black px-2.5 py-0.5 text-[11px] lg:-top-3.5 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:px-3.5 lg:py-1 lg:text-[12px] font-bold uppercase tracking-wide text-white">{o.badge}</span>
             )}
             {o.icon}
             <span className="flex-1 lg:flex-none">
-              <span className="block text-[19px] font-bold leading-tight text-black lg:text-[22px]">{o.label}</span>
-              {o.detail && <span className="block text-[14px] text-neutral-500 lg:text-[15px]">{o.detail}</span>}
+              <span className="block text-[19px] font-bold leading-tight text-black lg:mt-1 lg:text-[25px]">{o.label}</span>
+              {o.detail && <span className="block text-[14px] text-neutral-500 lg:mt-1.5 lg:text-[17px] lg:leading-snug">{o.detail}</span>}
             </span>
             <span
               className={cn(
@@ -320,15 +327,16 @@ function GoalScreen({ goal, setGoal, price, onNext }: { goal: number; setGoal: (
   return (
     <Frame
       index={1}
+      split
       kicker="Ton objectif"
       title="Combien tu veux gagner par mois avec ton site ?"
       footer={<BigButton onClick={onNext}>Lancer mon business</BigButton>}
     >
-      <div className="rounded-[28px] border-2 border-black/10 bg-white p-5 lg:px-8 lg:py-6 lg:text-center">
-        <p className="bg-gradient-to-r from-emerald-500 via-green-600 to-emerald-700 bg-clip-text font-display text-[56px] font-bold leading-none tracking-[-0.04em] text-transparent tabular-nums lg:text-[64px]">
+      <div className="rounded-[28px] border-2 border-black/10 bg-white p-5 lg:rounded-[36px] lg:p-10 lg:text-center">
+        <p className="bg-gradient-to-r from-emerald-500 via-green-600 to-emerald-700 bg-clip-text font-display text-[56px] font-bold leading-none tracking-[-0.04em] text-transparent tabular-nums lg:text-[96px]">
           {eur(goal)}
         </p>
-        <p className="mt-1 text-[18px] text-neutral-500 lg:text-[18px]">par mois</p>
+        <p className="mt-1 text-[18px] text-neutral-500 lg:text-[21px]">par mois</p>
         <input
           type="range"
           min={500}
@@ -339,7 +347,7 @@ function GoalScreen({ goal, setGoal, price, onNext }: { goal: number; setGoal: (
           className="mt-6 h-3 w-full cursor-pointer accent-black lg:mt-8 lg:h-4"
           aria-label="Objectif mensuel"
         />
-        <div className="mt-2 flex justify-between text-[15px] font-medium text-neutral-500 lg:text-[15px]">
+        <div className="mt-2 flex justify-between text-[15px] font-medium text-neutral-500 lg:text-[17px]">
           <span>500 €</span>
           <span>30 000 €</span>
         </div>
@@ -349,13 +357,13 @@ function GoalScreen({ goal, setGoal, price, onNext }: { goal: number; setGoal: (
             { v: eur(Math.round(goal / 30)), l: "par jour" },
             { v: `${Math.round((goal * 12) / 1000)} k€`, l: "par an" },
           ].map((s) => (
-            <div key={s.l} className="rounded-[16px] bg-neutral-100 px-2 py-3 text-center">
-              <p className="font-display text-[20px] font-bold leading-none text-black tabular-nums lg:text-[22px]">{s.v}</p>
-              <p className="mt-1 text-[13px] text-neutral-500">{s.l}</p>
+            <div key={s.l} className="rounded-[16px] bg-neutral-100 px-2 py-3 text-center lg:py-5">
+              <p className="font-display text-[20px] font-bold leading-none text-black tabular-nums lg:text-[30px]">{s.v}</p>
+              <p className="mt-1 text-[13px] text-neutral-500 lg:text-[16px]">{s.l}</p>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[15px] leading-snug text-neutral-600">
+        <p className="mt-3 text-[15px] leading-snug text-neutral-600 lg:mt-5 lg:text-[18px]">
           À {price} € par mois et par client, il te faut <strong className="text-black">{Math.ceil(goal / price)} clients</strong>.
         </p>
       </div>
@@ -446,18 +454,18 @@ function useSteps(count: number, ms: number, onDone: () => void, tail = 1000) {
 
 function CheckChips({ checks, step, dark }: { checks: string[]; step: number; dark?: boolean }) {
   return (
-    <div className="mt-4 text-left">
-      <p className={cn("flex items-center gap-2 text-[16px] font-semibold", dark ? "text-black" : "text-black")}>
+    <div className="mt-4 text-left lg:mx-auto lg:min-h-[104px] lg:max-w-[560px] lg:text-center">
+      <p className={cn("flex items-center gap-2 text-[16px] font-semibold lg:justify-center lg:text-[20px]", dark ? "text-black" : "text-black")}>
         {step < checks.length ? <Loader2 className="size-4 animate-spin text-neutral-400" /> : <Check className="size-4 text-emerald-600" strokeWidth={3} />}
         {step < checks.length ? checks[step] : "Analyse terminée"}
       </p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap gap-1.5 lg:justify-center">
         {checks.slice(0, step).map((c) => (
           <motion.span
             key={c}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-800"
+            className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-800 lg:text-[14px]"
           >
             <Check className="size-3" strokeWidth={3} /> {c.split(" : ")[1]}
           </motion.span>
@@ -467,7 +475,7 @@ function CheckChips({ checks, step, dark }: { checks: string[]; step: number; da
   );
 }
 
-const DISCLAIMER = <p className="mt-3 text-center text-[13px] text-neutral-500">Scénario calculé sur tes réponses, pas une promesse de revenus.</p>;
+const DISCLAIMER = <p className="mt-3 text-center text-[13px] text-neutral-500 lg:mt-5 lg:text-[15px]">Scénario calculé sur tes réponses, pas une promesse de revenus.</p>;
 
 /* ── 1. Radar: we scan the market for your future customers ── */
 
@@ -481,8 +489,8 @@ function RadarAnalysis({ d, onDone }: { d: PotentialData; onDone: () => void }) 
   const step = useSteps(d.checks.length, 800, onDone);
   const share = step / d.checks.length;
   return (
-    <Frame index={7} kicker="Analyse en cours" title="On cherche tes futurs clients…">
-      <div className="relative mx-auto aspect-square w-full max-w-[330px] overflow-hidden rounded-full bg-[#04110b] shadow-[0_0_90px_-12px_rgba(16,185,129,0.75)]">
+    <Frame index={7} split kicker="Analyse en cours" title="On cherche tes futurs clients…">
+      <div className="relative mx-auto aspect-square w-full max-w-[330px] lg:max-w-[min(480px,calc(100dvh-300px))] overflow-hidden rounded-full bg-[#04110b] shadow-[0_0_90px_-12px_rgba(16,185,129,0.75)]">
         {[0.25, 0.5, 0.75, 1].map((r) => (
           <span key={r} className="absolute rounded-full border border-emerald-400/20" style={{ inset: `${(1 - r) * 50}%` }} />
         ))}
@@ -506,7 +514,7 @@ function RadarAnalysis({ d, onDone }: { d: PotentialData; onDone: () => void }) 
         ))}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="rounded-full bg-[#04110b]/80 px-4 py-2 text-center backdrop-blur-sm">
-            <span className="block font-display text-[54px] font-bold leading-none text-white">
+            <span className="block font-display text-[54px] font-bold leading-none text-white lg:text-[80px]">
               <Ticker value={Math.round(d.customers * share)} format={(n) => String(n)} />
             </span>
             <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-emerald-300">clients trouvés</span>
@@ -531,44 +539,46 @@ function RadarResult({ d }: { d: PotentialData }) {
         initial={{ opacity: 0, scale: 0.94 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.6, ease: EASE }}
-        className="relative overflow-hidden rounded-[30px] bg-[#04110b] p-6 text-center text-white"
+        className="relative overflow-hidden rounded-[30px] bg-[#04110b] p-6 text-center text-white lg:grid lg:grid-cols-2 lg:items-center lg:gap-14 lg:rounded-[40px] lg:p-14"
       >
         <motion.span
           className="absolute left-1/2 top-[30%] size-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/30 blur-3xl"
           animate={{ scale: [0.9, 1.15, 0.9] }}
           transition={{ duration: 3, repeat: Infinity }}
         />
-        <p className="relative text-[13px] font-bold uppercase tracking-[0.2em] text-emerald-300">Ton potentiel</p>
-        <p className="relative mt-2 bg-gradient-to-b from-white via-emerald-100 to-emerald-400 bg-clip-text font-display text-[60px] font-bold leading-none tracking-[-0.04em] text-transparent">
+        <div className="relative">
+        <p className="relative text-[13px] font-bold uppercase tracking-[0.2em] text-emerald-300 lg:text-[16px]">Ton potentiel</p>
+        <p className="relative mt-2 bg-gradient-to-b from-white via-emerald-100 to-emerald-400 bg-clip-text font-display text-[60px] font-bold leading-none tracking-[-0.04em] text-transparent whitespace-nowrap lg:text-[clamp(72px,7vw,104px)]">
           <Ticker value={d.amount} duration={1.6} />
         </p>
-        <p className="relative mt-1 text-[16px] text-white/70">par mois</p>
+        <p className="relative mt-1 text-[16px] text-white/70 lg:mt-3 lg:text-[22px]">par mois</p>
         <motion.span
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.4 }}
-          className="relative mt-3 inline-block rounded-full bg-emerald-400 px-3 py-1 text-[13px] font-bold text-[#04110b]"
+          className="relative mt-3 inline-block rounded-full bg-emerald-400 px-3 py-1 text-[13px] font-bold text-[#04110b] lg:mt-6 lg:px-5 lg:py-2 lg:text-[18px]"
         >
           +{above} % au-dessus de ton objectif
         </motion.span>
-        <div className="relative mt-5 space-y-2 text-left">
+        </div>
+        <div className="relative mt-5 space-y-2 text-left lg:mt-0 lg:space-y-4">
           {notes.map((n, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: -14, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ delay: 1.8 + i * 0.6, type: "spring", stiffness: 300, damping: 24 }}
-              className="flex items-center gap-3 rounded-[18px] border border-white/10 bg-white/10 p-3 backdrop-blur-md"
+              className="flex items-center gap-3 rounded-[18px] border border-white/10 bg-white/10 p-3 backdrop-blur-md lg:gap-4 lg:rounded-[24px] lg:p-5"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-emerald-400 text-[#04110b]">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-emerald-400 text-[#04110b] lg:size-12 lg:rounded-[14px]">
                 <Check className="size-5" strokeWidth={3} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex justify-between text-[12px] text-white/60">
+                <span className="flex justify-between text-[12px] text-white/60 lg:text-[15px]">
                   <span className="font-semibold text-white">Paiement reçu</span>
                   <span>{n.when}</span>
                 </span>
-                <span className="block truncate text-[14px] text-white/90">{n.text}</span>
+                <span className="block truncate text-[14px] text-white/90 lg:mt-0.5 lg:text-[19px]">{n.text}</span>
               </span>
             </motion.div>
           ))}
@@ -639,11 +649,28 @@ function BuildScreen({
 
   return (
     <Frame index={8}>
-      <Studio idea={idea} stage={done} />
-      <BuildingPage idea={idea} price={price} stage={done} />
+      {/* Computer: the work in progress on the left, the site filling the right. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:items-center lg:gap-8 lg:text-left">
+      <div className="lg:hidden">
+        <Studio idea={idea} stage={done} />
+      </div>
+      <div className="lg:order-2">
+        <BuildingPage idea={idea} price={price} stage={done} />
+      </div>
 
-      <div className="mt-3 rounded-[18px] border border-black/10 bg-white p-4 font-mono text-[12.5px] leading-relaxed text-neutral-700 lg:p-5 lg:text-[14px]">
-        <div className="h-[118px] overflow-hidden lg:h-[132px]">
+      <div className="mt-3 rounded-[18px] border border-black/10 bg-white p-4 font-mono text-[12.5px] leading-relaxed text-neutral-700 lg:order-1 lg:mt-0 lg:rounded-[26px] lg:p-7">
+        <ol className="hidden lg:block">
+          {steps.map((step, n) => (
+            <li key={step.title} className={cn("flex items-center gap-3 py-[5px] font-body text-[clamp(16px,1.25vw,19px)] font-semibold transition-colors", n < done ? "text-black" : n === done ? "text-black" : "text-neutral-400")}>
+              <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full", n < done ? "bg-emerald-500 text-white" : n === done ? "text-black" : "border-2 border-black/10")}>
+                {n < done ? <Check className="size-3.5" strokeWidth={3.5} /> : n === done ? <Loader2 className="size-5 animate-spin" /> : null}
+              </span>
+              {step.title}
+            </li>
+          ))}
+        </ol>
+        <p className="mb-4 mt-4 hidden truncate border-t border-black/10 pt-3 text-[14px] leading-normal text-neutral-500 lg:block">{steps[current].lines[0]}</p>
+        <div className="h-[118px] overflow-hidden lg:hidden">
           {log.map((step, k) => {
             const n = Math.max(0, done - 2) + k;
             const active = n === done;
@@ -681,6 +708,7 @@ function BuildScreen({
           <span className="font-display text-[18px] tabular-nums">{current + 1}</span>
           <span className="text-neutral-500">/ {steps.length} · {steps[current].title}</span>
         </p>
+      </div>
       </div>
     </Frame>
   );
@@ -806,7 +834,7 @@ function BuildingPage({ idea, price, stage }: { idea: Idea; price: number; stage
         </span>
       </div>
 
-      <div className="relative h-[290px] p-4 lg:h-[320px] lg:p-6">
+      <div className="relative h-[290px] p-4 lg:h-[clamp(400px,calc(100dvh-250px),620px)] short:h-[500px] large:h-[560px] lg:px-12 lg:py-9">
         {show(3) && (
           <motion.div {...fade} className="flex items-center justify-between">
             <span className="flex gap-1.5">
@@ -819,11 +847,11 @@ function BuildingPage({ idea, price, stage }: { idea: Idea; price: number; stage
         )}
 
         {show(3) && (
-          <motion.div {...fade} className="mt-4">
+          <motion.div {...fade} className="mt-4 lg:mt-9">
             {show(4) ? (
               <>
-                <p className="font-display text-[24px] font-bold leading-none tracking-[-0.03em] text-black lg:text-[30px]">{idea.title}</p>
-                <p className="mt-1.5 text-[13px] leading-snug text-neutral-600 lg:text-[15px]">{idea.pitch}</p>
+                <p className="font-display text-[24px] font-bold leading-none tracking-[-0.03em] text-black lg:text-[clamp(44px,4.4vw,68px)]">{idea.title}</p>
+                <p className="mt-1.5 text-[13px] leading-snug text-neutral-600 lg:mt-4 lg:text-[21px]">{idea.pitch}</p>
               </>
             ) : (
               <div className="flex flex-col gap-2">
@@ -835,28 +863,28 @@ function BuildingPage({ idea, price, stage }: { idea: Idea; price: number; stage
         )}
 
         {show(4) && (
-          <motion.div {...fade} className="mt-3 flex gap-2">
-            <motion.span className="rounded-full px-4 py-2 text-[12px] font-bold text-white" animate={{ background: show(5) ? idea.color : "#a3a3a3" }}>
+          <motion.div {...fade} className="mt-3 flex gap-2 lg:mt-7 lg:gap-3">
+            <motion.span className="rounded-full px-4 py-2 text-[12px] font-bold text-white lg:px-7 lg:py-3 lg:text-[16px]" animate={{ background: show(5) ? idea.color : "#a3a3a3" }}>
               Commencer
             </motion.span>
-            <span className="rounded-full border border-black/15 px-4 py-2 text-[12px] font-bold text-black">En savoir plus</span>
+            <span className="rounded-full border border-black/15 px-4 py-2 text-[12px] font-bold text-black lg:px-7 lg:py-3 lg:text-[16px]">En savoir plus</span>
           </motion.div>
         )}
 
         {show(5) && (
-          <motion.div {...fade} className="mt-4 grid grid-cols-[1.4fr_1fr] gap-2.5">
-            <div className="flex flex-col gap-2 rounded-[12px] border border-black/10 p-3">
+          <motion.div {...fade} className="mt-4 grid grid-cols-[1.4fr_1fr] gap-2.5 lg:mt-8 lg:gap-4">
+            <div className="flex flex-col gap-2 rounded-[12px] border border-black/10 p-3 lg:gap-3 lg:rounded-[18px] lg:p-5">
               {idea.features.map((f, i) => (
-                <motion.span key={f} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.12 }} className="flex items-center gap-1.5 text-[11px] font-medium text-black">
+                <motion.span key={f} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.12 }} className="flex items-center gap-1.5 text-[11px] font-medium text-black lg:gap-3 lg:text-[16px]">
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: idea.color }} />
                   <span className="truncate">{f}</span>
                 </motion.span>
               ))}
             </div>
-            <div className="flex flex-col justify-between rounded-[12px] border border-black/10 p-3">
+            <div className="flex flex-col justify-between rounded-[12px] border border-black/10 p-3 lg:rounded-[18px] lg:p-5">
               {show(6) ? (
-                <motion.p {...fade} className="whitespace-nowrap font-display text-[17px] font-bold leading-none text-black">
-                  {price},00 €<span className="block text-[11px] font-medium text-neutral-500">par mois</span>
+                <motion.p {...fade} className="whitespace-nowrap font-display text-[17px] font-bold leading-none text-black lg:text-[30px]">
+                  {price},00 €<span className="block text-[11px] font-medium text-neutral-500 lg:mt-1 lg:text-[15px]">par mois</span>
                 </motion.p>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -865,7 +893,7 @@ function BuildingPage({ idea, price, stage }: { idea: Idea; price: number; stage
                 </div>
               )}
               {show(7) ? (
-                <motion.span {...fade} className="mt-2 rounded-full py-1.5 text-center text-[11px] font-bold text-white" style={{ background: idea.color }}>
+                <motion.span {...fade} className="mt-2 rounded-full py-1.5 text-center text-[11px] font-bold text-white lg:py-2.5 lg:text-[15px]" style={{ background: idea.color }}>
                   Payer
                 </motion.span>
               ) : (
@@ -966,16 +994,16 @@ export function Simulation() {
           subtitle="Rien n'est enregistré : aucun compte, aucun paiement. Lance, puis filme."
           footer={<BigButton onClick={next}>Commencer</BigButton>}
         >
-          <div className="grid gap-2.5 lg:grid-cols-3 lg:gap-4">
+          <div className="grid gap-2.5 lg:grid-cols-3 lg:gap-5 lg:text-left">
             {IDEAS.map((option, i) => (
               <button
                 key={option.title}
                 type="button"
                 onClick={() => setIdeaIndex(i)}
-                className={cn("rounded-[18px] border-2 bg-white px-4 py-3 text-left lg:px-5 lg:py-4", i === ideaIndex ? "border-black" : "border-black/10")}
+                className={cn("rounded-[18px] border-2 bg-white px-4 py-3 text-left lg:rounded-[24px] lg:p-7", i === ideaIndex ? "border-black" : "border-black/10")}
               >
-                <span className="block text-[18px] font-bold text-black lg:text-[20px]">{option.title}</span>
-                <span className="block text-[15px] leading-snug text-neutral-600 lg:text-[16px]">{option.pitch}</span>
+                <span className="block text-[18px] font-bold text-black lg:text-[25px]">{option.title}</span>
+                <span className="block text-[15px] leading-snug text-neutral-600 lg:mt-1.5 lg:text-[18px]">{option.pitch}</span>
               </button>
             ))}
           </div>
@@ -1032,7 +1060,7 @@ export function Simulation() {
   }
 
   return (
-    <div id="simulation-scroll" className="fixed inset-0 z-[250] overflow-y-auto bg-[#f2f2ef] font-body text-black">
+    <div id="simulation-scroll" data-fullscreen className="fixed inset-0 z-[250] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-[#f2f2ef] font-body text-black">
       <AnimatePresence mode="wait">
         <motion.div
           key={step}

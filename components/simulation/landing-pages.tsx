@@ -41,7 +41,7 @@ function Reveal({ children, delay = 0, className, y = 28 }: { children: ReactNod
 }
 
 function Wrap({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>{children}</div>;
+  return <div className={`mx-auto w-full max-w-6xl px-5 sm:px-8 lg:max-w-[1320px] lg:px-12 ${className}`}>{children}</div>;
 }
 
 /** A cycling index for looping demos. */
@@ -333,7 +333,7 @@ function Words({ children, em, className = "" }: { children: string; em?: string
 function H2({ children, em, className = "" }: { children: string; em?: string; className?: string }) {
   const t = useSkin();
   return (
-    <h2 className={`${t.display} text-[46px] leading-[0.98] sm:text-[80px] ${className}`}>
+    <h2 className={`${t.display} text-[46px] leading-[0.98] sm:text-[80px] lg:text-balance ${className}`}>
       <Words em={em}>{children}</Words>
     </h2>
   );
@@ -423,13 +423,17 @@ function Steps({ title, em, steps }: { title: string; em?: string; steps: [strin
     <section className={PAD}>
       <Wrap>
         <H2 em={em}>{title}</H2>
-        <ol ref={ref} className="relative mt-14 pl-9 sm:pl-14">
-          <span className="absolute inset-y-2 left-[3px] w-px" style={{ background: t.line }} />
-          <motion.span className="absolute inset-y-2 left-[2px] w-[3px] origin-top rounded-full" style={{ scaleY: scrollYProgress, background: t.accent, boxShadow: `0 0 24px 2px ${t.accent}` }} />
+        <ol ref={ref} className="relative mt-14 pl-9 sm:pl-14 lg:mt-16 lg:grid lg:grid-cols-3 lg:gap-12 lg:pl-0">
+          <span className="absolute inset-y-2 left-[3px] w-px lg:hidden" style={{ background: t.line }} />
+          <motion.span className="absolute inset-y-2 left-[2px] w-[3px] origin-top rounded-full lg:hidden" style={{ scaleY: scrollYProgress, background: t.accent, boxShadow: `0 0 24px 2px ${t.accent}` }} />
           {steps.map(([a, b], i) => (
-            <li key={a} className="pb-14 last:pb-0">
-              <Reveal>
-                <b className="block text-[29px] leading-[1.05] tracking-[-0.035em] sm:text-[44px]">{a}</b>
+            <li key={a} className="pb-14 last:pb-0 lg:pb-0">
+              {/* Computer: three columns under one line that lights up. */}
+              <span className="mb-8 hidden h-[3px] overflow-hidden rounded-full lg:block" style={{ background: t.line }}>
+                <motion.span className="block h-full origin-left" style={{ background: t.accent }} initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 0.9 }} transition={{ duration: 0.9, delay: 0.3 + i * 0.7, ease: EASE }} />
+              </span>
+              <Reveal delay={i * 0.12}>
+                <b className="block text-[29px] leading-[1.05] tracking-[-0.035em] sm:text-[44px] lg:text-[36px]">{a}</b>
                 <span className="mt-3 block max-w-xl text-[18px] leading-snug sm:text-[21px]" style={{ color: t.muted }}>
                   {b}
                 </span>
@@ -514,7 +518,7 @@ function Final({ photo, pos, tint = "0,0,0", title, cta }: { photo: string; pos?
         <Photo src={photo} pos={pos} fade="bottom" scrim={`rgba(${tint},.5), rgba(${tint},.28) 60%, transparent`} />
       </motion.div>
       <Wrap className="relative flex min-h-[86svh] flex-col items-center justify-center text-center text-white">
-        <h2 className={`${t.display} text-[60px] leading-[0.92] [text-shadow:0_4px_50px_rgba(0,0,0,0.5)] sm:text-[140px]`}>
+        <h2 className={`${t.display} text-[60px] leading-[0.92] [text-shadow:0_4px_50px_rgba(0,0,0,0.5)] sm:text-[140px] lg:text-balance`}>
           <Words>{title}</Words>
         </h2>
         <Cta className="mt-10 w-full max-w-sm bg-white text-[#111]" style={{ borderRadius: t.r }}>
@@ -732,12 +736,12 @@ function RelanceFacture({ price, url }: Props) {
         {(s) => (
           <Bridge from={A} to={B} photo="relance-dawn" pos="34% 50%" light={[0.12, 0.34, 0.6, 1][s]}>
             <motion.div initial={false} animate={{ color: s === 3 ? "#0d1330" : "#ffffff" }} transition={{ duration: 1.2 }} className="absolute inset-x-0 top-[34%]">
-              <Wrap>
-                <p className="text-[19px] font-semibold">{s < 3 ? "La relance part toute seule" : "Et ton argent arrive"}</p>
+              <Wrap className="lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-x-16">
+                <p className="text-[19px] font-semibold lg:col-span-2 lg:text-[24px]">{s < 3 ? "La relance part toute seule" : "Et ton argent arrive"}</p>
                 <motion.p key={s} initial={{ y: 40, opacity: 0, filter: "blur(16px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.9, ease: EASE }} className="text-[min(31vw,240px)] font-bold leading-[1] tracking-[-0.07em]">
                   {RELANCES[s][0]}
                 </motion.p>
-                <motion.p key={`m${s}`} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }} className={`mt-5 max-w-md rounded-[22px] p-5 text-[18px] leading-snug backdrop-blur-xl ${s === 3 ? "bg-white/75 font-semibold" : "border border-white/20 bg-white/10"}`}>
+                <motion.p key={`m${s}`} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }} className={`mt-5 max-w-md rounded-[22px] p-5 text-[18px] leading-snug backdrop-blur-xl lg:mt-0 lg:max-w-none lg:rounded-[30px] lg:p-9 lg:text-[26px] ${s === 3 ? "bg-white/75 font-semibold" : "border border-white/20 bg-white/10"}`}>
                   {RELANCES[s][1]}
                 </motion.p>
               </Wrap>
@@ -887,9 +891,9 @@ function AvisBoost({ price, url }: Props) {
       <Scene steps={5} ms={1300} tall>
         {(s) => (
           <Bridge from={A} to={B} photo="avis-shop" pos="66% 50%" light={[0.12, 0.2, 0.3, 0.42, 0.56][s]} tall>
-            <Wrap className="absolute inset-x-0 top-[21%] text-[#fff6e8]">
+            <Wrap className="absolute inset-x-0 top-[21%] text-[#fff6e8] lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-16">
               <h2 className="text-[46px] font-extrabold leading-[0.96] tracking-[-0.05em] sm:text-[80px]">Chaque avis te rend plus visible.</h2>
-              <ul className="relative mt-9 h-[380px] max-w-xl">
+              <ul className="relative mt-9 h-[380px] max-w-xl lg:mt-0 lg:max-w-none">
                 {[...SHOPS, "Ta boulangerie"].map((n, k) => {
                   const me = k === 4;
                   const rank = me ? 4 - s : k + (k >= 4 - s ? 1 : 0);
@@ -905,7 +909,7 @@ function AvisBoost({ price, url }: Props) {
                   );
                 })}
               </ul>
-              <p className="mt-4 text-[14px] [text-shadow:0_1px_12px_#000]">Exemple. Google décide du classement, les avis y contribuent.</p>
+              <p className="mt-4 text-[14px] [text-shadow:0_1px_12px_#000] lg:col-start-2">Exemple. Google décide du classement, les avis y contribuent.</p>
             </Wrap>
           </Bridge>
         )}
@@ -1068,8 +1072,8 @@ function AgendaCoiff({ price, url }: Props) {
               ["Un acompte à la réservation,", "et les lapins disparaissent."],
               ["Un SMS la veille,", "et personne n'oublie."],
               ["Un lien sur Instagram,", "et ton téléphone se tait."],
-            ].map(([a, b]) => (
-              <H2 key={a} em={b}>
+            ].map(([a, b], i) => (
+              <H2 key={a} em={b} className={i === 1 ? "lg:text-right" : ""}>
                 {a}
               </H2>
             ))}
@@ -1404,7 +1408,7 @@ function CoachPlan({ price, url }: Props) {
               </Wrap>
               <Wrap className="absolute inset-x-0 bottom-[20%]">
                 <p className="text-[18px] font-semibold [text-shadow:0_1px_14px_#000]">Semaine {WEEKS[s]}, exemple de suivi</p>
-                <motion.p key={s} initial={{ y: 30, opacity: 0, filter: "blur(16px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.8, ease: EASE }} className="whitespace-nowrap text-[min(37vw,300px)] font-black italic leading-[0.95] tracking-[-0.07em] text-[#c6ff3d] [text-shadow:0_0_90px_rgba(198,255,61,0.5)]">
+                <motion.p key={s} initial={{ y: 30, opacity: 0, filter: "blur(16px)" }} animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.8, ease: EASE }} className="whitespace-nowrap text-[min(37vw,300px)] short:text-[210px] font-black italic leading-[0.95] tracking-[-0.07em] text-[#c6ff3d] [text-shadow:0_0_90px_rgba(198,255,61,0.5)]">
                   {LOADS[s]}
                   <span className="text-[0.32em] tracking-[-0.03em]"> kg</span>
                 </motion.p>
@@ -1584,7 +1588,7 @@ function AnnonceImmo({ price, url }: Props) {
 
       <Act t={B}>
         <section className={PAD}>
-          <Wrap>
+          <Wrap className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
             <H2 em="comprend aussi.">L&apos;acheteur de Londres</H2>
             <TwoLanguages />
           </Wrap>
@@ -1638,7 +1642,7 @@ function TwoLanguages() {
   const [en, setEn] = useState(false);
   const text = en ? "Sun-drenched, with herringbone floors and generous volumes: the living room you can already picture yourself in." : "Baigné de lumière, parquet en chevrons, tout en volumes : le séjour où l'on se voit déjà.";
   return (
-    <div className="mt-10 max-w-3xl">
+    <div className="mt-10 max-w-3xl lg:mt-0">
       <div className="inline-flex rounded-full p-1" style={{ background: t.line }}>
         {["Français", "English"].map((l, i) => (
           <button key={l} type="button" aria-pressed={en === !!i} onClick={() => setEn(!!i)} className="relative min-h-[46px] px-6 text-[17px] font-semibold">
@@ -1649,7 +1653,7 @@ function TwoLanguages() {
           </button>
         ))}
       </div>
-      <p className={`${newsreader.className} mt-7 min-h-[200px] text-[36px] leading-[1.12] tracking-[-0.025em] sm:text-[52px]`}>
+      <p className={`${newsreader.className} mt-7 min-h-[200px] text-[36px] leading-[1.12] tracking-[-0.025em] sm:text-[52px] lg:min-h-[320px] lg:text-[46px]`}>
         <Typed key={text} text={text} speed={14} />
       </p>
     </div>
