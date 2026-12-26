@@ -32,12 +32,17 @@ type Usage = {
   output_tokens: number;
   cache_creation_input_tokens?: number | null;
   cache_read_input_tokens?: number | null;
+  server_tool_use?: { web_search_requests: number } | null;
 };
+
+/** Web search is billed per search, on top of the tokens ($10 per 1,000). */
+const WEB_SEARCH_USD = 0.01;
 
 /** Cost of one response in USD. Thinking tokens are already part of output_tokens. */
 export function costOf(model: string, usage: Usage) {
   const price = PRICES[model] ?? PRICES["claude-opus-5-5"];
   return (
+    (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_USD +
     (usage.input_tokens * price.input +
       usage.output_tokens * price.output +
       (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +

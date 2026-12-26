@@ -156,6 +156,12 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return p.source === "ai" ? "Choisit une idée proposée par l'IA" : "Enregistre sa propre idée";
     case "ideas_generated":
       return p.regenerate ? "Redemande 3 idées à l'IA" : "Demande 3 idées à l'IA";
+    case "library_opened":
+      return `Regarde ${text(p.saas)} dans la bibliothèque`;
+    case "library_idea_used":
+      return `Prend une piste de la bibliothèque (${text(p.saas)})`;
+    case "competitors_searched":
+      return p.ok ? "Analyse ses concurrents" : "Cherche ses concurrents, sans résultat";
     case "tool_chosen":
       return `Choisit ${CODE_TOOLS.find((t) => t.id === p.tool)?.name ?? text(p.tool)} pour coder`;
     case "build_prompt_generated":
@@ -251,6 +257,9 @@ export const ACTION_NAMES: Record<string, string> = {
   access_code_redeemed: "Utilise un code d'accès",
   idea_saved: "Choisit son idée",
   ideas_generated: "Demande 3 idées IA",
+  library_opened: "Regarde un SaaS de la bibliothèque",
+  library_idea_used: "Prend une piste de la bibliothèque",
+  competitors_searched: "Cherche ses concurrents",
   tool_chosen: "Choisit son outil",
   build_prompt_generated: "Génère son plan",
   prompt_copied: "Copie un prompt",
