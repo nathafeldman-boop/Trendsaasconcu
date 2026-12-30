@@ -59,6 +59,12 @@ export default function ConfidentialitePage() {
           </li>
         </ul>
         <p>Nous ne vendons aucune donnée à des tiers.</p>
+        <p>
+          <strong>Sites de nos membres.</strong> Un membre peut brancher son propre site à son espace pour compter ses
+          visites. Nous traitons alors, pour son compte, les pages vues, les boutons cliqués, la provenance, le type
+          d&apos;appareil et le pays, reliés à un identifiant aléatoire : ni nom, ni email, ni adresse IP, ni texte saisi. Ces
+          données sont effacées après 90 jours et ne servent qu&apos;à ce membre.
+        </p>
       </section>
 
       <section>

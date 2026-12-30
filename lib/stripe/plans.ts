@@ -70,7 +70,8 @@ const DEFS: Record<PlanId, PlanDef> = {
     period: "une fois",
     days: null,
     recommended: false,
-    aiCredit: 4,
+    // Paid once, so it must stay cheap every month after.
+    aiCredit: 2,
     summary: "Tout, pour toujours : idée + site + plans + scripts vidéo + coach IA + accompagnement",
   },
   weekly: {
@@ -139,13 +140,13 @@ export const PLAN_TIERS = {
 
 // What each plan unlocks in the member area, and the list the pricing page
 // shows. A null plan (access code, admin) gets everything.
-export type Feature = "idea" | "prompt" | "ideas" | "launch" | "plan30" | "revenue" | "marketing" | "coach" | "support";
+export type Feature = "idea" | "prompt" | "ideas" | "launch" | "plan30" | "revenue" | "stats" | "marketing" | "coach" | "support";
 
 const FEATURES: Record<PlanId, Feature[]> = {
   weekly: ["idea", "prompt"],
-  monthly: ["idea", "prompt", "ideas", "launch", "plan30", "revenue"],
-  quarterly: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "marketing"],
-  lifetime: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "marketing", "coach", "support"],
+  monthly: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "stats"],
+  quarterly: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "stats", "marketing"],
+  lifetime: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "stats", "marketing", "coach", "support"],
 };
 
 export function hasFeature(plan: string | null | undefined, feature: Feature) {
@@ -165,6 +166,7 @@ export const UNLOCKS: { label: string; feature: Feature }[] = [
   { label: "Ton site mis en ligne pour toi (GitHub, Supabase, domaine)", feature: "launch" },
   { label: "Ton plan de lancement, étape par étape", feature: "plan30" },
   { label: "Ton tableau de bord de revenus (Stripe)", feature: "revenue" },
+  { label: "Tes visiteurs en direct : où ils vont, où tu les perds", feature: "stats" },
   { label: "Ton plan marketing et tes scripts vidéo", feature: "marketing" },
   { label: "Un coach IA expert des SaaS, qui connaît ton projet", feature: "coach" },
   { label: "Un accompagnement personnalisé", feature: "support" },

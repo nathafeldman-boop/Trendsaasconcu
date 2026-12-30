@@ -185,6 +185,14 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return p.has_image ? "Envoie une capture au coach IA" : "Écrit au coach IA";
     case "stripe_connected":
       return "Connecte son Stripe";
+    case "stats_site_added":
+      return "Ajoute son site dans Visiteurs";
+    case "stats_connected":
+      return "Son site est branché aux statistiques";
+    case "stats_funnel_saved":
+      return "Enregistre son funnel";
+    case "stats_advice":
+      return "Demande à l'IA quoi corriger sur son site";
     case "stripe_disconnected":
       return "Déconnecte son Stripe";
     case "channel_chosen":
