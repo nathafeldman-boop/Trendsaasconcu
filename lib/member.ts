@@ -7,7 +7,7 @@ export type Member = { status: "checking" | "none" | "member"; plan: string | nu
 
 const NONE: Member = { status: "none", plan: null, admin: false };
 
-async function askMember(): Promise<Member> {
+export async function askMember(): Promise<Member> {
   try {
     const supabase = createClient();
     // Read locally: visitors without an account cost no request.
@@ -19,6 +19,13 @@ async function askMember(): Promise<Member> {
   } catch {
     return NONE;
   }
+}
+
+/** After signing in from the questionnaire: members and admins belong in their space, not in the questions. */
+export async function belongsInSpace() {
+  const slow = new Promise<Member>((resolve) => setTimeout(() => resolve(NONE), 4000));
+  const member = await Promise.race([askMember(), slow]);
+  return member.status === "member" || member.admin;
 }
 
 /**

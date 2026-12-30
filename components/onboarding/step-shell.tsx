@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 
-const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const TYPE_MS = 18;
 
 export type ShellProps = { step: number; total: number; onBack?: () => void };
@@ -130,14 +129,11 @@ export function StepShell({
 
           <div className={cn("w-full", split && "lg:pt-1")}>
             {children ? (
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1, ease: EASE }}
-                className={cn((title || eyebrow) && "mt-[30px]", split && "lg:mt-0")}
+              <div
+                className={cn("motion-safe:animate-step-in", (title || eyebrow) && "mt-[30px]", split && "lg:mt-0")}
               >
                 {children}
-              </motion.div>
+              </div>
             ) : null}
 
             {/* Always on screen: nobody has to scroll down to find "Continuer". */}

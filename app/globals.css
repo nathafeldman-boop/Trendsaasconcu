@@ -37,6 +37,14 @@
   --animate-ray-sway: ray-sway 9s ease-in-out infinite;
   --animate-wire-pulse: wire-pulse 5s linear infinite;
   --animate-sheen: sheen 3.6s ease-in-out infinite;
+  --animate-step-in: step-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(14px);
+  }
 }
 
 @keyframes marquee {

@@ -8,7 +8,18 @@ import { cn } from "@/lib/utils";
 import { AB_TESTS, useVariant } from "@/lib/ab";
 
 /** The landing page's one call to action: into the questionnaire. */
-export function CtaButton({ from, className, size = "lg" }: { from: string; className?: string; size?: "lg" | "sm" }) {
+export function CtaButton({
+  from,
+  className,
+  size = "lg",
+  shortLabel,
+}: {
+  from: string;
+  className?: string;
+  size?: "lg" | "sm";
+  /** Shown instead on phones, where the full label doesn't fit. */
+  shortLabel?: string;
+}) {
   return (
     <Link
       href="/commencer"
@@ -19,7 +30,14 @@ export function CtaButton({ from, className, size = "lg" }: { from: string; clas
         className
       )}
     >
-      {CTA_LABEL}
+      {shortLabel ? (
+        <>
+          <span className="sm:hidden">{shortLabel}</span>
+          <span className="max-sm:hidden">{CTA_LABEL}</span>
+        </>
+      ) : (
+        CTA_LABEL
+      )}
       <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.25} />
     </Link>
   );

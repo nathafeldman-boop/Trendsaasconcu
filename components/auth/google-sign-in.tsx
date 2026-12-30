@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { translateAuthError } from "@/lib/supabase/auth-error";
@@ -117,7 +118,8 @@ export function GoogleSignIn({ next, onSignedIn }: { next: string; onSignedIn?: 
         return;
       }
       // First name from Google + signup/login event, like /auth/callback.
-      await fetch("/api/auth/google", { method: "POST" }).catch(() => undefined);
+      // Not awaited: nobody waits for it, and keepalive lets it outlive this page.
+      void fetch("/api/auth/google", { method: "POST", keepalive: true }).catch(() => undefined);
       const { next: target, onSignedIn: done } = latest.current;
       // Stays "busy" from here: either the parent moves on or the page changes.
       if (done) await done();
@@ -217,6 +219,16 @@ export function GoogleSignIn({ next, onSignedIn }: { next: string; onSignedIn?: 
           )}
         </div>
       )}
+      {/* In <body>: the questionnaire's screens are transformed, which would trap a fixed element. */}
+      {busy &&
+        mode !== "redirect" &&
+        createPortal(
+          <div role="status" className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-canvas px-6 text-center">
+            <Loader2 className="size-7 animate-spin text-accent" />
+            <p className="font-display text-[22px] font-semibold text-ink">Connexion en cours…</p>
+          </div>,
+          document.body
+        )}
       {error && <p className="mt-3 font-body text-[13px] leading-relaxed text-red-400">{error}</p>}
       <div className="my-6 flex items-center gap-4">
         <div className="h-px flex-1 bg-ink/10" />

@@ -10,6 +10,7 @@ import { translateAuthError } from "@/lib/supabase/auth-error";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { track } from "@/lib/analytics/track";
 import { checkoutExtras } from "@/lib/checkout-choices";
+import { belongsInSpace } from "@/lib/member";
 
 export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
   const searchParams = useSearchParams();
@@ -63,7 +64,8 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
     // still be holding another route's render from whoever was signed in
     // before this login, and router.refresh() alone only clears the cache
     // for the current route, not others already visited in this tab.
-    window.location.assign(next || "/espace");
+    const target = next === "/commencer" && (await belongsInSpace()) ? "/espace" : next || "/espace";
+    window.location.assign(target);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

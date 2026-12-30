@@ -356,7 +356,7 @@ export function DiagnosisScreen({ shell, onNext }: StoryProps) {
   );
 }
 
-export function AccountScreen({ shell, onDone }: { shell: ShellProps; onDone: () => void }) {
+export function AccountScreen({ shell, onDone }: { shell: ShellProps; onDone: () => void | Promise<void> }) {
   return (
     <StepShell
       {...shell}

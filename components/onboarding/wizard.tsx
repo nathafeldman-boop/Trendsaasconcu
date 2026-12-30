@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/analytics/track";
-import { useMember } from "@/lib/member";
+import { belongsInSpace, useMember } from "@/lib/member";
 import { STEPS, getSequence, type Answers, type Step } from "@/components/onboarding/funnel";
 import { MessageScreen, MultiScreen, ScaleScreen, SingleScreen, SliderScreen, TextScreen, UrlScreen } from "@/components/onboarding/question-screens";
 import {
@@ -76,12 +75,6 @@ function resolveIndex(stepId: string, sequence: Step[]) {
   const after = sequence.findIndex((s) => STEPS.indexOf(s) > order);
   return after === -1 ? sequence.length - 1 : after;
 }
-
-const stepTransition = {
-  initial: { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] as const } },
-  exit: { opacity: 0, y: -10, transition: { duration: 0.12, ease: "easeIn" as const } },
-};
 
 export function OnboardingWizard() {
   const [stepId, setStepId] = useState(() => readStoredState().stepId);
@@ -235,7 +228,15 @@ export function OnboardingWizard() {
         return (
           <AccountScreen
             shell={shell}
-            onDone={() => {
+            onDone={async () => {
+              // An older account may be a member's: their space, not the next question.
+              const { data } = (await createClient()?.auth.getSession()) ?? { data: { session: null } };
+              const created = data.session?.user.created_at;
+              const older = created ? Date.now() - new Date(created).getTime() > 2 * 60 * 1000 : false;
+              if (older && (await belongsInSpace())) {
+                window.location.replace("/espace");
+                return;
+              }
               // Signed in now: the sequence drops this step, and resolveIndex
               // lands on the one right after it.
               setSignedIn(true);
@@ -271,10 +272,10 @@ export function OnboardingWizard() {
   }
 
   return (
-    <AnimatePresence mode="wait">
-      <motion.div key={step.id} {...stepTransition}>
-        {renderStep()}
-      </motion.div>
-    </AnimatePresence>
+    // A CSS entrance, never fully transparent: coming back from Google's window,
+    // a phone can hold script animations and leave the new screen black.
+    <div key={step.id} className="motion-safe:animate-step-in">
+      {renderStep()}
+    </div>
   );
 }
