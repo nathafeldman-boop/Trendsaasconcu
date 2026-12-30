@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { RELANCE_COUPON } from "@/lib/stripe/email-offer";
+import { FAILED_PAYMENT_COUPON, RELANCE_COUPON } from "@/lib/stripe/email-offer";
 import { paywallRelanceEmail } from "@/lib/email/paywall-relance";
 import { sendEmail } from "@/lib/email/send";
 
@@ -33,7 +33,7 @@ export async function GET() {
     const expiresAt = new Date(Date.now() + VALID_MS);
     const { data: link, error: linkError } = await admin
       .from("email_offer_links")
-      .insert({ user_id: c.user_id, campaign: c.kind === "failed" ? "payment_failed" : "paywall_relance", coupon: RELANCE_COUPON, expires_at: expiresAt.toISOString() })
+      .insert({ user_id: c.user_id, campaign: c.kind === "failed" ? "payment_failed" : "paywall_relance", coupon: c.kind === "failed" ? FAILED_PAYMENT_COUPON : RELANCE_COUPON, expires_at: expiresAt.toISOString() })
       .select("token")
       .single();
     if (linkError || !link) {
@@ -140,27 +140,31 @@ async function findCandidates(admin: Admin) {
     .map((p) => ({ user_id: p.id as string, email: p.email as string, first_name: (p.first_name as string | null) ?? null, kind: "left" as const }));
 }
 
+/** Refused as stolen or fraudulent: no discount to try again with. */
+const FRAUD_REASONS = ["stolen_card", "lost_card", "pickup_card", "fraudulent"];
+
 /**
- * A payment failed (card refused, bank not validated) 20 minutes to 24 h ago,
- * and they still haven't paid: -20 % for 48 h. Not if they already hold a
- * valid link, or got one in the last 3 days.
+ * A payment failed (card refused, not enough money, bank not validated)
+ * 5 minutes to 24 h ago, and they still haven't paid: -30 % for 48 h, even to
+ * someone holding a -20 % link. Not twice in 3 days. The 5 minutes let a second
+ * card go through at the full price.
  */
 async function findFailedPayers(admin: Admin) {
   const now = Date.now();
   const { data: failed, error } = await admin
     .from("events")
-    .select("user_id, created_at")
+    .select("user_id, created_at, props")
     .eq("name", "payment_failed")
     .gte("created_at", new Date(now - 24 * 60 * 60 * 1000).toISOString())
-    .lte("created_at", new Date(now - 20 * 60 * 1000).toISOString())
+    .lte("created_at", new Date(now - 5 * 60 * 1000).toISOString())
     .limit(1000);
   if (error) throw new Error(error.message);
-  const ids = [...new Set((failed ?? []).map((r) => r.user_id as string).filter(Boolean))];
+  const ids = [...new Set((failed ?? []).filter((r) => !FRAUD_REASONS.includes(String((r.props as { reason?: string } | null)?.reason))).map((r) => r.user_id as string).filter(Boolean))];
   if (ids.length === 0) return [];
 
   const [{ data: profiles, error: e1 }, { data: links, error: e2 }] = await Promise.all([
     admin.from("profiles").select("id, email, first_name, has_access, is_admin, stripe_subscription_id").in("id", ids),
-    admin.from("email_offer_links").select("user_id, created_at, expires_at").in("user_id", ids),
+    admin.from("email_offer_links").select("user_id, created_at, expires_at").eq("coupon", FAILED_PAYMENT_COUPON).in("user_id", ids),
   ]);
   if (e1 || e2) throw new Error((e1 ?? e2)!.message);
   const recent = new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString();

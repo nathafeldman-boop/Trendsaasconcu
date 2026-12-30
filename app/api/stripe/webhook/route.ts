@@ -71,8 +71,8 @@ export async function POST(request: Request) {
     );
   }
 
-  // A card refused (or a bank that didn't validate): logged for the -20 %
-  // email that app/api/checkout/relance sends 20 minutes later if they still
+  // A card refused (or a bank that didn't validate): logged for the -30 %
+  // email that app/api/checkout/relance sends minutes later if they still
   // haven't paid. Only SaaSFounder customers (the account is shared).
   if (event.type === "payment_intent.payment_failed") {
     const intent = event.data.object as Stripe.PaymentIntent;

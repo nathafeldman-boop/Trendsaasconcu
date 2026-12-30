@@ -1,8 +1,8 @@
 // The automatic paywall reminder (app/api/checkout/relance): one email, one
 // hour after someone left the plans page without paying, with -20 % for 48 h.
-// Each button opens Stripe with the discount already applied.
+// A refused payment gets -30 % instead. Each button opens Stripe with the discount already applied.
 
-import { emailOfferPrice, type EMAIL_OFFER_PLANS } from "@/lib/stripe/email-offer";
+import { couponPercent, emailOfferPrice, FAILED_PAYMENT_COUPON, RELANCE_COUPON, type EMAIL_OFFER_PLANS } from "@/lib/stripe/email-offer";
 
 const BASE = "https://www.saasfounder.eu/api/checkout/offre";
 
@@ -18,24 +18,25 @@ function esc(value: string) {
 
 export function paywallRelanceEmail(firstName: string | null, token: string, expiresAt: Date, kind: "left" | "failed" | "campaign" = "left") {
   const failed = kind === "failed";
+  const percent = couponPercent(failed ? FAILED_PAYMENT_COUPON : RELANCE_COUPON);
   const raw = (firstName ?? "").trim().split(" ")[0];
   const name = /^[A-Za-zÀ-ÿ'’-]{2,20}$/.test(raw) ? raw[0].toUpperCase() + raw.slice(1).toLowerCase() : "";
   const hi = name ? `Salut ${name},` : "Salut,";
   const until = deadline(expiresAt);
   const link = (plan: string) => `${BASE}?t=${token}&plan=${plan}`;
   const offer = (plan: (typeof EMAIL_OFFER_PLANS)[number]) => {
-    const { label, before, now } = emailOfferPrice(plan);
+    const { label, before, now } = emailOfferPrice(plan, percent);
     return `${label} · ${now} au lieu de ${before}`;
   };
   const button = (plan: string, label: string, dark: boolean) =>
     `<tr><td bgcolor="${dark ? "#111111" : "#f4f4f5"}" style="background-color:${dark ? "#111111" : "#f4f4f5"};border-radius:10px;text-align:center"><a href="${link(plan)}" style="display:block;padding-top:15px;padding-bottom:15px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;color:${dark ? "#ffffff" : "#111111"};font-weight:bold;text-decoration:none">${label}</a></td></tr><tr><td style="height:10px;font-size:1px;line-height:1px">&nbsp;</td></tr>`;
   const p = (text: string) => `<p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#111111">${text}</p>`;
 
-  const subject = kind === "campaign" ? "🎁 -20 % pour lancer ton SaaS, pendant 48 h" : failed ? "🎁 Ton paiement n'est pas passé : -20 % pour toi, 48 h" : "🎁 -20 % pour toi, pendant 48 h";
+  const subject = kind === "campaign" ? "🎁 -20 % pour lancer ton SaaS, pendant 48 h" : failed ? `🎁 Ton paiement n'est pas passé : -${percent} % pour toi, 48 h` : "🎁 -20 % pour toi, pendant 48 h";
   const intro = kind === "campaign"
     ? "Tu t'es inscrit sur SaaSFounder, mais tu n'as pas encore lancé ton SaaS. Pour bien commencer l'année : <b>-20 % sur toutes les offres</b>. Ton idée, ton site et, à partir de la formule 1 mois, ta nouvelle page Visiteurs : tu vois en direct qui vient sur ton SaaS et où tu perds les gens."
     : failed
-    ? "On a vu que ton paiement n'est pas passé. Pour t'aider à te lancer : <b>-20 % sur toutes les offres SaaSFounder</b>."
+    ? `On a vu que ton paiement n'est pas passé, ça arrive. Pour t'aider à te lancer, on baisse le prix : <b>-${percent} % sur toutes les offres SaaSFounder</b>.`
     : "Tu es allé jusqu'à la page des formules, mais tu ne t'es pas lancé. Pour t'aider à passer le cap : <b>-20 % sur toutes les offres SaaSFounder</b>.";
   const tip = "💡 Si ta carte bloque : valide le paiement dans l'appli de ta banque, ou paie avec <b>PayPal</b> (bouton jaune en haut de la page de paiement).";
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body style="margin:0;padding:0;background-color:#f4f4f5">

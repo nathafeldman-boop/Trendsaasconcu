@@ -9,18 +9,19 @@ import { euros, planFor } from "@/lib/stripe/plans";
 /** The Stripe coupons (-20 %, first payment): the Dec 13 email, and the automatic paywall reminder (no end date: each link lasts 48 h). */
 export const EMAIL_OFFER_COUPON = "SF_EMAIL20_DEC13";
 export const RELANCE_COUPON = "SF_RELANCE20";
-/** -30 % for New Year, given by hand to someone who found the price too high. */
+/** -30 %, no end date: New Year by hand, then every refused payment (app/api/checkout/relance). */
 export const NEW_YEAR_COUPON = "SF_NOUVELAN30";
+export const FAILED_PAYMENT_COUPON = NEW_YEAR_COUPON;
 /** What the coupon takes off, for the text on the payment page. */
 export function couponPercent(coupon: string) {
   return coupon === NEW_YEAR_COUPON ? 30 : 20;
 }
 export const EMAIL_OFFER_PLANS = ["weekly", "monthly", "quarterly", "lifetime"] as const;
 
-/** What a plan costs through the link: the welcome price minus 20 %. */
-export function emailOfferPrice(id: (typeof EMAIL_OFFER_PLANS)[number]) {
+/** What a plan costs through the link: the welcome price minus the coupon. */
+export function emailOfferPrice(id: (typeof EMAIL_OFFER_PLANS)[number], percent = 20) {
   const plan = planFor(id, "launch");
-  return { label: plan.label, before: plan.price, now: euros(Math.round(plan.amountCents * 0.8)) };
+  return { label: plan.label, before: plan.price, now: euros(Math.round((plan.amountCents * (100 - percent)) / 100)) };
 }
 
 /** The account a token was issued for, if it exists and hasn't expired. */
