@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion } from "framer-motion";
 import { ArrowLeft, Bot, CalendarDays, CalendarRange, Check, Flame, Hand, Landmark, Loader2, Rocket, RotateCcw, Zap } from "lucide-react";
-import { potential } from "@/components/onboarding/funnel";
 import { cn } from "@/lib/utils";
 import { SaasLanding } from "@/components/simulation/landing-pages";
 
@@ -384,7 +383,7 @@ function PotentialScreen({
   answers: Record<string, string>;
   onNext: () => void;
 }) {
-  const result = potential({ revenueGoal: goal, found_idea: JSON.stringify({ title: idea.title, price_per_month: price }) } as never);
+  const result = potential(goal, price);
   const sale = firstSale(answers.deadline);
   const checks = [
     `Ton objectif : ${eur(goal)} par mois`,
@@ -408,6 +407,17 @@ function PotentialScreen({
     onNext,
   };
   return analysed ? <RadarResult d={d} /> : <RadarAnalysis d={d} onDone={finish} />;
+}
+
+/**
+ * Always above their goal (5 000 € → 13 000 €, 50 000 € → 56 000 €), with the
+ * customers it takes at their idea's price. A scenario, labelled so on screen.
+ */
+function potential(target: number, price: number) {
+  const goal = target || 3000;
+  const extra = Math.min(9000, Math.max(4000, 8000 - ((goal - 5000) * 2000) / 45000));
+  const amount = Math.max(goal + 1000, Math.ceil(Math.min(goal + extra, goal * 2.6) / 1000) * 1000);
+  return { goal, amount, price, customers: Math.ceil(amount / price) };
 }
 
 /* ───────────────────────── potential: radar show ───────────────────────── */

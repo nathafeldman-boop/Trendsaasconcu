@@ -106,15 +106,26 @@
   --font-mono: var(--font-mono);
 }
 
-/* Black and white: the questionnaire (/commencer) uses white instead of the
-   accent color, like the landing page. */
-.theme-mono {
-  --color-accent: #f4f4f5;
-  --color-accent-light: #ffffff;
-  --color-accent-deep: #a1a1aa;
+/* The questionnaire (/commencer) and the pricing page: near-black with a
+   blue-grey accent (components/onboarding/theme.ts for the fonts). */
+.theme-onboarding {
+  --color-canvas: #0a0a0d;
+  --color-canvas-raised: #15161b;
+  --color-ink: #eef0f3;
+  --color-ink-muted: #9ba1ad;
+  --color-ink-faint: #7d8390;
+  --color-accent: #aeb9cc;
+  --color-accent-light: #d6dde8;
+  --color-accent-deep: #78828f;
+  --color-success: #32d74b;
+  color: var(--color-ink);
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(174, 185, 204, 0.1), transparent 62%),
+    radial-gradient(760px 480px at 92% 4%, rgba(90, 120, 200, 0.08), transparent 60%), #0a0a0d;
 }
-.theme-mono ::selection {
-  background: rgba(255, 255, 255, 0.25);
+.theme-onboarding ::selection {
+  background: #aeb9cc;
+  color: #0a0b0f;
 }
 
 html {

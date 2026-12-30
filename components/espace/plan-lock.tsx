@@ -17,7 +17,7 @@ export function PlanLock({ feature }: { feature: Feature }) {
         {plan.label}, tu le débloques tout de suite ; ton abonnement actuel s&apos;arrête à la fin de sa période.
       </p>
       <Link
-        href="/tarifs"
+        href={`/tarifs?plan=${plan.id}`}
         className="mt-6 inline-flex h-11 items-center rounded-full bg-accent px-6 font-body text-[14px] font-semibold text-canvas transition-transform hover:scale-[1.02]"
       >
         Voir les formules

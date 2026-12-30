@@ -1,35 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { Check, Fingerprint } from "lucide-react";
-import { StepShell } from "@/components/onboarding/step-shell";
-import type { ShellProps } from "@/components/onboarding/funnel-screens";
-import type { Answers } from "@/components/onboarding/funnel";
+import { StepShell, type ShellProps } from "@/components/onboarding/step-shell";
 
-// Right before the plans: they read what they commit to, then hold their
+// Right before the plans: they make themselves a promise, then hold their
 // finger on the print until the ring fills. Letting go early resets it.
 
 const HOLD_MS = 1800;
 const RING = 2 * Math.PI * 62;
 
-const DEADLINES: Record<string, string> = {
-  aujourdhui: "aujourd'hui",
-  semaine: "cette semaine",
-  "2semaines": "d'ici 2 semaines",
-  mois: "dans le mois",
-  "3mois": "d'ici 3 mois",
-};
-
-export function CommitScreen({ shell, answers, onNext }: { shell: ShellProps; answers: Answers; onNext: () => void }) {
-  const deadline = DEADLINES[String(answers.deadline ?? "")];
-
-  const promises = [
-    "Je me promets de ne plus abandonner mes projets en cours de route.",
-    "Je vais au bout de ce que je commence.",
-    deadline ? `Je me donne les moyens de réussir, et je vise ma première vente ${deadline}.` : "Je me donne les moyens de réussir.",
-  ];
-
+export function CommitScreen({ shell, onNext }: { shell: ShellProps; onNext: () => void }) {
   const [progress, setProgress] = useState(0);
   const [done, setDone] = useState(false);
   const start = useRef<number | null>(null);
@@ -56,6 +37,11 @@ export function CommitScreen({ shell, answers, onNext }: { shell: ShellProps; an
   function press(e: React.PointerEvent) {
     if (done) return;
     e.preventDefault();
+    begin();
+  }
+
+  function begin() {
+    if (start.current !== null) return;
     navigator.vibrate?.(15);
     start.current = performance.now();
     frame.current = requestAnimationFrame(tick);
@@ -69,61 +55,62 @@ export function CommitScreen({ shell, answers, onNext }: { shell: ShellProps; an
   }
 
   return (
-    <StepShell {...shell} eyebrow="Ton engagement" title="Engage-toi envers toi-même.">
-      <ul className="-mt-2 flex flex-col gap-2">
-        {promises.map((text, i) => (
-          <motion.li
-            key={text}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 + i * 0.15, duration: 0.4 }}
-            className="glass-panel flex items-start gap-3 rounded-[14px] px-4 py-2.5"
-          >
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-canvas">
-              <Check className="size-3" strokeWidth={3} />
-            </span>
-            <span className="font-body text-[15px] leading-snug text-ink">{text}</span>
-          </motion.li>
-        ))}
-      </ul>
-
-      <div className="mt-5 flex flex-col items-center">
-        <p className="mb-3 font-body text-[14px] text-ink-muted">
-          {done ? "C'est signé. On y va." : progress > 0 ? "Continue d'appuyer…" : "Maintiens ton doigt sur l'empreinte pour t'engager"}
-        </p>
-        <button
-          type="button"
-          aria-label="Maintiens pour t'engager"
-          onPointerDown={press}
-          onPointerUp={release}
-          onPointerLeave={release}
-          onPointerCancel={release}
-          onContextMenu={(e) => e.preventDefault()}
-          className="relative flex size-32 touch-none select-none items-center justify-center rounded-full [-webkit-touch-callout:none]"
-        >
-          <svg className="absolute inset-0 -rotate-90" viewBox="0 0 136 136" aria-hidden>
-            <circle cx="68" cy="68" r="62" fill="none" strokeWidth="5" className="stroke-ink/10" />
-            <circle
-              cx="68"
-              cy="68"
-              r="62"
-              fill="none"
-              strokeWidth="5"
-              strokeLinecap="round"
-              className="stroke-accent"
-              strokeDasharray={RING}
-              strokeDashoffset={RING * (1 - progress)}
+    <StepShell {...shell} layout="center" eyebrow="Ta promesse" title={<>Avant d&apos;aller plus loin,</>} soft="fais-toi une promesse.">
+      <blockquote className="mx-auto -mt-2 max-w-[34ch] text-balance font-display text-[17px] font-medium leading-[1.4] tracking-[-0.02em] text-ink-muted lg:text-[21px]">
+        « Je me promets de ne plus abandonner mes projets en cours de route. D&apos;aller au bout de ce que je commence. Et de me donner les moyens
+        de réussir. »
+      </blockquote>
+      <p className="mx-auto mt-3 max-w-[62ch] select-none text-balance font-body text-[13px] leading-[1.5] text-ink-faint">
+        Tu ne t&apos;engages envers personne&nbsp;: c&apos;est une promesse que tu te fais <strong className="font-semibold text-ink-muted">à toi-même</strong>. Ni
+        contrat, ni signature, ni obligation.
+      </p>
+      <button
+        type="button"
+        aria-label="Reste appuyé pour continuer"
+        onPointerDown={press}
+        onPointerUp={release}
+        onPointerLeave={release}
+        onPointerCancel={release}
+        onKeyDown={(e) => {
+          if ((e.key !== "Enter" && e.key !== " ") || e.repeat || done) return;
+          e.preventDefault();
+          begin();
+        }}
+        onKeyUp={release}
+        onContextMenu={(e) => e.preventDefault()}
+        className="relative mx-auto mt-[26px] flex size-[132px] touch-none select-none items-center justify-center rounded-full [-webkit-touch-callout:none]"
+      >
+        <svg className="absolute inset-0 -rotate-90" viewBox="0 0 136 136" aria-hidden>
+          <circle cx="68" cy="68" r="62" fill="none" strokeWidth="3" className="stroke-white/[0.13]" />
+          <circle
+            cx="68"
+            cy="68"
+            r="62"
+            fill="none"
+            strokeWidth="3"
+            strokeLinecap="round"
+            className="stroke-accent"
+            strokeDasharray={RING}
+            strokeDashoffset={RING * (1 - progress)}
+          />
+        </svg>
+        {done ? (
+          <Check className="size-14 text-accent" strokeWidth={2.5} />
+        ) : (
+          <span className="relative">
+            <Fingerprint className="size-[68px] text-ink-faint" strokeWidth={1.5} />
+            <Fingerprint
+              aria-hidden
+              className="absolute inset-0 size-[68px] text-accent-light"
+              strokeWidth={1.5}
+              style={{ clipPath: `inset(${(1 - progress) * 100}% 0 0 0)` }}
             />
-          </svg>
-          <motion.span
-            animate={done ? { scale: [1, 1.15, 1] } : progress > 0 ? { scale: 0.94 } : { scale: [1, 1.04, 1] }}
-            transition={done || progress > 0 ? { duration: 0.35 } : { duration: 1.8, repeat: Infinity }}
-            className={`flex size-[88px] items-center justify-center rounded-full ${done ? "bg-accent text-canvas" : "bg-accent/10 text-accent"}`}
-          >
-            {done ? <Check className="size-12" strokeWidth={3} /> : <Fingerprint className="size-12" strokeWidth={1.5} />}
-          </motion.span>
-        </button>
-      </div>
+          </span>
+        )}
+      </button>
+      <p className="mt-[18px] select-none font-mono text-[11px] uppercase tracking-[0.16em] text-ink-faint">
+        {done ? "Promesse faite" : "Reste appuyé pour continuer"}
+      </p>
     </StepShell>
   );
 }

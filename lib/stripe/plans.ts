@@ -93,6 +93,19 @@ export const OFFER_MS = OFFER_MINUTES * 60_000;
 /** What the lifetime plan costs in the offer shown before leaving the page. */
 export const EXIT_OFFER_CENTS = 10000;
 
+/** From the smallest plan to the biggest. */
+const PLAN_ORDER: PlanId[] = ["weekly", "monthly", "quarterly", "lifetime"];
+
+/**
+ * Whether a member on `current` gains something by buying `wanted`. Never the
+ * plan they have, nor a smaller one: they'd pay twice for the same access. A
+ * member without a plan (access code) already has everything.
+ */
+export function isUpgrade(current: string | null | undefined, wanted: PlanId) {
+  if (!current || !isPlanId(current)) return false;
+  return PLAN_ORDER.indexOf(wanted) > PLAN_ORDER.indexOf(current);
+}
+
 export const CARD_PLAN_IDS = ["monthly", "quarterly", "lifetime"] as const;
 export const DEFAULT_PLAN: PlanId = "quarterly";
 

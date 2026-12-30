@@ -1,31 +1,30 @@
 "use client";
 
-import { BeforeAfterScreen, RoadmapScreen, TrustScreen } from "@/components/onboarding/trust-screens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { track } from "@/lib/analytics/track";
+import { useMember } from "@/lib/member";
 import { STEPS, getSequence, type Answers, type Step } from "@/components/onboarding/funnel";
+import { MessageScreen, MultiScreen, ScaleScreen, SingleScreen, SliderScreen, TextScreen, UrlScreen } from "@/components/onboarding/question-screens";
 import {
   AccountScreen,
   AnalysisScreen,
+  BeforeAfterScreen,
+  CapScreen,
+  DiagnosisScreen,
+  GuaranteeScreen,
   LoadingScreen,
-  MessageScreen,
-  MultiScreen,
-  PlansScreen,
+  ProjectionScreen,
+  RoadmapScreen,
   Saas101Screen,
-  ScaleScreen,
-  SingleScreen,
-  SliderScreen,
-  TextScreen,
-  UrlScreen,
-} from "@/components/onboarding/funnel-screens";
-import { IdeaReadyScreen } from "@/components/onboarding/idea-reveal";
-import { BuildScreen } from "@/components/onboarding/build-screen";
-import { ValueScreen } from "@/components/onboarding/value-screen";
+  TrustScreen,
+} from "@/components/onboarding/story-screens";
 import { CommitScreen } from "@/components/onboarding/commit-screen";
-import { PhoneScreen, PotentialScreen, ProjectionScreen, DiagnosisScreen } from "@/components/onboarding/potential-screen";
-import { ideaToText, readFoundIdea } from "@/lib/onboarding/found-idea";
+import { PlansScreen } from "@/components/onboarding/plans-screen";
+import { FOUND_IDEA_KEY, ideaToText, readFoundIdea } from "@/lib/onboarding/found-idea";
+import { requestIdea } from "@/lib/onboarding/idea-request";
 
 // v2: the funnel was rebuilt (different questions and order), so answers and
 // positions saved by the previous version are deliberately not reused.
@@ -41,6 +40,7 @@ const PAST_STEPS: Record<string, string> = {
   potential: "living",
   build: "living",
   value: "commit",
+  idea: "method",
   coachChat: "guarantee",
   planBuild: "guarantee",
 };
@@ -87,6 +87,12 @@ export function OnboardingWizard() {
   const [stepId, setStepId] = useState(() => readStoredState().stepId);
   const [answers, setAnswers] = useState<Answers>(() => readStoredState().answers);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  // Paid already (even a second ago): their space, never the plans again.
+  const member = useMember();
+  const leaving = member.status === "member" && !member.admin;
+  useEffect(() => {
+    if (leaving) window.location.replace("/espace");
+  }, [leaving]);
 
   // Who's here: decides whether the signup step shows.
   useEffect(() => {
@@ -124,11 +130,23 @@ export function OnboardingWizard() {
     });
   }, [step.id, answers, index, sequence.length]);
 
-  // The idea revealed before signup becomes the member's idea once the
-  // account exists (signup here, or back from Google). Never overwrites an
-  // idea a returning member already has.
-  const ideaSaved = useRef(false);
+  // Their idea is found in the background once we know who they want to sell
+  // to: it waits in their space, without a screen of its own here.
   const foundIdea = typeof answers.found_idea === "string" ? answers.found_idea : null;
+  const ideaAsked = useRef(false);
+  useEffect(() => {
+    if (!signedIn || leaving || foundIdea || !answers.audience || step.id === "audience" || ideaAsked.current) return;
+    ideaAsked.current = true;
+    void requestIdea(answers).then((result) => {
+      if (!result) return;
+      setAnswers((current) => (current.found_idea ? current : { ...current, [FOUND_IDEA_KEY]: JSON.stringify(result.idea) }));
+      track("idea_found", { source: result.source });
+    });
+  }, [signedIn, leaving, foundIdea, answers, step.id]);
+
+  // That idea the member's idea in their account. Never overwrites
+  // one they already have.
+  const ideaSaved = useRef(false);
   useEffect(() => {
     if (!signedIn || !foundIdea || ideaSaved.current) return;
     const idea = readFoundIdea({ found_idea: foundIdea });
@@ -188,38 +206,35 @@ export function OnboardingWizard() {
   function renderStep() {
     switch (step.type) {
       case "single":
-        return <SingleScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
+        return <SingleScreen shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "multi":
-        return <MultiScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
+        return <MultiScreen shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "scale":
         return <ScaleScreen shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "slider":
         return <SliderScreen shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "text":
-        return <TextScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
+        return <TextScreen shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "url":
-        return <UrlScreen key={step.id} shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
+        return <UrlScreen shell={shell} step={step} answers={answers} onAnswer={answer} onNext={goNext} />;
       case "message":
         return <MessageScreen shell={shell} step={step} onNext={next} />;
       case "saas101":
         return <Saas101Screen shell={shell} onNext={next} />;
       case "trust":
         return <TrustScreen shell={shell} onNext={next} />;
-      case "roadmap":
-        return <RoadmapScreen shell={shell} onNext={next} />;
-      case "beforeAfter":
-        return <BeforeAfterScreen shell={shell} onNext={next} />;
       case "analysis":
         return <AnalysisScreen shell={shell} answers={answers} onNext={next} />;
       case "loading":
         return <LoadingScreen shell={shell} answers={answers} onAnswer={answer} onNext={goNext} />;
-      case "idea":
-        return <IdeaReadyScreen shell={shell} answers={answers} onAnswer={answer} onNext={goNext} />;
+      case "projection":
+        return <ProjectionScreen shell={shell} answers={answers} onNext={next} />;
+      case "diagnosis":
+        return <DiagnosisScreen shell={shell} onNext={next} />;
       case "account":
         return (
           <AccountScreen
             shell={shell}
-            answers={answers}
             onDone={() => {
               // Signed in now: the sequence drops this step, and resolveIndex
               // lands on the one right after it.
@@ -228,23 +243,31 @@ export function OnboardingWizard() {
             }}
           />
         );
-      case "projection":
-        return <ProjectionScreen shell={shell} answers={answers} onNext={next} />;
-      case "diagnosis":
-        return <DiagnosisScreen shell={shell} answers={answers} onNext={next} />;
-      case "potential":
-        return <PotentialScreen shell={shell} answers={answers} onNext={next} />;
-      case "phone":
-        return <PhoneScreen shell={shell} answers={answers} onNext={next} />;
-      case "build":
-        return <BuildScreen shell={shell} answers={answers} onNext={next} />;
-      case "value":
-        return <ValueScreen shell={shell} answers={answers} onNext={next} />;
+      case "beforeAfter":
+        return <BeforeAfterScreen shell={shell} onNext={next} />;
+      case "cap":
+        return <CapScreen shell={shell} onNext={next} />;
+      case "roadmap":
+        return <RoadmapScreen shell={shell} onNext={next} />;
       case "commit":
-        return <CommitScreen shell={shell} answers={answers} onNext={next} />;
+        return <CommitScreen shell={shell} onNext={next} />;
+      case "guarantee":
+        return <GuaranteeScreen shell={shell} onNext={next} />;
       case "plans":
-        return <PlansScreen shell={shell} answers={answers} />;
+        return <PlansScreen shell={shell} />;
     }
+  }
+
+  if (leaving) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <Loader2 className="size-6 animate-spin text-accent" />
+        <p className="font-display text-[22px] font-semibold text-ink">Tu es déjà membre. On ouvre ton espace…</p>
+        <a href="/espace" className="font-body text-[14px] text-ink-muted underline underline-offset-2">
+          Ouvrir mon espace
+        </a>
+      </div>
+    );
   }
 
   return (

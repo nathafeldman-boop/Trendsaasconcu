@@ -5,22 +5,27 @@ import { preconnect } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CreditCard, Loader2, Lock, ShieldCheck, Smartphone, Sparkles, Wallet, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, CreditCard, Loader2, ShieldCheck, Smartphone, Wallet, X } from "lucide-react";
+import { GoButton } from "@/components/onboarding/go-button";
+import { StepTitle } from "@/components/onboarding/step-shell";
+import { ReviewList } from "@/components/onboarding/testimonials";
 import {
   DEFAULT_PLAN,
   EXIT_OFFER_CENTS,
-  OFFER_MS,
   PLAN_TIERS,
   UNLOCKS,
   availability,
   euros,
+  isPlanId,
+  isUpgrade,
   planFor,
+  type Plan,
   type PlanId,
   type PriceTier,
 } from "@/lib/stripe/plans";
 import { startOffer, syncOffer, useNow, useOfferDeadline } from "@/lib/offer";
 import { checkoutExtras, setChoice, useChoice } from "@/lib/checkout-choices";
+import { useMember, type Member } from "@/lib/member";
 import { whatsappLink } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -61,11 +66,18 @@ function useCancelledPayment() {
   );
 }
 
-/** ?offre=noel (the Christmas e-mail and DMs), until 24 December included. */
-function useChristmasOffer() {
+/** Apple Pay set up on this device, in a browser that offers it. */
+function useApplePay() {
   return useSyncExternalStore(
     noSubscribe,
-    () => new URLSearchParams(window.location.search).get("offre") === "noel" && Date.now() < Date.parse("2026-12-25T00:00:00+01:00"),
+    () => {
+      try {
+        const session = (window as { ApplePaySession?: { canMakePayments(): boolean } }).ApplePaySession;
+        return Boolean(session?.canMakePayments());
+      } catch {
+        return false;
+      }
+    },
     () => false
   );
 }
@@ -73,36 +85,30 @@ function useChristmasOffer() {
 function OfferBanner({ remaining }: { remaining: number }) {
   if (remaining <= 0) {
     return (
-      <div className="rounded-xl border border-ink/12 bg-ink/[0.03] px-4 py-3 text-center font-body text-[13px] leading-relaxed text-ink-muted">
-        <span className="font-medium text-ink">Ton prix de bienvenue a expiré.</span> Ce sont maintenant les tarifs en vigueur pour toi.
-      </div>
+      <div className="rounded-[12px] border border-white/[0.13] px-4 py-3 font-body text-[14px] text-ink-muted">Réduction expirée — tarif normal appliqué</div>
     );
   }
   const lastMinute = remaining <= 60_000;
-  const tone = lastMinute ? "text-red-400" : "text-amber-300";
   return (
-    <div className={cn("overflow-hidden rounded-xl border bg-amber-400/[0.07]", lastMinute ? "border-red-400/50" : "border-amber-400/40")}>
-      <div className="flex items-center gap-4 px-4 py-3.5">
-        <div className="flex flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
-          <p className={cn("font-display text-[19px] font-semibold leading-tight", tone)}>Prix de bienvenue</p>
-          <p className="font-body text-[13px] leading-snug text-ink-muted">réservé 10 minutes</p>
-        </div>
-        <p
-          role="timer"
-          aria-label="Temps restant avant la fin du prix de bienvenue"
-          className={cn("font-mono text-[22px] font-semibold tabular-nums", tone)}
-        >
-          {formatCountdown(remaining)}
-        </p>
-      </div>
-      <div className="h-0.5 bg-ink/10">
-        <div
-          className={cn("h-full transition-[width] duration-1000 ease-linear", lastMinute ? "bg-red-400" : "bg-amber-300")}
-          style={{ width: `${Math.min(100, (remaining / OFFER_MS) * 100)}%` }}
-        />
-      </div>
+    <div className="flex items-center gap-3 rounded-[12px] border border-accent bg-accent/[0.09] px-4 py-3">
+      <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 font-display text-[13px] font-bold leading-none text-[#0a0a0d]">
+        −{discount(PLAN_TIERS.launch.find((p) => p.id === DEFAULT_PLAN)!)} %
+      </span>
+      <span className="flex-1 font-body text-[14px] leading-snug text-ink">Ta réduction est réservée</span>
+      <span
+        role="timer"
+        aria-label="Temps restant avant la fin de la réduction"
+        className={cn("font-mono text-[17px] tabular-nums", lastMinute ? "text-red-400" : "text-accent")}
+      >
+        {formatCountdown(remaining)}
+      </span>
     </div>
   );
+}
+
+/** What the welcome price takes off the standard one, in %. */
+function discount(plan: Plan) {
+  return Math.round((1 - plan.launchCents / plan.standardCents) * 100);
 }
 
 // Back from Stripe without paying: one tap on what stopped them, and the
@@ -132,14 +138,14 @@ function AbandonReason({
 }) {
   const [reason, setReason] = useState<(typeof ABANDON_REASONS)[number]["id"] | null>(null);
   const retry = (
-    <Button size="sm" showArrow={false} className="mt-3" disabled={disabled} onClick={onRetry}>
+    <GoButton className="mt-3 px-5 py-3 text-[14px]" disabled={disabled} onClick={onRetry}>
       {retryLabel}
-    </Button>
+    </GoButton>
   );
   const monthly = (
-    <Button size="sm" showArrow={false} className="mt-3" disabled={disabled} onClick={onMonthly}>
+    <GoButton className="mt-3 px-5 py-3 text-[14px]" disabled={disabled} onClick={onMonthly}>
       {monthlyLabel}
-    </Button>
+    </GoButton>
   );
   const answers: Record<string, React.ReactNode> = {
     "no-card": (
@@ -232,22 +238,147 @@ function AbandonReason({
 
 function Guarantee() {
   return (
-    <div className="flex gap-4 rounded-xl border border-success/40 bg-success/[0.06] p-4">
-      <ShieldCheck className="mt-0.5 size-9 shrink-0 text-success" strokeWidth={1.75} />
+    <div className="flex items-center gap-4 rounded-[12px] border-[1.5px] border-success bg-success/[0.07] px-[22px] py-5">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-success bg-success/[0.12] text-success">
+        <ShieldCheck className="size-6" strokeWidth={1.8} />
+      </span>
       <div>
-        <p className="font-display text-[17px] font-semibold leading-snug text-success">Pas de vente ? On te rembourse intégralement.</p>
-        <span className="mt-1.5 inline-block rounded-full bg-success/15 px-2.5 py-0.5 font-mono text-[11px] font-medium text-success">
-          Garantie 48 h
-        </span>
-        <p className="mt-1.5 font-body text-[13px] leading-relaxed text-ink-muted">
-          Applique la méthode 48 h. Aucune vente : tu es remboursé.{" "}
-          <Link href="/remboursement" className="underline underline-offset-2 hover:text-ink">
-            Conditions
+        <p className="font-display text-[17px] font-bold leading-snug tracking-[-0.015em] text-success">Pas de résultat ? On te rembourse intégralement.</p>
+        <span className="mt-2 inline-block rounded-full bg-success px-2.5 py-1 font-display text-[12px] font-bold leading-none text-[#0a0a0d]">Garantie 48 h</span>
+        <p className="mt-2 font-body text-[14px] leading-[1.55] text-ink-muted">
+          Tu appliques la méthode pendant 48 h, tu ne fais aucune vente&nbsp;: on te rembourse la totalité.{" "}
+          <Link href="/remboursement" className="text-ink-faint underline underline-offset-2 hover:text-ink">
+            Sous conditions
           </Link>
         </p>
       </div>
     </div>
   );
+}
+
+/** What a member sees instead of an invitation to pay again. */
+function MemberNotice({ member, upgrades }: { member: Member; upgrades: boolean }) {
+  return (
+    <div className="rounded-[14px] border-[1.5px] border-success bg-success/[0.07] p-6">
+      <p className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">Tu es déjà membre{isPlanId(member.plan) ? `, formule ${planFor(member.plan).label.toLowerCase().replace(" ", "\u00a0")}` : ""}.</p>
+      <p className="mt-2 font-body text-[15px] leading-[1.55] text-ink-muted">
+        Ton paiement est bien passé, tu n&apos;as rien à repayer.
+        {upgrades ? " Si tu veux débloquer plus de choses, les formules au-dessus de la tienne sont plus bas." : ""}
+      </p>
+      <a
+        href="/espace"
+        className="mt-5 inline-flex items-center justify-center gap-2.5 rounded-[10px] bg-white px-7 py-4 font-body text-[16px] font-semibold leading-none text-[#0a0a0d]"
+      >
+        Ouvrir mon espace <span aria-hidden>→</span>
+      </a>
+    </div>
+  );
+}
+
+/** One plan: badge, crossed price, what's in it, and the price per day. */
+function PlanCard({ plan, active, running, onSelect }: { plan: Plan; active: boolean; running: boolean; onSelect: () => void }) {
+  const off = running && plan.nextPrice ? discount(plan) : 0;
+  const pink = plan.recommended;
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onSelect}
+      className={cn(
+        "relative flex items-center gap-3.5 rounded-[14px] border bg-gradient-to-b from-[#15161b] to-[#0f1013] px-[18px] py-5 text-left transition-[border-color,box-shadow] sm:px-[22px]",
+        pink && "mt-2.5",
+        active
+          ? pink
+            ? "border-[#f49fd6] shadow-[0_0_0_1px_#f49fd6,0_18px_50px_-24px_rgba(244,159,214,0.6)]"
+            : "border-accent shadow-[0_0_0_1px_var(--color-accent)]"
+          : pink
+            ? "border-[#f49fd6]/60"
+            : "border-white/[0.13] hover:border-white/25"
+      )}
+    >
+      {plan.recommended && (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#f49fd6] px-3 py-1.5 font-body text-[11px] font-bold uppercase leading-none tracking-[0.08em] text-[#0a0a0d]">
+          Le plus choisi
+        </span>
+      )}
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-[22px] shrink-0 items-center justify-center rounded-full border",
+          active ? (pink ? "border-[#f49fd6] bg-[#f49fd6]" : "border-accent bg-accent") : "border-white/25"
+        )}
+      >
+        {active && <Check className="size-3 text-[#0a0a0d]" strokeWidth={3.5} />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 font-body text-[18px] font-bold leading-tight text-ink">
+          {plan.label}
+          {off > 0 && <em className="rounded-[5px] bg-success px-[7px] py-[3px] text-[11.5px] font-bold not-italic leading-none text-[#0a0a0d]">−{off} %</em>}
+        </span>
+        <span className="mt-1.5 block font-body text-[14.5px] leading-snug text-ink">
+          {off > 0 && <s className="text-ink-faint">{plan.nextPrice}</s>} {plan.price} <span className="text-[13px] text-ink-muted">{plan.period}</span>
+        </span>
+        <span
+          className={cn(
+            "mt-2 inline-block rounded-[12px] border px-2.5 py-1 font-body text-[11px] leading-[1.35]",
+            plan.id === "quarterly" || plan.id === "lifetime" ? "border-[#f49fd6]/45 bg-[#f49fd6]/[0.09] text-[#f7bfe3]" : "border-white/[0.13] text-ink-muted"
+          )}
+        >
+          {plan.summary}
+        </span>
+      </span>
+      <span className="shrink-0 text-right">
+        <strong className="block font-display text-[19px] font-bold leading-tight tracking-[-0.02em] text-ink">{plan.perDay ?? "À vie"}</strong>
+        <em className="mt-1 block font-body text-[11.5px] not-italic text-ink-faint">{plan.perDay ? "/ jour" : "sans renouvellement"}</em>
+      </span>
+    </button>
+  );
+}
+
+/** "Continuer", in its pink and blue outline. */
+function PayButton({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center justify-center rounded-full bg-gradient-to-r from-[#f49fd6] via-[#b9a5f5] to-[#7fb2ff] p-[2px] transition-transform active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+      {...props}
+    >
+      <span className="flex w-full items-center justify-center rounded-full bg-[#0a0a0d] px-6 py-[15px] font-body text-[16px] font-semibold leading-tight text-white">{children}</span>
+    </button>
+  );
+}
+
+function SecurePayment({ applePay }: { applePay: boolean }) {
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <p className="flex items-center gap-1.5 font-body text-[13px] font-semibold text-success">
+        <ShieldCheck className="size-4" /> Paiement sécurisé, encaissé par Stripe
+      </p>
+      {applePay && (
+        <p className="w-full rounded-[12px] border border-white/[0.13] px-4 py-3 text-center font-body text-[14px] text-ink">
+          Paie avec Apple Pay, sans sortir ta carte.
+        </p>
+      )}
+      <ul className="flex flex-wrap justify-center gap-2.5">
+        {[
+          { label: "Carte bancaire", icon: CreditCard },
+          { label: "Apple Pay", icon: Smartphone },
+          { label: "Google Pay", icon: Smartphone },
+          { label: "PayPal", icon: Wallet },
+        ].map(({ label, icon: Icon }) => (
+          <li key={label} className="flex items-center gap-1.5 rounded-[7px] border border-white/[0.09] px-[11px] py-1.5 font-body text-[11.5px] font-semibold text-ink-faint">
+            <Icon className="size-3.5" />
+            {label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SalesTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="mb-4 font-display text-[20px] font-bold tracking-[-0.02em] text-ink">{children}</h2>;
 }
 
 function ConsentBoxes() {
@@ -276,12 +407,24 @@ function ConsentBoxes() {
 
 const FAQ = [
   {
-    q: "Je peux arrêter quand je veux ?",
-    a: "Oui. Les formules 1 semaine, 1 mois et 3 mois se résilient en un clic depuis ton espace, sans frais : tu gardes l'accès jusqu'à la fin de la période payée. La formule À vie est un paiement unique, sans renouvellement.",
+    q: "Je ne sais pas coder, ça peut marcher ?",
+    a: "Oui. Le prompt est écrit pour que Claude fasse le code et t'explique chaque étape. Ce qu'il te faut, c'est savoir quoi demander : c'est précisément ce qu'on te donne.",
   },
   {
-    q: "Et si je ne fais aucune vente ?",
-    a: "Tu es couvert par la garantie 48 h : publie au moins 3 vidéos par jour pendant les deux jours qui suivent ton achat pour promouvoir ton SaaS, et si aucune vente n'arrive, écris-nous dans les 48 heures : on te rembourse ton premier paiement en entier.",
+    q: "En quoi c'est différent d'une liste d'idées trouvée en ligne ?",
+    a: "Une liste ne connaît ni ton temps, ni ton niveau, ni ce que tu refuses de faire. Ici, ton idée est choisie d'après tes réponses, et on te dit pourquoi elle te correspond.",
+  },
+  {
+    q: "Combien de temps avant de voir quelque chose ?",
+    a: "Ton espace s'ouvre tout de suite après le paiement, et tu peux créer ton site dans la foulée. Les premières ventes, elles, dépendent de ce que tu publies : le plan de 30 jours (dès la formule 1 mois) te dit quoi faire, étape par étape.",
+  },
+  {
+    q: "Comment je suis sûr d'avoir des résultats ?",
+    a: "Personne ne peut te garantir des ventes. Par contre, si la méthode ne marche pas pour toi, c'est nous qui payons : publie au moins 3 vidéos par jour pendant les deux jours qui suivent ton achat, et si aucune vente n'arrive, écris-nous dans les 48 heures. On te rembourse ton premier paiement en entier.",
+  },
+  {
+    q: "Je peux arrêter quand je veux ?",
+    a: "Oui. Les formules 1 semaine, 1 mois et 3 mois se résilient en un clic depuis ton espace, sans avoir à écrire à qui que ce soit : tu gardes l'accès jusqu'à la fin de la période payée. La formule À vie est un paiement unique, sans renouvellement.",
   },
 ];
 
@@ -293,7 +436,7 @@ const FAQ = [
  * `startsCountdown={false}` shows the countdown only if it's already running
  * (the landing page: the questionnaire that follows takes longer than that).
  */
-export function PricingCards({ startsCountdown = true, goal }: { startsCountdown?: boolean; goal?: number | null }) {
+export function PricingCards({ startsCountdown = true, title = "Choisis ton plan." }: { startsCountdown?: boolean; title?: string }) {
   // Open the connection to Stripe Checkout ahead of the click.
   preconnect("https://checkout.stripe.com");
   const router = useRouter();
@@ -307,11 +450,15 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const ctaRef = useRef<HTMLDivElement>(null);
   const reminder = useChoice("reminder");
   const cancelledFromStripe = useCancelledPayment();
-  const christmas = useChristmasOffer();
+  const applePay = useApplePay();
+  // Someone who has paid is never invited to pay again: only the plans above theirs.
+  const member = useMember();
+  const isMember = member.status === "member" && !member.admin;
   // Stripe open inside the app (client secret), and whether they closed it.
   const [inApp, setInApp] = useState<string | null>(null);
   const [closedInApp, setClosedInApp] = useState(false);
-  const cancelled = cancelledFromStripe || closedInApp;
+  // Only once we know they have no access: Stripe may have taken the payment.
+  const cancelled = member.status === "none" && (cancelledFromStripe || closedInApp);
 
   const deadline = useOfferDeadline();
   const now = useNow();
@@ -319,9 +466,9 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
   const running = remaining !== null && remaining > 0;
   const expired = remaining !== null && remaining <= 0;
   const tier: PriceTier = expired ? "standard" : "launch";
-  const plans = [WEEKLY, ...PLAN_TIERS[tier]];
-  const current = plans.find((p) => p.id === selected) ?? plans.find((p) => p.recommended) ?? plans[0];
-  const lifetime = plans.find((p) => p.id === "lifetime")!;
+  const plans = [WEEKLY, ...PLAN_TIERS[tier]].filter((p) => !isMember || isUpgrade(member.plan, p.id));
+  const current = plans.find((p) => p.id === selected) ?? plans.find((p) => p.recommended) ?? plans[0] ?? WEEKLY;
+  const lifetime = planFor("lifetime", tier);
   const question = whatsappLink("Salut, j'ai une question sur SaaSFounder :");
 
   // Back from Stripe with the browser's back button: no ?paiement=annule in the
@@ -382,7 +529,9 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
           observer.disconnect();
         }
       },
-      { threshold: 0.2 }
+      // A fixed height, not a share of the page: on a phone it is several
+      // screens tall and a share of it may never fit.
+      { rootMargin: "0px 0px -120px 0px" }
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -409,7 +558,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
 
   // About to leave (the pointer heads for the tab bar): the lifetime offer, once.
   useEffect(() => {
-    if (!startsCountdown) return;
+    if (!startsCountdown || member.status !== "none") return;
     const onOut = (event: MouseEvent) => {
       if (event.relatedTarget || event.clientY > 0) return;
       try {
@@ -423,7 +572,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
     };
     document.addEventListener("mouseout", onOut);
     return () => document.removeEventListener("mouseout", onOut);
-  }, [startsCountdown]);
+  }, [startsCountdown, member.status]);
 
   useEffect(() => {
     if (cancelled) track("abandon_reasons_shown");
@@ -466,6 +615,11 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
           return;
         }
         const result = await res.json();
+        // Already paid: the server refuses a second payment and opens their space.
+        if (res.status === 409 && result.url) {
+          window.location.assign(result.url);
+          return;
+        }
         if (inAppCheckoutReady && result.clientSecret) {
           setInApp(result.clientSecret);
           setLoading(null);
@@ -496,181 +650,141 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
     </span>
   );
 
+  const canBuy = plans.length > 0;
+  const grid = (
+    <div role="radiogroup" aria-label="Formules" className="flex flex-col gap-3">
+      {plans.map((plan) => (
+        <PlanCard
+          key={plan.id}
+          plan={plan}
+          active={plan.id === current.id}
+          running={!expired}
+          onSelect={() => {
+            setSelected(plan.id);
+            track("plan_selected", { plan: plan.id });
+          }}
+        />
+      ))}
+    </div>
+  );
+  const payButton = (
+    <PayButton disabled={loading !== null || member.status === "checking"} onClick={() => choose(current.id)}>
+      {busy(current.id) ? redirecting : "Continuer"}
+    </PayButton>
+  );
+
   return (
-    <div ref={rootRef} className="mx-auto w-full max-w-[560px]">
+    <div ref={rootRef} className="mx-auto w-full max-w-[640px] lg:max-w-none">
       <InAppBrowserHint />
-      <div className="flex flex-col gap-5">
-        {remaining !== null && <OfferBanner remaining={remaining} />}
+      {/* Phone: one column. Computer: the plans on the left, everything about them on the right. */}
+      <div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-16">
+        <div className="flex flex-col gap-[18px]">
+          {isMember && <MemberNotice member={member} upgrades={canBuy} />}
+          {canBuy && (
+            <>
+              {remaining !== null && <OfferBanner remaining={remaining} />}
 
-        {christmas && (
-          <div className="rounded-[20px] border-2 border-accent bg-accent/[0.08] p-5 text-center">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">🎄 Offre de Noël · jusqu&apos;au 24 décembre</p>
-            <p className="mt-2 font-display text-[24px] font-semibold leading-tight text-ink">
-              L&apos;accès à vie à {euros(EXIT_OFFER_CENTS)} au lieu de {lifetime.price}
-            </p>
-            <p className="mt-1 font-body text-[14px] text-ink-muted">Paiement unique, sans abonnement. Garantie 48 h satisfait ou remboursé.</p>
-            <Button className="mt-4 w-full" disabled={loading !== null} onClick={() => choose("lifetime", "exit")}>
-              {busy("lifetime:exit") ? redirecting : `Je prends l'accès à vie à ${euros(EXIT_OFFER_CENTS)}`}
-            </Button>
-          </div>
-        )}
+              {cancelled && (
+                <AbandonReason
+                  disabled={loading !== null}
+                  retryLabel={busy(current.id) ? redirecting : "Réessayer le paiement"}
+                  monthlyLabel={busy("weekly") ? redirecting : "Prendre 1 semaine à 10 €"}
+                  onRetry={() => choose(current.id)}
+                  onMonthly={() => choose("weekly")}
+                  question={question}
+                />
+              )}
 
-        {cancelled && (
-          <AbandonReason
-            disabled={loading !== null}
-            retryLabel={busy(current.id) ? redirecting : "Réessayer le paiement"}
-            monthlyLabel={busy("weekly") ? redirecting : "Prendre 1 semaine à 10 €"}
-            onRetry={() => choose(current.id)}
-            onMonthly={() => choose("weekly")}
-            question={question}
-          />
-        )}
+              <Guarantee />
+              <StepTitle className="mt-2">
+                {/* In a fragment: shown at once, written once in the page. */}
+                <>{title}</>
+              </StepTitle>
+              {grid}
+              <div ref={ctaRef}>
+                {payButton}
+                {error && !exitOpen && <p className="mt-3 text-center font-body text-[13px] text-red-400">{error}</p>}
+              </div>
+              <SecurePayment applePay={applePay} />
+              <ConsentBoxes />
+            </>
+          )}
+        </div>
 
         <div>
-          <h3 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">Choisis ta formule.</h3>
-          <p className="mt-1.5 font-body text-[14px] leading-relaxed text-ink-muted">
-            {goal ? (
-              <>
-                Ton objectif : <span className="font-semibold text-ink">{euros(goal * 100)} par mois</span>. Voici de quoi le viser.
-              </>
-            ) : (
-              "Accès immédiat à ton espace, résiliable à tout moment."
+          <section className="mt-[52px] lg:mt-0">
+            <SalesTitle>Ce que tu débloques</SalesTitle>
+            <ul className="flex flex-col gap-3">
+              {UNLOCKS.map((item) => (
+                <li key={item.label} className="flex items-start gap-3 rounded-[12px] border border-white/[0.09] px-4 py-3.5">
+                  <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full border border-success bg-success/[0.12] text-success">
+                    <Check className="size-3" strokeWidth={3} />
+                  </span>
+                  <span>
+                    <strong className="block font-body text-[15px] font-semibold leading-snug text-ink">{item.label}</strong>
+                    <span className="mt-0.5 block font-body text-[12.5px] text-ink-faint">{availability(item.feature)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="mt-[52px]">
+            <SalesTitle>Les questions qu&apos;on nous pose</SalesTitle>
+            <div className="flex flex-col gap-2.5">
+              {FAQ.map((item) => (
+                <details key={item.q} className="group rounded-[12px] border border-white/[0.09] px-4 py-[13px]">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-body text-[15px] font-semibold leading-snug text-ink">
+                    {item.q}
+                    <span aria-hidden className="text-ink-faint transition-transform group-open:rotate-45">
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-2.5 font-body text-[14px] leading-[1.6] text-ink-muted">{item.a}</p>
+                </details>
+              ))}
+            </div>
+            {question && (
+              <p className="mt-3 font-body text-[13px] text-ink-faint">
+                Une autre question ?{" "}
+                <a href={question} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+                  Écris-nous sur WhatsApp
+                </a>
+              </p>
             )}
+          </section>
+
+          <section className="mt-[52px]">
+            <SalesTitle>Ce qu&apos;ils en disent</SalesTitle>
+            <ReviewList />
+          </section>
+
+          {canBuy && (
+            // On a computer the plans stay one scroll away: no need to repeat them.
+            <section className="mt-[52px] border-t border-white/[0.07] pt-7 lg:hidden">
+              <SalesTitle>Reprends là où tu en étais</SalesTitle>
+              <div className="flex flex-col gap-[18px]">
+                {grid}
+                {payButton}
+                <p className="flex items-center justify-center gap-1.5 font-body text-[13px] font-semibold text-success">
+                  <ShieldCheck className="size-4" /> Paiement sécurisé, encaissé par Stripe
+                </p>
+              </div>
+            </section>
+          )}
+
+          <p className="mt-8 font-body text-[11.5px] leading-relaxed text-ink-faint">
+            Dès 16 ans. Formules 1 semaine, 1 mois et 3 mois&nbsp;: renouvellement automatique au prix indiqué (le prix réduit est gardé tant que tu ne
+            résilies pas), résiliable à tout moment. Formule à vie&nbsp;: paiement unique, sans renouvellement.{" "}
+            <Link href="/conditions" className="underline underline-offset-2">
+              CGV
+            </Link>{" "}
+            ·{" "}
+            <Link href="/remboursement" className="underline underline-offset-2">
+              Remboursement
+            </Link>
           </p>
         </div>
-
-        <Guarantee />
-
-        <div role="radiogroup" aria-label="Formules" className="flex flex-col gap-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-faint">Formules</p>
-          {plans.map((plan) => {
-            const active = plan.id === selected;
-            return (
-              <button
-                key={plan.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => {
-                  setSelected(plan.id);
-                  track("plan_selected", { plan: plan.id });
-                }}
-                className={cn(
-                  "relative flex items-center gap-3.5 rounded-xl border p-4 text-left transition-colors",
-                  active
-                    ? "border-accent/60 bg-accent/[0.07] shadow-[0_0_32px_-14px_var(--color-accent)]"
-                    : "border-ink/12 bg-ink/[0.02] hover:border-ink/25",
-                  plan.recommended && "mt-2"
-                )}
-              >
-                {plan.recommended && (
-                  <span className="absolute -top-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-accent px-3 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-canvas">
-                    <Sparkles className="size-3" />
-                    Le plus choisi
-                  </span>
-                )}
-                <span
-                  aria-hidden
-                  className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
-                    active ? "border-accent bg-accent" : "border-ink/30"
-                  )}
-                >
-                  {active && <Check className="size-3 text-canvas" strokeWidth={3.5} />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[17px] font-semibold text-ink">{plan.label}</span>
-                  <span className="mt-0.5 block font-body text-[14px] text-ink">
-                    <span className="font-semibold">{plan.price}</span> <span className="text-ink-muted">{plan.period}</span>
-                    {running && plan.nextPrice && <span className="text-[12px] text-ink-faint"> · puis {plan.nextPrice}</span>}
-                  </span>
-                  <span className="mt-2 block rounded-md border border-ink/10 px-2 py-1 font-body text-[11.5px] leading-snug text-ink-muted">
-                    {plan.summary}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-display text-[18px] font-semibold text-ink">{plan.perDay ?? "Une fois"}</span>
-                  <span className="block font-body text-[11px] text-ink-faint">{plan.perDay ? "/ jour" : "à vie"}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <ConsentBoxes />
-
-        <div ref={ctaRef}>
-          <Button showArrow={!loading} disabled={loading !== null} onClick={() => choose(selected)} className="w-full">
-            {busy(selected) ? redirecting : `Continuer · ${current.price} ${current.period}`}
-          </Button>
-          {error && !exitOpen && <p className="mt-3 text-center font-body text-[13px] text-red-400">{error}</p>}
-        </div>
-
-        <div className="flex flex-col items-center gap-2.5">
-          <p className="flex items-center gap-1.5 font-body text-[13px] text-success">
-            <Lock className="size-3.5" /> Paiement sécurisé, encaissé par Stripe
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {[
-              { label: "PayPal", icon: Wallet },
-              { label: "Carte bancaire", icon: CreditCard },
-              { label: "Apple Pay", icon: Smartphone },
-              { label: "Google Pay", icon: Smartphone },
-            ].map(({ label, icon: Icon }) => (
-              <span key={label} className="flex items-center gap-1.5 rounded-lg border border-ink/12 px-3 py-1.5 font-body text-[12px] text-ink-muted">
-                <Icon className="size-3.5" />
-                {label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="divide-y divide-ink/10 border-y border-ink/10">
-          {FAQ.map((item) => (
-            <details key={item.q} className="group py-3.5">
-              <summary className="flex cursor-pointer list-none items-center justify-between font-body text-[14px] font-medium text-ink">
-                {item.q}
-                <span className="text-ink-faint transition-transform group-open:rotate-45">+</span>
-              </summary>
-              <p className="mt-2 font-body text-[13px] leading-relaxed text-ink-muted">{item.a}</p>
-            </details>
-          ))}
-        </div>
-        {question && (
-          <p className="text-center font-body text-[13px] text-ink-faint">
-            Une autre question ?{" "}
-            <a href={question} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
-              Écris-moi sur WhatsApp
-            </a>
-          </p>
-        )}
-
-        <div className="mt-4">
-          <p className="font-display text-[24px] font-semibold tracking-[-0.02em] text-ink">Ce que tu débloques</p>
-          <ul className="mt-4 flex flex-col gap-2.5">
-            {UNLOCKS.map((item) => (
-              <li key={item.label} className="flex items-center gap-3 rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-3">
-                <Check className="size-4 shrink-0 text-success" strokeWidth={2.5} />
-                <span>
-                  <span className="block font-body text-[14px] font-medium text-ink">{item.label}</span>
-                  <span className="block font-body text-[12px] text-ink-faint">{availability(item.feature)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="font-body text-[11.5px] leading-relaxed text-ink-faint">
-          Dès 16 ans. Formules 1 semaine, 1 mois et 3 mois : renouvellement automatique au prix indiqué (le prix de bienvenue est gardé tant que tu ne
-          résilies pas), résiliable à tout moment. Formule à vie : paiement unique, sans renouvellement.{" "}
-          <Link href="/conditions" className="underline underline-offset-2">
-            CGV
-          </Link>{" "}
-          ·{" "}
-          <Link href="/remboursement" className="underline underline-offset-2">
-            Remboursement
-          </Link>
-        </p>
       </div>
 
       {/* Sticky bar while the main button is off screen (phones). */}
@@ -688,7 +802,7 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {!ctaVisible && !exitOpen && (
+        {!ctaVisible && !exitOpen && canBuy && (
           <motion.div
             initial={{ y: 80 }}
             animate={{ y: 0 }}
@@ -700,9 +814,9 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
               <p className="font-body text-[15px] text-ink">
                 <span className="font-semibold">{current.price}</span> <span className="text-ink-muted">{current.period}</span>
               </p>
-              <Button size="sm" disabled={loading !== null} onClick={() => choose(selected)}>
+              <GoButton className="px-5 py-3 text-[14px]" disabled={loading !== null} onClick={() => choose(current.id)}>
                 Continuer
-              </Button>
+              </GoButton>
             </div>
           </motion.div>
         )}
@@ -745,9 +859,9 @@ export function PricingCards({ startsCountdown = true, goal }: { startsCountdown
               <div className="mt-5">
                 <ConsentBoxes />
               </div>
-              <Button className="mt-5 w-full" disabled={loading !== null} onClick={() => choose("lifetime", "exit")}>
+              <GoButton className="mt-5 w-full" disabled={loading !== null} onClick={() => choose("lifetime", "exit")}>
                 {busy("lifetime:exit") ? redirecting : `Je prends l'accès à vie à ${euros(EXIT_OFFER_CENTS)}`}
-              </Button>
+              </GoButton>
               {error && <p className="mt-3 text-center font-body text-[13px] text-red-400">{error}</p>}
               <button
                 type="button"

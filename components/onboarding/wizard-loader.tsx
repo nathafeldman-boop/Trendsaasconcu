@@ -1,17 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ONBOARDING_THEME } from "@/components/onboarding/theme";
 
 const OnboardingWizard = dynamic(
   () => import("@/components/onboarding/wizard").then((m) => m.OnboardingWizard),
   { ssr: false }
 );
 
-// Black and white, like the landing page: the accent color becomes white
-// for the whole questionnaire (globals.css .theme-mono).
 export function WizardLoader() {
   return (
-    <div className="theme-mono">
+    <div className={`${ONBOARDING_THEME} min-h-screen`}>
       <OnboardingWizard />
     </div>
   );

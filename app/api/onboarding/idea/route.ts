@@ -89,7 +89,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { answers?: unknown; exclude?: unknown } | null;
   const answers = cleanAnswers(body?.answers);
   const exclude = typeof body?.exclude === "string" ? body.exclude.slice(0, 60) : undefined;
-  const fallback = () => NextResponse.json({ idea: libraryIdea(answers.domain, answers.market, exclude), source: "library" });
+  const fallback = () => NextResponse.json({ idea: libraryIdea(answers.domain, answers.market ?? answers.audience, exclude), source: "library" });
 
   const ua = request.headers.get("user-agent") ?? "";
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";

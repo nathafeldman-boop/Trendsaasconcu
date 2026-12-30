@@ -36,6 +36,7 @@ export const IDEA_INPUT_KEYS = [
   "domain",
   "domain_libre",
   "market",
+  "audience",
 ] as const;
 
 export function ideaInput(answers: Answers) {

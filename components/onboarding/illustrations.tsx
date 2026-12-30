@@ -166,35 +166,3 @@ export function Face({ level, className }: { level: number; className?: string }
     </svg>
   );
 }
-
-/** "Le revenu se répète" — the same payment landing month after month. */
-export function RecurringRevenue() {
-  const months = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin"];
-  return (
-    <div className="glass-panel rounded-[22px] p-5">
-      <div className="flex items-end justify-between gap-2">
-        {months.map((month, index) => (
-          <div key={month} className="flex flex-1 flex-col items-center gap-2">
-            <div className="flex h-28 w-full flex-col-reverse gap-1">
-              {Array.from({ length: index + 1 }, (_, block) => (
-                <motion.div
-                  key={block}
-                  initial={{ opacity: 0, y: -12, scale: 0.9 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.35, delay: 0.3 + index * 0.25 + block * 0.05, ease: EASE }}
-                  className={`h-3.5 w-full rounded-[4px] ${
-                    block === index ? "bg-accent shadow-[0_0_10px_var(--color-accent)]" : "bg-accent/30"
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-ink-faint">{month}</span>
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 font-body text-[13px] leading-relaxed text-ink-muted">
-        Chaque nouveau client s&apos;ajoute à ceux du mois d&apos;avant. C&apos;est ça, un abonnement.
-      </p>
-    </div>
-  );
-}

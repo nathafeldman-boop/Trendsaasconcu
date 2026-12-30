@@ -3,11 +3,12 @@ import Stripe from "stripe";
 import { getAuth } from "@/lib/supabase/auth";
 import { createStripeClient } from "@/lib/stripe/client";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CARD_PLAN_IDS, isPlanId, planFor, type Plan, type PriceTier } from "@/lib/stripe/plans";
+import { CARD_PLAN_IDS, isPlanId, isUpgrade, planFor, type Plan, type PriceTier } from "@/lib/stripe/plans";
 import { offerDeadline, priceTier } from "@/lib/stripe/offer";
 import { paymentMethodConfiguration } from "@/lib/stripe/payment-methods";
 import { resolvePrice } from "@/lib/stripe/prices";
 import { logEvent } from "@/lib/analytics/server";
+import { healAccess } from "@/lib/stripe/heal-access";
 import { ensureStripeCustomer } from "@/lib/stripe/customer";
 
 // While the Stripe account is shared with other projects: without this,
@@ -87,6 +88,27 @@ export async function POST(request: Request) {
   const stripe = createStripeClient();
   if (!stripe) {
     return NextResponse.json({ error: "Stripe not configured" }, { status: 503 });
+  }
+
+  // Already a member: never a second payment for what they already have.
+  // Someone whose payment just went through but isn't unlocked yet is
+  // unlocked here instead of paying again.
+  const { data: member } = await supabase
+    .from("profiles")
+    .select("has_access, is_admin, plan, stripe_customer_id")
+    .eq("id", user.id)
+    .single();
+  if (member && !member.is_admin) {
+    let current = member.has_access ? { plan: member.plan as string | null } : null;
+    const service = createAdminClient();
+    if (!current && service && (await healAccess(stripe, service, user.id, member.stripe_customer_id))) {
+      const { data: fresh } = await service.from("profiles").select("plan").eq("id", user.id).single();
+      current = { plan: fresh?.plan ?? null };
+    }
+    if (current && !isUpgrade(current.plan, planId)) {
+      await logEvent({ name: "double_payment_blocked", user_id: user.id, props: { plan: planId, current: current.plan } });
+      return NextResponse.json({ error: "already_member", url: "/espace" }, { status: 409 });
+    }
   }
 
   const origin = new URL(request.url).origin;

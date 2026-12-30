@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
+import { Eye, EyeOff } from "lucide-react";
+import { GoButton } from "@/components/onboarding/go-button";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { translateAuthError } from "@/lib/supabase/auth-error";
@@ -17,7 +19,8 @@ const SIGNUP_ERRORS: Record<string, string> = {
   rate_limited: "Trop de tentatives en peu de temps. Réessaie dans quelques minutes.",
 };
 
-export function SignupForm({ onSuccess }: { onSuccess?: () => void }) {
+/** `bare`: the questionnaire's version, fields without titles and "Continuer". */
+export function SignupForm({ onSuccess, bare = false }: { onSuccess?: () => void; bare?: boolean }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const plan = searchParams.get("plan");
@@ -134,29 +137,58 @@ export function SignupForm({ onSuccess }: { onSuccess?: () => void }) {
       <GoogleSignIn next={onSuccess ? "/commencer" : plan ? "/tarifs" : next || "/commencer"} onSignedIn={complete} />
       {/* method="post": a tap before the page has loaded must never put the password in the URL. */}
       <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <Input label="Ton email" name="email" type="email" placeholder="camille@exemple.fr" autoComplete="email" required />
-        <div>
-          <Input
-            label="Un mot de passe"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            placeholder="6 caractères minimum"
-            autoComplete="new-password"
-            minLength={6}
-            required
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            className="mt-2 font-body text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink"
-          >
-            {showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-          </button>
-        </div>
+        {bare ? (
+          <div className="flex flex-col gap-3.5">
+            <Input label="Ton email" hideLabel name="email" type="email" placeholder="camille@exemple.fr" autoComplete="email" required />
+            <div className="relative">
+              <Input
+                label="Un mot de passe"
+                hideLabel
+                name="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Un mot de passe, 6 caractères minimum"
+                autoComplete="new-password"
+                minLength={6}
+                required
+                className="w-full pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-ink-faint hover:text-ink"
+              >
+                {showPassword ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Input label="Ton email" name="email" type="email" placeholder="camille@exemple.fr" autoComplete="email" required />
+            <div>
+              <Input
+                label="Un mot de passe"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="6 caractères minimum"
+                autoComplete="new-password"
+                minLength={6}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="mt-2 font-body text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink"
+              >
+                {showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              </button>
+            </div>
 
-        <p className="font-body text-[13px] leading-relaxed text-ink-faint">
-          Gratuit, sans carte bancaire. Ton email sert uniquement à te renvoyer ton idée et ton plan.
-        </p>
+            <p className="font-body text-[13px] leading-relaxed text-ink-faint">
+              Gratuit, sans carte bancaire. Ton email sert uniquement à te renvoyer ton idée et ton plan.
+            </p>
+          </>
+        )}
 
         {error && (
           <p className="font-body text-[13px] leading-relaxed text-red-400">
@@ -175,9 +207,15 @@ export function SignupForm({ onSuccess }: { onSuccess?: () => void }) {
           </p>
         )}
 
-        <Button type="submit" showArrow={false} disabled={loading} className="mt-1 w-full">
-          {loading ? "Création en cours..." : "Créer mon compte"}
-        </Button>
+        {bare ? (
+          <GoButton type="submit" disabled={loading} className="w-full">
+            {loading ? "Création en cours..." : "Continuer"}
+          </GoButton>
+        ) : (
+          <Button type="submit" showArrow={false} disabled={loading} className="mt-1 w-full">
+            {loading ? "Création en cours..." : "Créer mon compte"}
+          </Button>
+        )}
 
         <p className="text-center font-body text-[12px] leading-relaxed text-ink-faint">
           En créant ton compte, tu acceptes nos{" "}

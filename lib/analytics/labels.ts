@@ -5,11 +5,12 @@ import { CHECKLIST_ITEMS, CODE_TOOLS } from "@/lib/espace/content";
 
 const STEP_OVERRIDES: Record<string, string> = {
   saas101: "C'est quoi un SaaS ?",
-  analysis: "Analyse de son site",
+  analysis: "Analyse du profil",
   revenueGoal: "Objectif de revenus",
   domain: "Son univers",
   loading: "Calcul de la projection",
-  idea: "Révélation de son idée",
+  idea: "Révélation de son idée (ancienne version)",
+  cap: "Son cap",
   projection: "Son potentiel (avant le compte)",
   barrier: "Écran « barrière »",
   account: "Création du compte",
@@ -99,6 +100,8 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return p.has_idea ? "Écrit son idée sur la page d'accueil" : `Clique sur « Lancer mon business » (accueil${p.from ? `, ${text(p.from)}` : ""})`;
     case "onboarding_step":
       return `Questionnaire : ${stepLabel(text(p.step))}`;
+    case "idea_found":
+      return "Son idée est trouvée (elle l'attend dans son espace)";
     case "idea_revealed":
       return `${p.regenerate ? "Voit une 2e idée" : "Voit son idée"} dans le questionnaire${p.source === "library" ? " (bibliothèque)" : ""}`;
     case "idea_kept":
@@ -133,6 +136,8 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return `Dit ce qui l'a bloqué : ${ABANDON_LABELS[text(p.reason)] ?? text(p.reason)}`;
     case "checkout_reminder_sent":
       return "Reçoit l'email de rappel (paiement pas terminé)";
+    case "double_payment_blocked":
+      return "Déjà membre : le site a empêché un deuxième paiement";
     case "offer_started":
       return "Voit les prix : le chrono du prix de bienvenue démarre";
     case "offer_expired":
