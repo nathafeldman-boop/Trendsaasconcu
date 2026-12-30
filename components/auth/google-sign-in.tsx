@@ -93,8 +93,9 @@ export function GoogleSignIn({ next, onSignedIn }: { next: string; onSignedIn?: 
     if (!GOOGLE_CLIENT_ID) return;
     const clientId = GOOGLE_CLIENT_ID;
     let cancelled = false;
-    // A slow or silently blocked script shouldn't leave a dead slot.
-    const giveUp = setTimeout(() => setMode((m) => (m === "loading" ? "redirect" : m)), 5000);
+    // A silently blocked script shouldn't leave a dead slot. Long enough for a
+    // slow phone: the redirect shows Supabase's domain instead of saasfounder.eu.
+    const giveUp = setTimeout(() => setMode((m) => (m === "loading" ? "redirect" : m)), 12000);
 
     async function onCredential(credential: string, rawNonce: string) {
       const supabase = createClient();

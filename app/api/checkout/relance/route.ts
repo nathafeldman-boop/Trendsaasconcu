@@ -28,7 +28,7 @@ export async function GET() {
   });
   if (!candidates) return NextResponse.json({ error: "Candidates failed" }, { status: 500 });
 
-  let sent = await sendCorrection(admin);
+  let sent = await sendCampaign(admin);
   for (const c of candidates) {
     const expiresAt = new Date(Date.now() + VALID_MS);
     const { data: link, error: linkError } = await admin
@@ -48,18 +48,24 @@ export async function GET() {
   return NextResponse.json({ candidates: candidates.length, sent });
 }
 
-// One-off, 25 Dec 2026 from 18:00 Paris: the earlier -20 % links were taken off
-// the expired price. The recipients are the correction_dec25 links; those who
-// paid since are skipped. Several runs fall in the window so a refused email
-// is retried: the idempotency key keeps it to one email each.
-const CORRECTION_FROM = Date.parse("2026-12-25T18:00:00+01:00");
-const CORRECTION_TO = Date.parse("2026-12-25T18:50:00+01:00");
+// A one-off -20 % email to a list picked by hand: one email_offer_links row per
+// person, with campaign CAMPAIGN_TODO. Each run sends a part of them, at a pace
+// Resend accepts, and marks each row once its email is out. Whoever paid in the
+// meantime is skipped.
+const CAMPAIGN_TODO = "relance_dec30_todo";
+const CAMPAIGN_SENT = "relance_dec30";
+const CAMPAIGN_PER_RUN = 200;
+const CAMPAIGN_PER_SECOND = 7;
 
-async function sendCorrection(admin: Admin) {
-  if (Date.now() < CORRECTION_FROM || Date.now() > CORRECTION_TO) return 0;
-  const { data: links, error } = await admin.from("email_offer_links").select("token, user_id, expires_at").eq("campaign", "correction_dec25");
+async function sendCampaign(admin: Admin) {
+  const { data: links, error } = await admin
+    .from("email_offer_links")
+    .select("token, user_id, expires_at")
+    .eq("campaign", CAMPAIGN_TODO)
+    .gt("expires_at", new Date().toISOString())
+    .limit(CAMPAIGN_PER_RUN);
   if (error || !links?.length) {
-    if (error) console.error("correction email: links failed:", error.message);
+    if (error) console.error("campaign email: links failed:", error.message);
     return 0;
   }
   const { data: profiles, error: profilesError } = await admin
@@ -67,16 +73,24 @@ async function sendCorrection(admin: Admin) {
     .select("id, email, first_name, has_access, is_admin")
     .in("id", links.map((l) => l.user_id));
   if (profilesError) {
-    console.error("correction email: profiles failed:", profilesError.message);
+    console.error("campaign email: profiles failed:", profilesError.message);
     return 0;
   }
   const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
   let sent = 0;
-  for (const link of links) {
-    const p = byId.get(link.user_id);
-    if (!p?.email || p.has_access || p.is_admin) continue;
-    const email = paywallRelanceEmail(p.first_name, link.token, new Date(link.expires_at), "correction");
-    if (await sendEmail({ to: p.email, ...email, idempotencyKey: `correction-dec25-${link.token}` })) sent++;
+  for (let i = 0; i < links.length; i += CAMPAIGN_PER_SECOND) {
+    const pace = new Promise((resolve) => setTimeout(resolve, 1000));
+    await Promise.all(
+      links.slice(i, i + CAMPAIGN_PER_SECOND).map(async (link) => {
+        const p = byId.get(link.user_id);
+        if (!p?.email || p.has_access || p.is_admin) return;
+        const email = paywallRelanceEmail(p.first_name, link.token, new Date(link.expires_at), "campaign");
+        if (!(await sendEmail({ to: p.email, ...email, idempotencyKey: `campaign-${link.token}` }))) return;
+        sent++;
+        await admin.from("email_offer_links").update({ campaign: CAMPAIGN_SENT }).eq("token", link.token);
+      })
+    );
+    await pace;
   }
   return sent;
 }
