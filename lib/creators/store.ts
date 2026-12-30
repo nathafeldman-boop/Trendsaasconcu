@@ -57,6 +57,8 @@ export type CreatorPost = {
   carousel: boolean;
   earnedCents: number;
   postedAt: string;
+  /** Admin only: views gained per Paris day by the platform counted (creator_views_daily). */
+  gained?: Record<string, number>;
 };
 
 export type CreatorPayout = { id: string; creator_id: string; created_at: string; amount_cents: number; note: string | null };
@@ -282,6 +284,17 @@ export async function getCreatorWithBoard(token: string) {
   if (!creator) return null;
   const sorted = (rows: CreatorVideo[]) => [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
   return { creator: { ...creator, videos: sorted(creator.videos) }, board: contestBoard(all), feed: creatorsFeed(all, creator.id) };
+}
+
+/** For the admin: every account, each post with the views it gained day by day. */
+export async function listCreatorAccountsDaily(): Promise<CreatorAccount[]> {
+  const [accounts, daily] = await Promise.all([listCreatorAccounts(), db().rpc("creator_views_by_day")]);
+  if (daily.error) throw new Error(daily.error.message);
+  const byVideo = daily.data as Record<string, Record<string, number>>;
+  return accounts.map((a) => ({
+    ...a,
+    posts: a.posts.map((p) => ({ ...p, gained: byVideo[(p.counted && p[p.counted]?.id) || ""] ?? {} })),
+  }));
 }
 
 export async function listCreatorAccounts(): Promise<CreatorAccount[]> {

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { CopyLink } from "@/components/creators/copy-link";
 import { CreatorsTable, PayrollPanel, RefreshViewsButton } from "@/components/admin/creators-admin";
-import { creatorStats, postKind, splitSales, type PostKind } from "@/lib/creators/stats";
+import { creatorStats, dailyRows, dayAgo, type DayRow, type PostKind } from "@/lib/creators/stats";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { contestBoard, listCreatorAccounts } from "@/lib/creators/store";
+import { contestBoard, listCreatorAccountsDaily } from "@/lib/creators/store";
 import { Leaderboard } from "@/components/creators/leaderboard";
 import { AdminTabs } from "@/components/admin/admin-tabs";
 import { CreatorVideos, SuspectVideos, type SuspectRow, type VideoRow } from "@/components/admin/creator-videos";
@@ -40,10 +40,10 @@ async function signupsSince(since: string | null) {
 }
 
 export default async function CreatorsAdminPage() {
-  let creators: Awaited<ReturnType<typeof listCreatorAccounts>> = [];
+  let creators: Awaited<ReturnType<typeof listCreatorAccountsDaily>> = [];
   let setupError = false;
   try {
-    creators = await listCreatorAccounts();
+    creators = await listCreatorAccountsDaily();
   } catch {
     setupError = true;
   }
@@ -66,31 +66,29 @@ export default async function CreatorsAdminPage() {
   const firstVideo = creators.flatMap((c) => c.videos.map((v) => v.created_at)).sort()[0] ?? null;
   const [sales, signups] = await Promise.all([salesSince(firstVideo), signupsSince(firstVideo)]);
   const viewsAll = sum((c) => c.views);
-  // Posted today and yesterday (Paris), and the views those videos have now.
-  const today = parisDay(new Date());
-  const yesterday = parisDay(new Date(new Date().getTime() - 86_400_000));
+  const today = dayAgo(0);
   const postsOn = (day: string) => creators.flatMap((c) => c.posts).filter((p) => p.counted && parisDay(p.postedAt) === day);
   const todayPosts = postsOn(today);
-  const yesterdayPosts = postsOn(yesterday);
-  // RPM per window, videos and carousels apart: money in over the window ÷
-  // views of the posts published in it. The split of the money is an estimate.
-  const nowMs = Date.parse(new Date().toISOString());
-  const rpmPosts = creators
-    .flatMap((c) => c.posts)
-    .filter((p) => p.counted)
-    .map((p) => ({ at: Date.parse(p.postedAt), views: p.views, kind: postKind(p) }));
-  const splitList = splitSales(sales.list, rpmPosts);
+  const yesterdayPosts = postsOn(dayAgo(1));
+  // Views count on the day they come in, whenever the video was posted.
+  const days = dailyRows(creators.flatMap((c) => c.posts), sales.list);
+  const viewsOn = (r?: DayRow) => (r ? r.views.video + r.views.carousel : 0);
+  const centsOn = (r?: DayRow) => (r ? r.cents.video + r.cents.carousel : 0);
+  const rpm = (cents: number, views: number) => (views > 0 ? formatEuros(Math.round((cents / views) * 1000)) : "—");
+  const dayName = (day: string, ago: number) =>
+    ["Aujourd'hui", "Hier", "Avant-hier"][ago] ??
+    new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const freshToday = todayPosts.reduce((t, p) => t + (p.gained?.[today] ?? 0), 0);
   const rpmWindows = (kind: PostKind) =>
     [
-      { label: "24 h", ms: 86_400_000 },
-      { label: "7 jours", ms: 7 * 86_400_000 },
-      { label: "30 jours", ms: 30 * 86_400_000 },
-      { label: "Depuis le début", ms: Infinity },
+      { label: "7 jours", days: 7 },
+      { label: "30 jours", days: 30 },
+      { label: "Depuis le début", days: Infinity },
     ].map((w) => {
-      const from = nowMs - w.ms;
-      const cents = splitList.filter((x) => x.at >= from).reduce((t, x) => t + x[kind], 0);
-      const views = rpmPosts.filter((p) => p.kind === kind && p.at >= from).reduce((t, p) => t + p.views, 0);
-      return { label: w.label, cents, views, rpm: views ? formatEuros(Math.round((cents / views) * 1000)) : "—" };
+      const rows = days.slice(0, w.days);
+      const cents = rows.reduce((t, r) => t + r.cents[kind], 0);
+      const views = rows.reduce((t, r) => t + r.views[kind], 0);
+      return { label: w.label, cents, views, rpm: rpm(cents, views) };
     });
   const rpmBlocks = [
     { title: "RPM créateurs (vidéos)", windows: rpmWindows("video") },
@@ -98,7 +96,7 @@ export default async function CreatorsAdminPage() {
   ];
   const headline = [
     { label: "Vidéos postées aujourd'hui", value: String(todayPosts.length), sub: `hier : ${yesterdayPosts.length}` },
-    { label: "Vues des vidéos d'aujourd'hui", value: formatViews(todayPosts.reduce((t, p) => t + p.views, 0)), sub: `hier : ${formatViews(yesterdayPosts.reduce((t, p) => t + p.views, 0))}` },
+    { label: "Nouvelles vues aujourd'hui", value: formatViews(viewsOn(days[0])), sub: `dont ${formatViews(freshToday)} sur les vidéos du jour · hier : ${formatViews(viewsOn(days[1]))}` },
     { label: "Inscrits pour 1 000 vues", value: viewsAll ? ((signups / viewsAll) * 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "—", sub: `${signups} inscrits` },
     { label: "Vues des créateurs", value: formatViews(viewsAll) },
     { label: `Argent généré (${sales.count} paiement${sales.count > 1 ? "s" : ""})`, value: formatEuros(sales.cents) },
@@ -181,10 +179,60 @@ export default async function CreatorsAdminPage() {
               </div>
             ))}
           </div>
+          <div className="mt-4 rounded-[18px] border-2 border-accent/50 bg-accent/[0.06] p-4">
+            <p className="font-display text-[17px] font-semibold text-ink">RPM jour par jour</p>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {days.slice(0, 3).map((r, i) => (
+                <div key={r.day} className="rounded-[14px] bg-canvas/60 p-4">
+                  <p className="font-body text-[12px] text-ink-faint">
+                    {dayName(r.day, i)}
+                    {r.estimated && " · estimé"}
+                  </p>
+                  <p className="mt-1 font-display text-[28px] font-semibold tabular-nums text-accent">{rpm(centsOn(r), viewsOn(r))}</p>
+                  <p className="font-body text-[12px] text-ink-muted">
+                    {formatEuros(centsOn(r))} · {formatViews(viewsOn(r))} nouvelles vues
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 max-h-[340px] overflow-auto">
+              <table className="w-full min-w-[520px] font-body text-[14px] tabular-nums">
+                <thead className="text-left text-[12px] text-ink-faint">
+                  <tr>
+                    <th className="py-2 pr-3">Jour</th>
+                    <th className="py-2 pr-3">Nouvelles vues</th>
+                    <th className="py-2 pr-3">Argent</th>
+                    <th className="py-2 pr-3">RPM</th>
+                    <th className="py-2 pr-3">RPM vidéos</th>
+                    <th className="py-2">RPM carrousels</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {days.slice(0, 30).map((r, i) => (
+                    <tr key={r.day} className="border-t border-ink/10">
+                      <td className="py-2 pr-3 text-ink">
+                        {dayName(r.day, i)}
+                        {r.estimated && <span className="text-[12px] text-ink-faint"> estimé</span>}
+                      </td>
+                      <td className="py-2 pr-3 text-ink">{formatViews(viewsOn(r))}</td>
+                      <td className="py-2 pr-3 text-ink">{formatEuros(centsOn(r))}</td>
+                      <td className="py-2 pr-3 font-semibold text-accent">{rpm(centsOn(r), viewsOn(r))}</td>
+                      <td className="py-2 pr-3 text-ink-muted">{rpm(r.cents.video, r.views.video)}</td>
+                      <td className="py-2 text-ink-muted">{rpm(r.cents.carousel, r.views.carousel)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 font-body text-[12px] text-ink-faint">
+              Chaque vue compte le jour où elle arrive, même sur une vieille vidéo. « Estimé » : avant le 31 décembre, les vues n&apos;étaient pas
+              enregistrées par jour, elles sont donc comptées le jour où la vidéo a été postée.
+            </p>
+          </div>
           {rpmBlocks.map((block) => (
             <div key={block.title} className="mt-4 rounded-[18px] border-2 border-accent/50 bg-accent/[0.06] p-4">
               <p className="font-display text-[17px] font-semibold text-ink">{block.title}</p>
-              <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {block.windows.map((w) => (
                   <div key={w.label} className="rounded-[14px] bg-canvas/60 p-4">
                     <p className="font-body text-[12px] text-ink-faint">{w.label}</p>
@@ -198,8 +246,8 @@ export default async function CreatorsAdminPage() {
             </div>
           ))}
           <p className="mt-2 font-body text-[12px] text-ink-faint">
-            RPM : argent généré pour 1 000 vues. Répartition estimée : chaque paiement est partagé selon les vues des vidéos et des carrousels
-            publiés dans les 3 jours d&apos;avant.
+            RPM : argent généré pour 1 000 vues. Répartition estimée : chaque paiement est partagé selon les vues gagnées par les
+            vidéos et les carrousels ce jour-là et les 2 jours d&apos;avant.
           </p>
           {firstVideo && (
             <p className="mt-2 font-body text-[12px] text-ink-faint">

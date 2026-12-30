@@ -382,7 +382,7 @@ function CreatorCard({ creator }: { creator: CreatorAccount }) {
         </div>
       </div>
       <p className="mt-1.5 pl-6 text-[12.5px] text-ink-faint">
-        {stats.posts7d} post{stats.posts7d > 1 ? "s" : ""} cette semaine · {formatViews(stats.views7d)} vues · dernier post {ago(stats.lastPostAt)}
+        {stats.posts7d} post{stats.posts7d > 1 ? "s" : ""} cette semaine · {formatViews(stats.views7d)} nouvelles vues · dernier post {ago(stats.lastPostAt)}
       </p>
       {/* Their personal link, always visible: for a creator who lost it. */}
       <div className="mt-2 flex flex-wrap items-center gap-2 pl-6">
