@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { FAILED_PAYMENT_COUPON, RELANCE_COUPON } from "@/lib/stripe/email-offer";
 import { paywallRelanceEmail } from "@/lib/email/paywall-relance";
 import { sendEmail } from "@/lib/email/send";
+import { sendRenewalReminders } from "@/lib/stripe/renewal-reminders";
 
 // Every 15 minutes (pg_cron, migrations 0047-0048): whoever reached the plans page in the
 // last 48 h, left at least an hour ago and hasn't paid gets one email with
@@ -29,6 +30,11 @@ export async function GET() {
   if (!candidates) return NextResponse.json({ error: "Candidates failed" }, { status: 500 });
 
   let sent = await sendCampaign(admin);
+  // Members whose renewal was refused: once a day until they pay.
+  const renewals = await sendRenewalReminders(admin).catch((err: Error) => {
+    console.error("renewal reminders failed:", err.message);
+    return 0;
+  });
   for (const c of candidates) {
     const expiresAt = new Date(Date.now() + VALID_MS);
     const { data: link, error: linkError } = await admin
@@ -45,7 +51,7 @@ export async function GET() {
     if (ok) sent++;
     else await admin.from("email_offer_links").delete().eq("token", link.token);
   }
-  return NextResponse.json({ candidates: candidates.length, sent });
+  return NextResponse.json({ candidates: candidates.length, sent, renewals });
 }
 
 // A one-off -20 % email to a list picked by hand: one email_offer_links row per

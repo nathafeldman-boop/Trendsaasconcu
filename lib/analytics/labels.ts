@@ -265,6 +265,8 @@ export const ACTION_NAMES: Record<string, string> = {
   abandon_reasons_shown: "Revient sans avoir payé",
   checkout_abandon_reason: "Dit ce qui l'a bloqué",
   checkout_reminder_sent: "Reçoit le rappel de paiement",
+  renewal_reminder_sent: "Reçoit la relance de renouvellement",
+  renewal_reminder_click: "Clique sur la relance de renouvellement",
   payment_completed: "Paie",
   subscription_canceled: "Résilie",
   in_app_hint_shown: "Voit le message Safari",
