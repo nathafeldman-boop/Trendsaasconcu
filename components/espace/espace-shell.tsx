@@ -16,7 +16,7 @@ type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
 export const TABS: Tab[] = [
   { href: "/espace", label: "Création de SaaS", hint: "Idée, code, hébergement, données", icon: Hammer },
   { href: "/espace/lancement", label: "Pilote auto", hint: "On connecte tes comptes et on crée tout", icon: Rocket },
-  { href: "/espace/bibliotheque", label: "Bibliothèque", hint: "Meilleurs SaaS et concurrents", icon: LibraryBig },
+  { href: "/espace/bibliotheque", label: "Bibliothèque", hint: "SaaS, vidéos à faire, concurrents", icon: LibraryBig },
   { href: "/espace/coach", label: "Coach IA", hint: "Il connaît tout ton projet", icon: Sparkles },
   { href: "/espace/revenus", label: "Revenus", hint: "Stripe, MRR et prix", icon: LineChart },
   { href: "/espace/visiteurs", label: "Visiteurs", hint: "Ton funnel et où sont les gens", icon: Users },

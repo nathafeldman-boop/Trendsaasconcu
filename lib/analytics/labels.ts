@@ -277,6 +277,7 @@ export const ACTION_NAMES: Record<string, string> = {
   ideas_generated: "Demande 3 idées IA",
   library_opened: "Regarde un SaaS de la bibliothèque",
   library_idea_used: "Prend une piste de la bibliothèque",
+  library_video_opened: "Regarde un format vidéo de la bibliothèque",
   competitors_searched: "Cherche ses concurrents",
   tool_chosen: "Choisit son outil",
   build_prompt_generated: "Génère son plan",
