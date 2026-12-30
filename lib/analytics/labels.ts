@@ -118,6 +118,8 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return `Choisit la formule ${PLAN_LABELS[text(p.plan)] ?? text(p.plan)}${TIER_LABELS[text(p.tier)] ? ` (${TIER_LABELS[text(p.tier)]})` : ""}`;
     case "plan_selected":
       return `Sélectionne la formule ${PLAN_LABELS[text(p.plan)] ?? text(p.plan)}`;
+    case "last_step_pay":
+      return `Ouvre le paiement de la formule ${PLAN_LABELS[text(p.plan)] ?? text(p.plan)}`;
     case "terms_missing":
       return "Clique sans cocher la case des CGV";
     case "terms_accepted":
@@ -253,6 +255,7 @@ export const ACTION_NAMES: Record<string, string> = {
   offer_started: "Démarre le chrono de l'offre",
   offer_expired: "Laisse expirer l'offre",
   plan_selected: "Sélectionne une formule",
+  last_step_pay: "Ouvre le paiement",
   terms_missing: "Oublie la case des CGV",
   terms_accepted: "Accepte les CGV",
   exit_offer_shown: "Voit l'offre de sortie",

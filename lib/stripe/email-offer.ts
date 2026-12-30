@@ -9,6 +9,12 @@ import { euros, planFor } from "@/lib/stripe/plans";
 /** The Stripe coupons (-20 %, first payment): the Dec 13 email, and the automatic paywall reminder (no end date: each link lasts 48 h). */
 export const EMAIL_OFFER_COUPON = "SF_EMAIL20_DEC13";
 export const RELANCE_COUPON = "SF_RELANCE20";
+/** -30 % for New Year, given by hand to someone who found the price too high. */
+export const NEW_YEAR_COUPON = "SF_NOUVELAN30";
+/** What the coupon takes off, for the text on the payment page. */
+export function couponPercent(coupon: string) {
+  return coupon === NEW_YEAR_COUPON ? 30 : 20;
+}
 export const EMAIL_OFFER_PLANS = ["weekly", "monthly", "quarterly", "lifetime"] as const;
 
 /** What a plan costs through the link: the welcome price minus 20 %. */
