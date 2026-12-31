@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
 import { CinemaTour, openCinemaTour } from "@/components/espace/cinema-tour";
 import { ContactBubble } from "@/components/contact/contact-bubble";
+import { Shortcuts } from "@/components/espace/shortcuts";
 
 type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
 
@@ -141,6 +142,7 @@ export function EspaceShell({
           </div>
         </header>
         {children}
+        {!activePath && <Shortcuts path={currentPath} />}
       </main>
 
       {!activePath && <CinemaTour />}

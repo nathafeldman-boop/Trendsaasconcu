@@ -11,6 +11,7 @@ import { Recommendations } from "@/components/espace/recommendations";
 import { Steps, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 const INTERVALS: Record<string, [string, string]> = {
   day: ["jour", "jours"],
@@ -84,6 +85,13 @@ export function RevenueTab({ initialMetrics, revenueGoal }: { initialMetrics: St
             <Kpi label="Paiements en échec" value={String(live.pastDue)} tone={live.pastDue > 0 ? "warn" : undefined} />
           </div>
 
+          {live.activeSubscriptions === 0 && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-[18px] border border-accent/25 bg-accent/[0.06] p-4">
+              <p className="font-body text-[14px] text-ink">Pas encore d&apos;abonné ? C&apos;est normal au début : il faut que des gens te voient.</p>
+              <GoTo href="/espace/bibliotheque/videos">Voir les vidéos à faire</GoTo>
+              <GoTo href="/espace/marketing">Trouver mes premiers clients</GoTo>
+            </div>
+          )}
           {revenueGoal && live.currency === "eur" ? <GoalBar mrr={live.mrr} arpu={live.arpu} goal={revenueGoal} currency={live.currency} /> : null}
         </>
       ) : null}
@@ -303,8 +311,11 @@ function ConnectCard({
         </Button>
       </div>
       {message && <p className="mt-3 font-body text-[13px] text-red-400">{message}</p>}
+      <AskCoach question={message ? `Je n'arrive pas à connecter Stripe. Le message : « ${message} » Je fais quoi ?` : "Explique-moi pas à pas comment créer ma clé Stripe restreinte, je débute."} className="mt-4">
+        Je n&apos;y arrive pas, demander au coach
+      </AskCoach>
       {onCancel && (
-        <button type="button" onClick={onCancel} className="mt-4 font-body text-[12.5px] text-ink-faint hover:text-ink">
+        <button type="button" onClick={onCancel} className="mt-4 block font-body text-[12.5px] text-ink-faint hover:text-ink">
           Annuler
         </button>
       )}

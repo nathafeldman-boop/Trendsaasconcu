@@ -22,6 +22,7 @@ import {
   type Report,
   type Stats,
 } from "@/lib/audience/types";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 const count = (n: number) => n.toLocaleString("fr-FR");
 const people = (n: number) => `${count(n)} visiteur${n > 1 ? "s" : ""}`;
@@ -114,7 +115,13 @@ export function VisitorsTab({ initial, failed, database }: { initial: Stats | nu
       {error && <p className="font-body text-[14px] text-red-400">{error}</p>}
 
       {(!connected || setup) && !(failed && !stats) && (
-        <Connect stats={stats} database={database} onSave={save} onClose={connected ? () => setSetup(false) : undefined} />
+        <>
+          <Connect stats={stats} database={database} onSave={save} onClose={connected ? () => setSetup(false) : undefined} />
+          <div className="flex flex-wrap gap-x-5 gap-y-2.5">
+            <AskCoach question="Je n'arrive pas à brancher les statistiques SaaSFounder sur mon site. Voici ce que je vois : ">Ça ne marche pas ? Demande au coach</AskCoach>
+            {!connected && <GoTo href="/espace#guide">Mon site n&apos;est pas encore en ligne</GoTo>}
+          </div>
+        </>
       )}
 
       {connected && stats && (

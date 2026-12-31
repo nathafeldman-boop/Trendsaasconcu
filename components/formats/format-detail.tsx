@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, GitCompareArrows, Megaphone, Scissors, Type, Zap } from "lucide-react";
 import { track } from "@/lib/analytics/track";
 import { fmtTime, type Breakdown, type CompareResult, type Fingerprint } from "@/lib/formats/types";
+import { GoTo } from "@/components/espace/shortcuts";
 import { CompareFlow } from "./compare-flow";
 
 export type FormatView = {
@@ -19,12 +20,15 @@ export type FormatView = {
   posterUrl: string | null;
   /** The platform's player when the format links to the original post. */
   embedUrl: string | null;
+  /** The library page with the other videos of the same niche. */
+  nicheHref: string;
 };
 
 export type Attempt = { id: string; score: number; createdAt: string; result: CompareResult };
 
 export function FormatDetail({ format, attempts: initial }: { format: FormatView; attempts: Attempt[] }) {
   const video = useRef<HTMLVideoElement>(null);
+  const player = useRef<HTMLIFrameElement>(null);
   const [attempts, setAttempts] = useState(initial);
   const [comparing, setComparing] = useState(false);
   const b = format.breakdown;
@@ -32,6 +36,10 @@ export function FormatDetail({ format, attempts: initial }: { format: FormatView
   const last = attempts[attempts.length - 1];
 
   function seek(t: number) {
+    // TikTok's player takes orders by message; the video plays from that second.
+    for (const [type, value] of [["seekTo", t], ["play", undefined]] as const) {
+      player.current?.contentWindow?.postMessage({ type, value, "x-tiktok-player": true }, "https://www.tiktok.com");
+    }
     const v = video.current;
     if (!v) return;
     v.currentTime = t;
@@ -55,6 +63,7 @@ export function FormatDetail({ format, attempts: initial }: { format: FormatView
           <div className="relative mx-auto aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-[22px] border border-ink/10 bg-black">
             {format.embedUrl ? (
               <iframe
+                ref={player}
                 src={format.embedUrl}
                 title={format.title}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
@@ -109,6 +118,9 @@ export function FormatDetail({ format, attempts: initial }: { format: FormatView
             {format.niche && ` · ${format.niche}`} · {fmtTime(format.duration)}
           </p>
           <h1 className="mt-2 font-display text-[26px] font-semibold leading-tight text-ink sm:text-[34px]">{format.title}</h1>
+          <GoTo href={format.nicheHref} className="mt-3">
+            Les autres vidéos à faire et les phrases à copier
+          </GoTo>
 
           <Section icon={Zap} title={`Le hook · 0 à ${fmtTime(b.hook.end)}`}>
             <p className="font-body text-[15px] leading-relaxed text-ink">{b.hook.what}</p>

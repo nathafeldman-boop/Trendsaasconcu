@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Loader2, RefreshCw, Search, Swords, X } from "luci
 import type { Competitor, StoredCompetitors } from "@/lib/library/types";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 const THREAT: Record<Competitor["threat"], { label: string; className: string }> = {
   fort: { label: "Concurrent direct", className: "border-accent/40 bg-accent/12 text-accent" },
@@ -107,6 +108,11 @@ export function CompetitorsLibrary({ idea, initial }: { idea: string; initial: S
           <CompetitorCard key={c.url} c={c} />
         ))}
       </ul>
+
+      <div className="flex flex-wrap gap-x-5 gap-y-2.5">
+        <GoTo href="/espace#guide">Continuer à construire mon SaaS</GoTo>
+        <AskCoach question={`Mes concurrents sont ${competitors.slice(0, 4).map((c) => c.name).join(", ")}. Comment je fais mieux qu'eux ?`}>Comment faire mieux qu&apos;eux</AskCoach>
+      </div>
 
       <div className="flex flex-col items-start gap-3">
         {message}

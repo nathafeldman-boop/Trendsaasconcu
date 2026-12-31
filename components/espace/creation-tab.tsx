@@ -35,6 +35,7 @@ import { Recommendations } from "@/components/espace/recommendations";
 import { PromptBlock, scrollToSection, StatusChip, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 export type BuilderState = {
   has_idea: boolean | null;
@@ -405,6 +406,10 @@ function IdeaSection({
               {ideas?.length ? "Revoir mes 3 idées IA" : "Voir 3 idées proposées par l'IA"}
             </button>
           </div>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
+            <GoTo href="/espace/bibliotheque/concurrents">Voir qui vend déjà ça</GoTo>
+            <GoTo href="/espace/bibliotheque">Trouver une autre idée</GoTo>
+          </div>
         </div>
       ) : (
         <div>
@@ -511,6 +516,14 @@ function IdeaSection({
                   </Button>
                 </div>
               )}
+            </div>
+          )}
+          {!loading && (
+            <div className="mt-5 border-t border-ink/8 pt-4">
+              <p className="font-body text-[13.5px] text-ink-muted">Rien ne te parle ? Pars d&apos;un SaaS qui gagne déjà de l&apos;argent.</p>
+              <GoTo href="/espace/bibliotheque" className="mt-1">
+                Ouvrir la bibliothèque
+              </GoTo>
             </div>
           )}
         </div>
@@ -665,6 +678,11 @@ function CodeSection({ builder, persist }: { builder: BuilderState; persist: Per
       <p className="mt-3 font-body text-[12px] text-ink-faint">
         Les offres gratuites et les tarifs changent souvent : vérifie l&apos;offre du moment sur le site de l&apos;outil.
       </p>
+      {!builder.chosen_tool && (
+        <AskCoach question="Quel outil je choisis pour construire mon SaaS, avec mon budget et mon niveau ?" className="mt-3">
+          Tu hésites ? Demande au coach
+        </AskCoach>
+      )}
     </Section>
   );
 }
@@ -700,6 +718,10 @@ function LaunchSection({ builder, persist }: { builder: BuilderState; persist: P
             <Button href="/espace/revenus" size="sm" variant="secondary" showArrow={false}>
               Suivre mes revenus
             </Button>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
+            <GoTo href="/espace/bibliotheque/videos">Voir les vidéos à faire</GoTo>
+            <GoTo href="/espace/visiteurs">Suivre mes visiteurs</GoTo>
           </div>
           <button
             type="button"

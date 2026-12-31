@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CopyButton } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { AskCoach } from "@/components/espace/shortcuts";
 
 const ALL = "Tous";
 const EASY = "Facile à refaire";
@@ -89,7 +90,12 @@ export function SaasLibrary({ items, userId, hasIdea }: { items: LibrarySaas[]; 
           ))}
         </ul>
       ) : (
-        <p className="rounded-[20px] border border-ink/10 p-8 text-center font-body text-[14px] text-ink-muted">Rien ici. Essaie un autre mot ou un autre filtre.</p>
+        <div className="rounded-[20px] border border-ink/10 p-8 text-center font-body text-[14px] text-ink-muted">
+          <p>Rien ici. Essaie un autre mot ou un autre filtre.</p>
+          <AskCoach question={`Donne-moi 3 idées de SaaS simples à construire sur ce thème : ${query.trim()}`} className="mt-3">
+            Demander 3 idées au coach
+          </AskCoach>
+        </div>
       )}
     </div>
   );

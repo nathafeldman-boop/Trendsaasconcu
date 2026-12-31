@@ -8,6 +8,7 @@ import { BrandLogo, type Brand } from "@/components/ui/brand-logo";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 export type MarketingProgress = {
   chosen_channel: string | null;
@@ -142,6 +143,10 @@ export function MarketingPanel({
                 ))}
               </ul>
             ) : null}
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
+              <GoTo href="/espace/bibliotheque/videos">Voir les vidéos qui marchent dans ta niche</GoTo>
+              <GoTo href="/espace/formats">Refaire un format viral</GoTo>
+            </div>
           </div>
         )}
       </section>
@@ -213,6 +218,12 @@ export function MarketingPanel({
             On n&apos;a pas d&apos;accès direct aux statistiques de {state.chosen_channel} : c&apos;est toi qui notes tes vues.
           </p>
           {saved && <p className="mt-3 font-body text-[12.5px] text-accent">{saved}</p>}
+          {state.self_reported_views != null && (
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
+              <GoTo href="/espace/formats">Comparer ma vidéo à un format viral</GoTo>
+              <AskCoach question={`Ma vidéo ${state.chosen_channel} a fait ${state.self_reported_views} vues. Qu'est-ce que je change dans la prochaine ?`}>Quoi changer dans la prochaine</AskCoach>
+            </div>
+          )}
         </section>
       )}
     </div>

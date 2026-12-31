@@ -7,3 +7,12 @@ export function embedUrl(source: string | null | undefined): string | null {
   if (insta) return `https://www.instagram.com/reel/${insta[1]}/embed`;
   return null;
 }
+
+/** Formats that come from the library are named after their TikTok video. */
+export const librarySlug = (videoId: string) => `tk-${videoId}`;
+
+/** Their still image ships with the site. */
+export function libraryPoster(slug: string): string | null {
+  const id = /^tk-(\d+)$/.exec(slug)?.[1];
+  return id ? `/formats/${id}.webp` : null;
+}

@@ -13,6 +13,7 @@ import type { LaunchState } from "@/lib/launch/state";
 import { NETLIFY_IMPORT_URL } from "@/lib/launch/netlify";
 import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
+import { AskCoach } from "@/components/espace/shortcuts";
 
 // The launch autopilot: the member connects their accounts once, and
 // SaaSFounder creates their repository (with the whole plan in it), their
@@ -113,14 +114,15 @@ export function LaunchTab({ ideaTitle, ideaText, connections, initialState, avai
       </div>
 
       {banner && (
-        <p
+        <div
           className={cn(
-            "rounded-[16px] border px-4 py-3 font-body text-[14px]",
+            "flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 rounded-[16px] border px-4 py-3 font-body text-[14px]",
             banner.tone === "ok" ? "border-success/30 bg-success/10 text-success" : "border-red-400/30 bg-red-400/10 text-red-300"
           )}
         >
           {banner.text}
-        </p>
+          {banner.tone === "error" && <AskCoach question={`Dans le Pilote auto, j'ai ce message : « ${banner.text} » Je fais quoi ?`} />}
+        </div>
       )}
 
       <div data-tour="launch-steps" className="flex flex-col gap-6">
@@ -198,7 +200,14 @@ function StepCard({
 
 function ErrorLine({ code }: { code: string | null }) {
   if (!code) return null;
-  return <p className="mt-3 font-body text-[13px] leading-relaxed text-red-400">{errorText(code)}</p>;
+  return (
+    <div className="mt-3">
+      <p className="font-body text-[13px] leading-relaxed text-red-400">{errorText(code)}</p>
+      <AskCoach question={`Dans le Pilote auto, j'ai ce message : « ${errorText(code)} » Je fais quoi ?`} className="mt-1.5">
+        Je n&apos;y arrive pas, demander au coach
+      </AskCoach>
+    </div>
+  );
 }
 
 function ConnectButton({ provider, available }: { provider: "github" | "supabase"; available: boolean }) {

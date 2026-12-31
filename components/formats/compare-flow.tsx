@@ -6,6 +6,7 @@ import { analyzeVideo } from "@/lib/formats/analyze-video";
 import { track } from "@/lib/analytics/track";
 import { fmtTime, type CompareResult, type Frame } from "@/lib/formats/types";
 import type { Attempt, FormatView } from "./format-detail";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 type Phase = "pick" | "analyzing" | "result";
 
@@ -157,6 +158,9 @@ export function CompareFlow({
               <Upload className="size-5" /> Choisir ma vidéo
             </button>
             {error && <p className="mt-4 max-w-md font-body text-[14px] text-red-400">{error}</p>}
+            <GoTo href="/espace/bibliotheque/videos" className="mt-6">
+              Pas encore de vidéo ? Vois laquelle faire
+            </GoTo>
           </div>
         )}
 
@@ -245,6 +249,14 @@ export function CompareFlow({
                 </ol>
               )}
 
+              {result.fixes.length > 0 && (
+                <AskCoach
+                  question={`J'ai refait le format « ${format.title} ». On me dit de corriger : ${result.fixes.slice(0, 3).map((f) => f.issue).join(" ; ")}. Montre-moi comment faire, pas à pas.`.slice(0, 600)}
+                  className="mt-4"
+                >
+                  Je ne sais pas corriger ça
+                </AskCoach>
+              )}
               <h3 className="mt-7 font-display text-[18px] font-semibold text-ink">Le détail</h3>
               <ul className="mt-3 flex flex-col gap-3">
                 {result.parts.map((p) => (

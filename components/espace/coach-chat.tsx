@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp, Brain, ImagePlus, RotateCcw, Sparkles, X } from "lucide-react";
 import { PromptBlock, TabHeader } from "@/components/espace/kit";
@@ -412,10 +413,19 @@ function TextBlocks({ text }: { text: string }) {
 }
 
 function Inline({ text }: { text: string }) {
-  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const tokens = text.split(/(\*{0,2}\[[^\]]+\]\(\/espace[^)\s]*\)\*{0,2}|\*\*[^*]+\*\*|`[^`]+`)/g);
   return (
     <>
       {tokens.map((t, i) => {
+        // Only links to the member area: the coach sends people to our own pages.
+        const link = t.match(/^\*{0,2}\[([^\]]+)\]\((\/espace[^)\s]*)\)\*{0,2}$/);
+        if (link) {
+          return (
+            <Link key={i} href={link[2]} className="font-semibold text-accent underline underline-offset-4">
+              {link[1]}
+            </Link>
+          );
+        }
         if (t.startsWith("**") && t.endsWith("**") && t.length > 4) {
           return (
             <strong key={i} className="font-semibold text-ink">

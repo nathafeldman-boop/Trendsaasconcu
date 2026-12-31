@@ -32,6 +32,7 @@ import type { GuidePlan } from "@/lib/espace/guide-plan";
 import { TOUR_EVENTS } from "@/lib/espace/tour";
 import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 // The step-by-step guide: one step open at a time, a question when there is
 // something to decide (with what we'd pick for this SaaS), then the prompt.
@@ -229,6 +230,12 @@ export function BuildGuide({
                             >
                               <Check className="size-4 shrink-0" strokeWidth={3} /> {step.check}
                             </button>
+                            {!checked && (
+                              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5">
+                                <AskCoach question={`Je suis à l'étape « ${step.title} » de mon SaaS et ça bloque. Voici ce qui s'affiche : `}>Une erreur ? Montre-la au coach</AskCoach>
+                                {step.id === "deploy" && <GoTo href="/espace/lancement">Le faire avec le Pilote auto</GoTo>}
+                              </div>
+                            )}
                           </div>
                         </motion.div>
                       )}

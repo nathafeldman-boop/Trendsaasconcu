@@ -394,5 +394,6 @@ export type VideoNiche = {
   /** Lowercase, no accents: words that point an idea to this niche. */
   words: string[];
   apps: string[];
-  formats: { id: VideoFormatId; examples: VideoExample[] }[];
+  /** `analysis`: the TikTok id of the example broken down in Formats viraux. */
+  formats: { id: VideoFormatId; examples: VideoExample[]; analysis?: string }[];
 };

@@ -6,8 +6,10 @@ import { ChevronDown, Flame, Play, Search, Sparkles, UserX } from "lucide-react"
 import { CopyButton, Steps } from "@/components/espace/kit";
 import { VIDEO_FORMATS, type VideoExample, type VideoNiche } from "@/lib/library/video-formats";
 import { fillHook, potential, shortViews } from "@/lib/library/video-match";
+import { librarySlug } from "@/lib/formats/embed";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 type NicheLink = Pick<VideoNiche, "slug" | "name" | "group" | "apps">;
 
@@ -34,6 +36,11 @@ export function VideosLibrary({ niches, mine, hasIdea, open }: { niches: NicheLi
         ) : (
           <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink">
             {hasIdea ? "On n'a pas trouvé ta niche tout seul. Choisis la plus proche dans la liste plus bas." : "Choisis ta niche plus bas. Quand tu auras ton idée, on te la montrera ici directement."}
+            {!hasIdea && (
+              <GoTo href="/espace/bibliotheque" className="mt-2 flex">
+                Trouver mon idée de SaaS
+              </GoTo>
+            )}
           </p>
         )}
       </section>
@@ -113,6 +120,11 @@ function FormatCard({ niche, format, first }: { niche: VideoNiche; format: Video
         </div>
 
         <Examples examples={format.examples} />
+        {format.analysis && (
+          <GoTo href={`/espace/formats/${librarySlug(format.analysis)}`} className="mt-4">
+            Décortiquer ce format et comparer ma vidéo
+          </GoTo>
+        )}
       </div>
 
       <button
@@ -146,6 +158,9 @@ function FormatCard({ niche, format, first }: { niche: VideoNiche; format: Video
             })}
           </div>
           <Steps steps={f.steps} />
+          <AskCoach question={`Écris-moi une vidéo TikTok au format « ${f.name} » pour mon SaaS : ce que je filme, ce que j'écris à l'écran et ce que je dis.`}>
+            Écris-la pour moi
+          </AskCoach>
         </div>
       )}
     </li>
@@ -236,7 +251,10 @@ function AllNiches({ niches, open }: { niches: NicheLink[]; open: string | null 
           </div>
         ))
       ) : (
-        <p className="rounded-[20px] border border-ink/10 p-8 text-center font-body text-[14px] text-ink-muted">Rien ici. Essaie un autre mot.</p>
+        <div className="rounded-[20px] border border-ink/10 p-8 text-center font-body text-[14px] text-ink-muted">
+          <p>Rien ici. Essaie un autre mot.</p>
+          <AskCoach question={`Quelles vidéos TikTok je fais pour un SaaS sur ce thème : ${query.trim()} ?`} className="mt-3" />
+        </div>
       )}
     </section>
   );

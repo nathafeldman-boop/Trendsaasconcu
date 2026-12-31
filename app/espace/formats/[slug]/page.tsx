@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAuth } from "@/lib/supabase/auth";
 import { signedVideoUrls } from "@/lib/formats/server";
-import { embedUrl } from "@/lib/formats/embed";
+import { embedUrl, libraryPoster } from "@/lib/formats/embed";
 import { FormatDetail } from "@/components/formats/format-detail";
 import type { Breakdown, CompareResult, Fingerprint } from "@/lib/formats/types";
+import niches from "@/lib/library/video-niches.json";
 
 export const metadata: Metadata = { title: "Format viral — SaaSFounder" };
 
@@ -30,6 +31,8 @@ export default async function FormatPage({ params }: { params: Promise<{ slug: s
       .order("created_at", { ascending: true }),
   ]);
 
+  const nicheSlug = niches.find((n) => n.name === format.niche)?.slug;
+
   return (
     <FormatDetail
       format={{
@@ -41,8 +44,9 @@ export default async function FormatPage({ params }: { params: Promise<{ slug: s
         breakdown: format.breakdown as Breakdown,
         fingerprint: format.fingerprint as Fingerprint,
         videoUrl: (format.video_path && urls.get(format.video_path)) || null,
-        posterUrl: (format.poster_path && urls.get(format.poster_path)) || null,
+        posterUrl: (format.poster_path && urls.get(format.poster_path)) || libraryPoster(format.slug),
         embedUrl: embedUrl(format.source_url),
+        nicheHref: nicheSlug ? `/espace/bibliotheque/videos?niche=${nicheSlug}` : "/espace/bibliotheque/videos",
       }}
       attempts={(attempts ?? []).map((a) => ({
         id: a.id,
