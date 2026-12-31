@@ -38,3 +38,11 @@ export function potential(examples: { views: number }[]) {
   const level = median >= 3_000_000 ? 4 : median >= 700_000 ? 3 : median >= 150_000 ? 2 : 1;
   return { level, label: ["", "Correct", "Bon", "Fort", "Énorme"][level], min: v[0] ?? 0, max: v[v.length - 1] ?? 0 };
 }
+
+/** A hook with the niche's subject in it: « de le budget » becomes « du budget ». */
+export function fillHook(hook: string, quoi: string) {
+  const line = hook
+    .replace("{quoi}", quoi)
+    .replace(/\bde les? /g, (m) => (m === "de le " ? "du " : "des "));
+  return line[0].toUpperCase() + line.slice(1);
+}

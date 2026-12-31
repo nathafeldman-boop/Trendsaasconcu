@@ -9,7 +9,7 @@ export type VideoFormat = {
   why: string;
   /** How to shoot it, in order. */
   steps: string[];
-  /** On-screen sentence to adapt; {quoi} is replaced by the niche's subject. */
+  /** On-screen sentence to adapt; {quoi} is replaced by the niche's subject (fillHook). */
   hooks: string[];
   face: boolean;
 };
@@ -38,7 +38,7 @@ export const VIDEO_FORMATS = {
       "Dans CapCut : Incrustation, puis Supprimer l'arrière-plan. Place-toi en bas.",
       "Montre du doigt le moment important et garde un titre en haut du début à la fin.",
     ],
-    hooks: ["Regarde ce que cette app trouve sur {quoi}", "Je te montre comment je gère {quoi} maintenant"],
+    hooks: ["Regarde ce que cette app fait pour {quoi}", "Je te montre comment je gère {quoi} maintenant"],
     face: true,
   },
   ecran: {
@@ -51,7 +51,7 @@ export const VIDEO_FORMATS = {
       "Accélère tous les temps morts et zoome sur le bouton que tu touches.",
       "Ajoute une phrase courte par étape et finis sur le résultat.",
     ],
-    hooks: ["L'app que j'aurais voulu avoir avant pour {quoi}", "Fais ça une fois et {quoi} devient facile"],
+    hooks: ["L'app que j'aurais voulu avoir plus tôt pour {quoi}", "Je ne galère plus avec {quoi} depuis ça"],
     face: false,
   },
   main: {
@@ -77,7 +77,7 @@ export const VIDEO_FORMATS = {
       "Écris la situation en haut, en une phrase.",
       "Fais apparaître ton app à la fin, comme si c'était normal.",
     ],
-    hooks: ["POV : tu n'as plus jamais à te prendre la tête avec {quoi}", "POV : tu découvres ça pour {quoi} trop tard"],
+    hooks: ["POV : tu ne te prends plus la tête avec {quoi}", "POV : tu découvres ça pour {quoi} trop tard"],
     face: true,
   },
   sketch: {
@@ -90,7 +90,7 @@ export const VIDEO_FORMATS = {
       "Ajoute des sous-titres : beaucoup de gens regardent sans le son.",
       "L'app est la réponse, montrée 2 secondes, puis tu finis sur la blague.",
     ],
-    hooks: ["Quand ton pote s'y connaît trop en {quoi}", "Moi qui explique {quoi} à ma mère"],
+    hooks: ["Quand ton pote te parle encore de {quoi}", "Moi qui explique {quoi} à ma mère"],
     face: true,
   },
   avantapres: {
@@ -103,7 +103,7 @@ export const VIDEO_FORMATS = {
       "Montre l'après avec exactement le même cadrage.",
       "Ajoute l'écran de ton app entre les deux si on ne comprend pas comment.",
     ],
-    hooks: ["{quoi} : avant et après", "Je ne pensais pas que ça changerait autant {quoi}"],
+    hooks: ["{quoi} : avant et après", "Je ne pensais pas que ça changerait autant de choses"],
     face: false,
   },
   vie: {
@@ -142,7 +142,7 @@ export const VIDEO_FORMATS = {
       "Une étape = un plan de 2 à 4 secondes.",
       "Finis par « enregistre pour ne pas l'oublier ».",
     ],
-    hooks: ["Comment réussir {quoi} en 3 étapes", "Fais ça ce soir pour {quoi}"],
+    hooks: ["{quoi} en 3 étapes", "Fais ça ce soir pour {quoi}"],
     face: false,
   },
   liste: {
@@ -194,7 +194,7 @@ export const VIDEO_FORMATS = {
       "Reviens en arrière pour montrer d'où il vient.",
       "Demande aux gens leur chiffre en commentaire. N'affiche que de vrais chiffres.",
     ],
-    hooks: ["Mon score pour {quoi} m'a calmé", "Et toi, tu fais combien pour {quoi} ?"],
+    hooks: ["Mon score pour {quoi} m'a calmé", "Et toi, ton score pour {quoi} ?"],
     face: false,
   },
   rue: {
@@ -207,7 +207,7 @@ export const VIDEO_FORMATS = {
       "Garde les 3 meilleures réponses et mets la plus forte en premier.",
       "Fais essayer ton app à la dernière personne et filme sa réaction.",
     ],
-    hooks: ["Je demande à des inconnus : {quoi}, tu fais comment ?", "Combien tu mets par mois dans {quoi} ?"],
+    hooks: ["Je demande à des inconnus : {quoi}, ça te prend combien de temps ?", "Le plus dur avec {quoi}, c'est quoi pour toi ?"],
     face: true,
   },
   routine: {
@@ -249,6 +249,136 @@ export const VIDEO_FORMATS = {
     hooks: ["Il m'a demandé comment je faisais pour {quoi}", "Lis jusqu'au bout"],
     face: false,
   },
+  duel: {
+    name: "Payant contre gratuit",
+    what: "Deux personnes côte à côte : l'une donne l'outil connu et payant, l'autre l'alternative.",
+    why: "On attend chaque réponse, et on enregistre la liste à la fin.",
+    steps: [
+      "Mets-toi à deux, ou filme-toi deux fois, avec « Payant » et « Gratuit » écrits au-dessus.",
+      "L'un dit un outil connu, l'autre répond avec une alternative, sans pause.",
+      "Fais 5 à 7 échanges et glisse ton app au milieu.",
+      "Ne dis « gratuit » que si ton app a vraiment une version gratuite.",
+    ],
+    hooks: ["Payant ou gratuit : {quoi}", "Arrête de payer trop cher pour {quoi}"],
+    face: true,
+  },
+  deballage: {
+    name: "Le déballage",
+    what: "On ouvre un colis, un sac ou un pack devant la caméra.",
+    why: "On veut voir ce qu'il y a dedans, donc personne ne part avant la fin.",
+    steps: [
+      "Commence les mains déjà sur le colis, sans présentation.",
+      "Garde le meilleur pour la fin et annonce-le au début.",
+      "Laisse le vrai son : papier, carton, réaction.",
+      "Montre ton app juste après : le prix, la valeur ou le suivi de ce que tu as reçu.",
+    ],
+    hooks: ["Je l'ai eu grâce à une app et je ne m'attendais pas à ça", "J'ouvre ça avec vous"],
+    face: false,
+  },
+  dessin: {
+    name: "Le personnage animé",
+    what: "Un dessin, une mascotte ou un personnage créé par IA joue la scène.",
+    why: "Ça se remarque tout de suite dans le fil, et tu peux en faire une série.",
+    steps: [
+      "Crée un seul personnage et garde-le dans toutes tes vidéos.",
+      "Fais-lui vivre le problème de ton client, en 10 à 20 secondes.",
+      "Une phrase courte par plan, écrite à l'écran.",
+      "Finis sur une question ou un « partie 2 ».",
+    ],
+    hooks: ["Quand il découvre une app pour {quoi}…", "Partie 1 : il galère avec {quoi}"],
+    face: false,
+  },
+  extrait: {
+    name: "L'extrait qui tombe bien",
+    what: "Le moment fort d'une discussion ou d'une histoire, coupé et sous-titré.",
+    why: "On arrive au milieu d'une phrase forte et on veut la suite.",
+    steps: [
+      "Enregistre une vraie discussion de 10 minutes sur ton sujet.",
+      "Garde seulement les 20 à 40 secondes les plus fortes.",
+      "Commence par la phrase choc, avec un titre fixe en haut.",
+      "N'utilise que tes images ou celles que tu as le droit de reprendre.",
+    ],
+    hooks: ["Ce qu'il dit sur {quoi} m'a fait réfléchir", "Écoute bien la fin"],
+    face: true,
+  },
+  metier: {
+    name: "Le métier filmé de près",
+    what: "Des mains ou une personne au travail, en gros plan.",
+    why: "Un geste bien fait se regarde jusqu'au bout, même sans parler.",
+    steps: [
+      "Trouve quelqu'un du métier que ton app aide et demande à le filmer.",
+      "Filme le geste de près, avec le vrai son.",
+      "Écris une phrase simple : le prix, le temps passé ou l'erreur à éviter.",
+      "Montre ton app 2 secondes, au moment où elle sert vraiment.",
+    ],
+    hooks: ["Combien tu paierais pour ça ?", "Ce que personne ne voit derrière {quoi}"],
+    face: false,
+  },
+  terrain: {
+    name: "Sur le terrain",
+    what: "Tu filmes là où le problème arrive : au magasin, dehors, en voyage.",
+    why: "C'est concret, et on se dit « je suis passé devant hier ».",
+    steps: [
+      "Va à l'endroit où ton client a besoin de toi.",
+      "Montre un exemple précis dès la première seconde : un prix, un produit, un lieu.",
+      "Sors ton téléphone et utilise ton app en direct.",
+      "Donne le résultat, puis demande quel endroit tester ensuite.",
+    ],
+    hooks: ["Je suis venu vérifier moi-même pour {quoi}", "Regarde ça avant d'y aller"],
+    face: true,
+  },
+  quiz: {
+    name: "Le quiz",
+    what: "Une question à l'écran, on joue, puis la réponse.",
+    why: "On reste pour savoir si on a bon, et on se défend en commentaire.",
+    steps: [
+      "Pose une question courte avec 2 à 4 réponses possibles.",
+      "Laisse 3 secondes avec un compte à rebours.",
+      "Donne la réponse et explique-la en une phrase.",
+      "Montre que ton app propose la même chose, puis demande le score en commentaire.",
+    ],
+    hooks: ["9 personnes sur 10 hésitent : et toi ?", "Teste-toi sur {quoi}"],
+    face: false,
+  },
+  jour: {
+    name: "Jour 1, jour 2, jour 3…",
+    what: "Tu suis un défi et tu publies chaque jour où tu en es.",
+    why: "Les gens s'abonnent pour voir si tu vas y arriver.",
+    steps: [
+      "Choisis un défi avec une durée claire : 7, 30 ou 75 jours.",
+      "Écris « Jour 1 » en gros et garde le même cadrage chaque jour.",
+      "Montre ta progression dans ton app, même les mauvais jours.",
+      "Finis par ce que tu feras demain.",
+    ],
+    hooks: ["Jour 1 : je m'occupe enfin de {quoi}", "Jour 7 : voilà où j'en suis"],
+    face: true,
+  },
+  partie: {
+    name: "La partie filmée",
+    what: "Des amis jouent avec l'app et on filme leurs réactions.",
+    why: "Les rires et les ratés donnent envie d'essayer avec ses propres amis.",
+    steps: [
+      "Réunis 2 à 4 personnes à l'aise devant la caméra.",
+      "Filme toute la partie, puis garde seulement les 15 meilleures secondes.",
+      "Écris la règle en une phrase au début.",
+      "Finis sur la plus grosse réaction.",
+    ],
+    hooks: ["On a testé ce jeu à 4 et ça a dégénéré", "Fais ça à ta prochaine soirée"],
+    face: true,
+  },
+  actu: {
+    name: "L'info qui surprend",
+    what: "Une info récente ou une histoire vraie, racontée en quelques secondes.",
+    why: "Tout le monde en parle, donc TikTok la montre à plus de monde.",
+    steps: [
+      "Choisis une info vraie, liée à ton sujet, et vérifie-la.",
+      "Écris le fait le plus surprenant en gros titre.",
+      "Explique en 2 phrases ce que ça change pour ton client.",
+      "Relie à ton app en une phrase, puis demande un avis.",
+    ],
+    hooks: ["Tu as vu ce qui vient de se passer ?", "Cette info change tout pour {quoi}"],
+    face: false,
+  },
 } satisfies Record<string, VideoFormat>;
 
 export type VideoFormatId = keyof typeof VIDEO_FORMATS;
@@ -259,7 +389,7 @@ export type VideoNiche = {
   slug: string;
   group: string;
   name: string;
-  /** What the hooks talk about: « gérer {quoi} ». */
+  /** What the hooks talk about, with its article: « le budget », « les repas ». */
   quoi: string;
   /** Lowercase, no accents: words that point an idea to this niche. */
   words: string[];

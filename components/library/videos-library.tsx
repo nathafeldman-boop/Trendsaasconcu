@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Flame, Play, Search, Sparkles, UserX } from "lucide-react";
 import { CopyButton, Steps } from "@/components/espace/kit";
 import { VIDEO_FORMATS, type VideoExample, type VideoNiche } from "@/lib/library/video-formats";
-import { potential, shortViews } from "@/lib/library/video-match";
+import { fillHook, potential, shortViews } from "@/lib/library/video-match";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
 
@@ -44,11 +44,11 @@ export function VideosLibrary({ niches, mine, hasIdea, open }: { niches: NicheLi
   );
 }
 
-function Chip({ niche, active }: { niche: NicheLink; active: boolean }) {
+function Chip({ niche, active, jump }: { niche: NicheLink; active: boolean; jump?: boolean }) {
   return (
     <Link
-      href={href(niche.slug)}
-      scroll={false}
+      href={jump ? `${href(niche.slug)}#formats` : href(niche.slug)}
+      scroll={!!jump}
       aria-current={active ? "true" : undefined}
       className={cn(
         "rounded-full border px-3.5 py-2 font-body text-[13px] transition-colors",
@@ -67,7 +67,7 @@ function NicheFormats({ niche }: { niche: VideoNiche }) {
         <h2 className="font-display text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">{niche.name}</h2>
         <p className="mt-1.5 font-body text-[13px] leading-relaxed text-ink-faint">
           Vu chez {niche.apps.slice(0, 6).join(", ")}
-          {niche.apps.length > 6 && ` et ${niche.apps.length - 6} autres`}. Les vues sont celles des meilleures vidéos trouvées : c&apos;est ce que le format peut faire, pas une promesse.
+          {niche.apps.length > 6 && ` et ${niche.apps.length - 6} autres`}. Les vues sont celles des meilleures vidéos trouvées, parfois aidées par de la pub ou un compte déjà connu : c&apos;est ce que le format peut faire, pas une promesse.
         </p>
       </div>
       <ul className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
@@ -136,8 +136,7 @@ function FormatCard({ niche, format, first }: { niche: VideoNiche; format: Video
           <div className="flex flex-col gap-2">
             <p className="font-body text-[12px] text-ink-faint">Ce que tu écris à l&apos;écran</p>
             {f.hooks.map((h) => {
-              const line = h.replace("{quoi}", niche.quoi);
-              const text = line[0].toUpperCase() + line.slice(1);
+              const text = fillHook(h, niche.quoi);
               return (
                 <div key={h} className="flex items-center justify-between gap-3 rounded-[14px] border border-ink/10 bg-ink/[0.03] py-2 pl-3.5 pr-2">
                   <p className="font-body text-[14.5px] font-medium leading-snug text-ink">{text}</p>
@@ -231,7 +230,7 @@ function AllNiches({ niches, open }: { niches: NicheLink[]; open: string | null 
             <h3 className="font-body text-[13px] font-medium text-ink-muted">{group}</h3>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {list.map((n) => (
-                <Chip key={n.slug} niche={n} active={n.slug === open} />
+                <Chip key={n.slug} niche={n} active={n.slug === open} jump />
               ))}
             </div>
           </div>
