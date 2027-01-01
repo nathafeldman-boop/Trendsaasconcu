@@ -4,7 +4,9 @@ import { generateParsed } from "@/lib/claude/generate";
 import { isOverBudget, openAiSession, OVER_BUDGET_MESSAGE, recordUsage, budgetUsedPercent } from "@/lib/claude/guard";
 import { buildProjectContext } from "@/lib/claude/project-context";
 import { IdeasSchema } from "@/lib/espace/ideas";
-import { IDEA_KIFF_RULES, ideaSpark } from "@/lib/claude/idea-variety";
+import { givenIdeas } from "@/lib/claude/given-ideas";
+import { alreadyGiven, drawSparks, IDEA_KIFF_RULES } from "@/lib/claude/idea-variety";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Three detailed ideas can take a while.
 export const maxDuration = 60;
@@ -46,7 +48,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ ideas: null, source: "budget", message: OVER_BUDGET_MESSAGE, budgetUsed: 100 });
   }
 
-  const context = await buildProjectContext(session);
+  const [context, given, { data: onboarding }] = await Promise.all([
+    buildProjectContext(session),
+    givenIdeas(createAdminClient()),
+    session.supabase.from("onboarding_responses").select("answers").eq("user_id", session.userId).maybeSingle(),
+  ]);
+  const answers = (onboarding?.answers ?? {}) as Record<string, unknown>;
+  const chosen = answers.market ?? answers.audience;
+  const sparks = drawSparks(given, chosen === "b2b" || chosen === "b2c" ? chosen : null, 3);
+  const niches = sparks.map((spark, index) => `${index + 1}. ${spark.niche} (piste : ${spark.mechanic})`).join("\n");
 
   try {
     const response = await generateParsed({
@@ -56,7 +66,7 @@ export async function POST(request: Request) {
       messages: [
         {
           role: "user",
-          content: `Voici mon profil et mon projet :\n\n${context.text}\n\n${ideaSpark()}\n\nPropose-moi mes 3 idées de SaaS, des idées qui me font kiffer.`,
+          content: `Voici mon profil et mon projet :\n\n${context.text}\n\nUne idée par niche, dans cet ordre (si j'ai déjà choisi un univers, reste dans cet univers et garde seulement les pistes) :\n${niches}\n\n${alreadyGiven(given, sparks)}\n\nPropose-moi mes 3 idées de SaaS, des idées qui me font kiffer.`,
         },
       ],
     });
