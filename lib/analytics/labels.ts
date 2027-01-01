@@ -251,8 +251,12 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return `Pilote auto : site en ligne (${text(p.host)})`;
     case "domain_connected":
       return `Pilote auto : branche son domaine ${text(p.domain)}`;
+    case "payment_failed": {
+      const reason = PAYMENT_FAILURES[text(p.reason)] ?? "la banque a refusé";
+      return `Paiement de ${text(p.amount)} € pas passé : ${reason}`;
+    }
     default:
-      return name;
+      return ACTION_NAMES[name] ?? name;
   }
 }
 
@@ -282,6 +286,32 @@ export const ACTION_NAMES: Record<string, string> = {
   renewal_reminder_sent: "Reçoit la relance de renouvellement",
   renewal_reminder_click: "Clique sur la relance de renouvellement",
   payment_completed: "Paie",
+  payment_failed: "Paiement pas passé",
+  email_offer_click: "Clique sur la réduction reçue par email",
+  double_payment_blocked: "Deuxième paiement empêché",
+  refund_requested: "Demande un remboursement",
+  in_app_checkout_closed: "Ferme la page de paiement",
+  last_step_shown: "Voit la dernière étape avant de payer",
+  last_step_closed: "Ferme la dernière étape avant de payer",
+  contract_shown: "Voit le contrat d'engagement",
+  contract_signed: "Signe le contrat d'engagement",
+  contact_opened: "Ouvre la bulle de contact",
+  contact_sent: "Envoie un message depuis la bulle de contact",
+  contact_hidden: "Ferme la bulle de contact",
+  ab_exposure: "Participe à un test A/B",
+  guide_choice: "Fait un choix dans le guide",
+  idea_found: "Son idée est trouvée",
+  format_compare_opened: "Ouvre le comparateur de vidéos",
+  format_compare_started: "Lance une comparaison de vidéo",
+  format_compare_done: "Reçoit l'analyse de sa vidéo",
+  tour_started: "Commence la visite guidée",
+  tour_step: "Avance dans la visite guidée",
+  tour_tool_chosen: "Choisit son outil dans la visite guidée",
+  tour_finished: "Finit la visite guidée",
+  tour_skipped: "Passe la visite guidée",
+  tour_checklist_reset: "Remet la visite guidée à zéro",
+  welcome_tour_opened: "Ouvre la visite guidée",
+  netlify_opened: "Ouvre Netlify",
   subscription_canceled: "Résilie",
   in_app_hint_shown: "Voit le message Safari",
   open_in_safari_clicked: "Ouvre dans Safari",
@@ -361,4 +391,20 @@ const ABANDON_LABELS: Record<string, string> = {
   price: "trop cher",
   trust: "pas sûr que ça marche",
   looking: "voulait juste voir le prix",
+};
+
+/** Why a payment didn't go through (Stripe decline codes). */
+const PAYMENT_FAILURES: Record<string, string> = {
+  klarna_payment_declined: "annulé ou refusé chez Klarna",
+  transaction_not_allowed: "sa carte n'autorise pas ce paiement",
+  insufficient_funds: "pas assez d'argent sur la carte",
+  card_velocity_exceeded: "plafond de la carte dépassé",
+  withdrawal_count_limit_exceeded: "plafond de la carte dépassé",
+  expired_card: "carte expirée",
+  incorrect_cvc: "code de sécurité faux",
+  incorrect_number: "numéro de carte faux",
+  authentication_required: "pas validé dans l'appli de la banque",
+  payment_intent_authentication_failure: "pas validé dans l'appli de la banque",
+  lost_card: "carte déclarée perdue",
+  stolen_card: "carte déclarée volée",
 };
