@@ -35,6 +35,8 @@ import { Recommendations } from "@/components/espace/recommendations";
 import { PromptBlock, scrollToSection, StatusChip, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { LAUNCHED_EVENT } from "@/components/espace/day-check";
+import { PROJECT_OFFERS } from "@/lib/projects/offers";
 import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 export type BuilderState = {
@@ -43,6 +45,8 @@ export type BuilderState = {
   chosen_tool: string | null;
   checklist: Record<string, boolean>;
   mvp_launched: boolean;
+  /** Launched with the rule known: the idea is fixed (migration 0063). */
+  launched_at?: string | null;
 };
 
 /** Must match the cache key /api/prompt computes server-side. */
@@ -61,6 +65,7 @@ export function CreationTab({
   initialPrompt,
   initialPlan,
   initialChoices,
+  stripe,
 }: {
   userId: string;
   firstName: string | null;
@@ -72,12 +77,15 @@ export function CreationTab({
   initialPrompt: { text: string; key: string } | null;
   initialPlan: SavedPlan | null;
   initialChoices: StoredChoices | null;
+  /** "ask": their payments step is done and their plan can read their Stripe, not connected yet. */
+  stripe?: "ask" | null;
 }) {
   const [builder, setBuilder] = useState<BuilderState>(initialBuilder);
   const [saveError, setSaveError] = useState(false);
 
   async function persist(patch: Partial<BuilderState>) {
-    setBuilder((b) => ({ ...b, ...patch }));
+    // The date itself is set by the database.
+    setBuilder((b) => ({ ...b, ...patch, ...(patch.mvp_launched && !b.mvp_launched ? { launched_at: new Date().toISOString() } : {}) }));
     await save(patch);
   }
 
@@ -90,7 +98,9 @@ export function CreationTab({
 
   // The cinematic tour (CinemaTour) drives this tab through window events.
   const persistRef = useRef(persist);
+  const lockedRef = useRef(false);
   useEffect(() => {
+    lockedRef.current = Boolean(builder.launched_at);
     persistRef.current = persist;
   });
   useEffect(() => {
@@ -99,11 +109,13 @@ export function CreationTab({
       if (CODE_TOOLS.some((t) => t.id === tool)) persistRef.current({ chosen_tool: tool });
     };
     const onReset = () => persistRef.current({ checklist: {}, mvp_launched: false });
+    // « Je lance un deuxième SaaS » once the first is launched: that is a second project.
+    const onSecond = () => (lockedRef.current ? window.location.assign("/espace/projets") : onReset());
     window.addEventListener(TOUR_EVENTS.chooseTool, onTool);
-    window.addEventListener(TOUR_EVENTS.resetChecklist, onReset);
+    window.addEventListener(TOUR_EVENTS.resetChecklist, onSecond);
     return () => {
       window.removeEventListener(TOUR_EVENTS.chooseTool, onTool);
-      window.removeEventListener(TOUR_EVENTS.resetChecklist, onReset);
+      window.removeEventListener(TOUR_EVENTS.resetChecklist, onSecond);
     };
   }, []);
 
@@ -218,6 +230,8 @@ export function CreationTab({
           </details>
         )}
       </Section>
+
+      {stripe === "ask" && (builder.checklist.payment || builder.mvp_launched) && <ConnectStripe />}
 
       <LaunchSection builder={builder} persist={persist} />
     </div>
@@ -390,6 +404,12 @@ function IdeaSection({
           <div className="rounded-[18px] border border-accent/25 bg-accent/[0.05] p-5">
             <p className="whitespace-pre-wrap font-body text-[14.5px] leading-relaxed text-ink">{builder.idea_text}</p>
           </div>
+          {builder.launched_at ? (
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="font-body text-[14px] leading-relaxed text-ink-muted">Ton MVP est lancé : ce projet garde cette idée. Une autre idée ? Ajoute un deuxième projet.</p>
+              <Button href="/espace/projets" size="sm" variant="secondary" showArrow={false} className="shrink-0">Ajouter un projet</Button>
+            </div>
+          ) : (
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
@@ -406,9 +426,10 @@ function IdeaSection({
               {ideas?.length ? "Revoir mes 3 idées IA" : "Voir 3 idées proposées par l'IA"}
             </button>
           </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
             <GoTo href="/espace/bibliotheque/concurrents">Voir qui vend déjà ça</GoTo>
-            <GoTo href="/espace/bibliotheque">Trouver une autre idée</GoTo>
+            {!builder.launched_at && <GoTo href="/espace/bibliotheque">Trouver une autre idée</GoTo>}
           </div>
         </div>
       ) : (
@@ -589,7 +610,7 @@ function IdeaCard({
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Detail title="Le problème">{idea.problem}</Detail>
               <Detail title="Pourquoi toi">{idea.why_you}</Detail>
-              <Detail title="La MVP">
+              <Detail title="Le MVP">
                 <ul className="flex flex-col gap-1">
                   {idea.mvp.map((f) => (
                     <li key={f} className="flex gap-2">
@@ -689,7 +710,27 @@ function CodeSection({ builder, persist }: { builder: BuilderState; persist: Per
 
 // ───────────────────────── 04 · Lancement
 
+/** Their payments exist: reading their Stripe shows sales, and what stops people from paying. */
+function ConnectStripe() {
+  return (
+    <section className="flex flex-col gap-5 rounded-[26px] border border-[#635BFF]/40 bg-[#635BFF]/[0.09] p-5 sm:flex-row sm:items-center sm:p-8">
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-white"><BrandLogo brand="stripe" className="size-8" /></span>
+      <div className="min-w-0 flex-1">
+        <h2 className="font-display text-[22px] font-semibold leading-tight text-ink">Ton Stripe est créé ? Connecte-le ici.</h2>
+        <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">Tu vois tes ventes en direct, et on te prévient si quelque chose empêche tes clients de payer. En lecture seule : on ne peut toucher à rien.</p>
+      </div>
+      <Button href="/espace/revenus#connecter-stripe" className="shrink-0">Connecter mon Stripe</Button>
+    </section>
+  );
+}
+
 function LaunchSection({ builder, persist }: { builder: BuilderState; persist: Persist }) {
+  const [confirm, setConfirm] = useState(false);
+  function launch() {
+    track("mvp_launched");
+    setConfirm(false);
+    void persist({ mvp_launched: true }).then(() => window.dispatchEvent(new Event(LAUNCHED_EVENT)));
+  }
   return (
     <Section
       id="lancement"
@@ -706,7 +747,7 @@ function LaunchSection({ builder, persist }: { builder: BuilderState; persist: P
           className="rounded-[20px] border border-success/30 bg-success/[0.07] p-5"
         >
           <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-success">
-            <PartyPopper className="size-5" /> Ta MVP est lancée. Bravo !
+            <PartyPopper className="size-5" /> Ton MVP est lancé. Bravo !
           </p>
           <p className="mt-1.5 font-body text-[14px] text-ink-muted">
             Maintenant, place aux premiers clients et au suivi de tes revenus.
@@ -720,25 +761,37 @@ function LaunchSection({ builder, persist }: { builder: BuilderState; persist: P
             </Button>
           </div>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
+            <GoTo href="/espace/site">Mettre le lien de mon site</GoTo>
             <GoTo href="/espace/bibliotheque/videos">Voir les vidéos à faire</GoTo>
             <GoTo href="/espace/visiteurs">Suivre mes visiteurs</GoTo>
+            <GoTo href="/espace/projets">Lancer un deuxième SaaS</GoTo>
           </div>
-          <button
-            type="button"
-            onClick={() => persist({ mvp_launched: false })}
-            className="mt-4 font-body text-[12px] text-ink-faint hover:text-ink"
-          >
-            Finalement, pas encore lancée
-          </button>
+          {!builder.launched_at && (
+            <button type="button" onClick={() => persist({ mvp_launched: false })} className="mt-4 font-body text-[12px] text-ink-faint hover:text-ink">
+              Finalement, pas encore lancé
+            </button>
+          )}
         </motion.div>
       ) : (
-        <Button showArrow={false} onClick={() => {
-            track("mvp_launched");
-            persist({ mvp_launched: true });
-          }} className="w-full">
-          <Rocket className="-mt-0.5 mr-1.5 inline size-4" />
-          J&apos;ai lancé ma MVP
-        </Button>
+        <div>
+          {confirm ? (
+            <div className="rounded-[20px] border border-accent/30 bg-accent/[0.07] p-5">
+              <p className="font-display text-[19px] font-semibold text-ink">Ton SaaS est bien en ligne ?</p>
+              <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">
+                Une fois lancé, ce projet garde son idée : tu ne pourras plus en changer. Pour un autre SaaS, il faudra ajouter un deuxième projet (à partir de {PROJECT_OFFERS[0].price} par mois).
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button size="sm" showArrow={false} onClick={launch}>Oui, il est lancé</Button>
+                <button type="button" onClick={() => setConfirm(false)} className="h-10 px-3 font-body text-[14px] text-ink-muted hover:text-ink">Pas encore</button>
+              </div>
+            </div>
+          ) : (
+            <Button showArrow={false} onClick={() => setConfirm(true)} className="w-full">
+              <Rocket className="-mt-0.5 mr-1.5 inline size-4" />
+              J&apos;ai lancé mon MVP
+            </Button>
+          )}
+        </div>
       )}
     </Section>
   );

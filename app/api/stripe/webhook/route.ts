@@ -6,6 +6,8 @@ import { grantAccessFromCheckout, isPaidCheckout } from "@/lib/stripe/grant-acce
 import { isPlanId } from "@/lib/stripe/plans";
 import { logEvent } from "@/lib/analytics/server";
 import { sendCheckoutReminder } from "@/lib/email/checkout-reminder";
+import { grantSecondProject, isProjectSession, stopSecondProject, syncSecondProject } from "@/lib/projects/server";
+import { PROJECT_KIND } from "@/lib/projects/offers";
 
 export async function POST(request: Request) {
   const stripe = createStripeClient();
@@ -41,6 +43,20 @@ export async function POST(request: Request) {
   // completed but still unpaid unlocks nothing until its payment lands.
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
+    // The second SaaS, on top of the plan: never touches the plan itself.
+    if (isProjectSession(session) && isPaidCheckout(session)) {
+      const { error } = await grantSecondProject(admin, session);
+      if (error) {
+        console.error("Failed to open the second project:", error);
+        return NextResponse.json({ error: "Update failed" }, { status: 500 });
+      }
+      await logEvent({
+        name: "second_project_paid",
+        user_id: session.client_reference_id,
+        props: { offer: session.metadata?.offer ?? null, amount: (session.amount_total ?? 0) / 100, currency: session.currency },
+      });
+      return NextResponse.json({ received: true });
+    }
     if (!ours(session) || !isPaidCheckout(session)) return NextResponse.json({ received: true });
     const { error } = await grantAccessFromCheckout(admin, session);
     if (error) {
@@ -93,6 +109,14 @@ export async function POST(request: Request) {
 
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const subscription = event.data.object as Stripe.Subscription;
+    if (subscription.metadata?.kind === PROJECT_KIND) {
+      const { error } = await syncSecondProject(admin, subscription);
+      if (error) {
+        console.error("Failed to sync the second project:", error);
+        return NextResponse.json({ error: "Update failed" }, { status: 500 });
+      }
+      return NextResponse.json({ received: true });
+    }
     const active = subscription.status === "active" || subscription.status === "trialing";
     const { error } = await admin
       .from("profiles")
@@ -108,6 +132,7 @@ export async function POST(request: Request) {
         .select("id")
         .eq("stripe_subscription_id", subscription.id)
         .maybeSingle();
+      if (profile) await stopSecondProject(stripe, admin, profile.id).catch((err) => console.error("Second project not stopped:", err));
       await logEvent({ name: "subscription_canceled", user_id: profile?.id ?? null, props: { subscription: subscription.id } });
     }
   }

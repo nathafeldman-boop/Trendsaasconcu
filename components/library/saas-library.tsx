@@ -24,7 +24,7 @@ const LEVEL: Record<LibrarySaas["level"], string> = {
 /** Lowercase without accents, so « creation » finds « Création ». */
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export function SaasLibrary({ items, userId, hasIdea }: { items: LibrarySaas[]; userId: string; hasIdea: boolean }) {
+export function SaasLibrary({ items, userId, hasIdea, locked }: { items: LibrarySaas[]; userId: string; hasIdea: boolean; locked: boolean }) {
   const [filter, setFilter] = useState(ALL);
   const [query, setQuery] = useState("");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
@@ -85,7 +85,7 @@ export function SaasLibrary({ items, userId, hasIdea }: { items: LibrarySaas[]; 
                 setOpenSlug(openSlug === s.slug ? null : s.slug);
               }}
               userId={userId}
-              hasIdea={hasIdea}
+              hasIdea={hasIdea} locked={locked}
             />
           ))}
         </ul>
@@ -101,7 +101,7 @@ export function SaasLibrary({ items, userId, hasIdea }: { items: LibrarySaas[]; 
   );
 }
 
-function SaasCard({ saas: s, open, onToggle, userId, hasIdea }: { saas: LibrarySaas; open: boolean; onToggle: () => void; userId: string; hasIdea: boolean }) {
+function SaasCard({ saas: s, open, onToggle, userId, hasIdea, locked }: { saas: LibrarySaas; open: boolean; onToggle: () => void; userId: string; hasIdea: boolean; locked: boolean }) {
   return (
     <li className={cn("glass-panel overflow-hidden rounded-[22px]", open && "ring-1 ring-accent/30")}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3.5 p-4 text-left sm:p-5">
@@ -129,7 +129,7 @@ function SaasCard({ saas: s, open, onToggle, userId, hasIdea }: { saas: LibraryS
               </dl>
               <Fact label="Comment il a démarré" text={s.start} />
               <Fact label="Pourquoi ça marche" text={s.why} />
-              <Angle saas={s} userId={userId} hasIdea={hasIdea} />
+              <Angle saas={s} userId={userId} hasIdea={hasIdea} locked={locked} />
               <div className="flex flex-wrap gap-x-5 gap-y-2 font-body text-[13px]">
                 {s.url && <Out href={s.url}>Voir le site</Out>}
                 <Out href={s.source.url}>Source : {s.source.label}</Out>
@@ -160,11 +160,13 @@ function Out({ href, children }: { href: string; children: React.ReactNode }) {
 }
 
 /** The version the member could build, one tap away from being their project. */
-function Angle({ saas, userId, hasIdea }: { saas: LibrarySaas; userId: string; hasIdea: boolean }) {
+function Angle({ saas, userId, hasIdea, locked }: { saas: LibrarySaas; userId: string; hasIdea: boolean; locked: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "confirm" | "saving" | "error">("idle");
 
   async function use() {
+    // A launched project keeps its idea: another one goes in a second project.
+    if (locked) return router.push("/espace/projets");
     if (hasIdea && state !== "confirm") return setState("confirm");
     setState("saving");
     const supabase = createClient();
@@ -193,7 +195,7 @@ function Angle({ saas, userId, hasIdea }: { saas: LibrarySaas; userId: string; h
           className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 font-body text-[13.5px] font-semibold text-canvas disabled:opacity-60"
         >
           {state === "saving" && <Loader2 className="size-4 animate-spin" />}
-          {state === "confirm" ? "Oui, remplacer" : "Partir de cette idée"}
+          {state === "confirm" ? "Oui, remplacer" : locked ? "En faire mon deuxième projet" : "Partir de cette idée"}
         </button>
         {state === "confirm" ? (
           <button type="button" onClick={() => setState("idle")} className="h-10 px-3 font-body text-[13px] text-ink-muted hover:text-ink">

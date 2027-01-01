@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/legal-page";
 import { EXIT_OFFER_CENTS, OFFER_MINUTES, euros, planFor } from "@/lib/stripe/plans";
+import { PROJECT_OFFERS } from "@/lib/projects/offers";
 import { LEGAL_UPDATED_AT, SUPPORT_EMAIL } from "@/lib/legal";
 
 export const metadata: Metadata = {
@@ -73,6 +74,13 @@ export default function ConditionsPage() {
           {euros(EXIT_OFFER_CENTS)} au moment de quitter la page de tarifs. Cette offre est à prix fixe.
         </p>
         <p>
+          <strong>Option deuxième projet</strong> : une formule donne accès à un projet (un SaaS). L&apos;idée de ce projet peut
+          être changée librement jusqu&apos;à ce que le Client déclare son MVP lancé ; elle est ensuite fixée. Le Client peut alors
+          ajouter un deuxième projet, en plus de sa formule, pour {PROJECT_OFFERS.map((o) => `${o.price} ${o.period}`).join(", ")}.
+          L&apos;option suppose une formule active. Si elle s&apos;arrête, le deuxième projet est mis en pause et ses données sont
+          conservées.
+        </p>
+        <p>
           Les prix sont indiqués en euros, toutes taxes comprises. SaaSFounder peut modifier ses tarifs ; toute modification est
           notifiée au Client au moins trente (30) jours avant sa prise d&apos;effet et ne s&apos;applique qu&apos;aux échéances
           suivantes. Le Client qui la refuse peut résilier dans les conditions de l&apos;article 5.
@@ -83,7 +91,7 @@ export default function ConditionsPage() {
         <h2>4. Commande et paiement</h2>
         <p>
           La souscription s&apos;effectue en ligne. Le paiement est traité par Stripe ; SaaSFounder n&apos;a accès à aucune donnée
-          bancaire. Les formules 1 semaine, 1 mois et 3 mois sont payables d&apos;avance et se renouvellent automatiquement à
+          bancaire. Les formules 1 semaine, 1 mois et 3 mois, et l&apos;option deuxième projet au mois ou aux 3 mois, sont payables d&apos;avance et se renouvellent automatiquement à
           chaque échéance, au prix indiqué avant l&apos;achat, sauf résiliation. L&apos;accès à l&apos;Espace est ouvert dès la
           confirmation du paiement. En cas d&apos;échec de paiement d&apos;un renouvellement, l&apos;accès peut être suspendu
           jusqu&apos;à régularisation.

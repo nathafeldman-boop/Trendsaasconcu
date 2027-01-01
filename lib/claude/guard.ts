@@ -6,8 +6,8 @@ import { costOf } from "@/lib/claude/client";
 import { hasFeature, isPlanId, planFor, type Feature } from "@/lib/stripe/plans";
 
 // Hard ceiling on what one customer can cost in Claude calls per calendar
-// month (UTC): about 1.30 € on the monthly plan, 2.60 € on the 3-month and
-// lifetime ones. Typical usage is a fraction of this.
+// month (UTC): about 1.30 € on the monthly plan and 1.80 € on the 3-month and
+// lifetime ones, never more than 2 €. Typical usage is a few cents.
 const BASE_BUDGET_USD = Number(process.env.AI_MONTHLY_BUDGET_USD) || 1.5;
 
 /** The monthly ceiling for a plan: more for the longer plans (aiCredit in lib/stripe/plans.ts). */

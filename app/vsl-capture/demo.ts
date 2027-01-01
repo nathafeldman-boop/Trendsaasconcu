@@ -66,6 +66,7 @@ export const DEMO_METRICS: StripeMetrics = {
   pastDue: 1,
   newLast30: 9,
   canceledLast30: 1,
+  churn30: { days: 30, base: 32, lost: 1, canceled: 1, unpaid: 0, rate: 3.1 },
   arpu: 39,
   prices: [{ amount: 39, currency: "eur", interval: "month", intervalCount: 1, subscriptions: 30 }],
 };

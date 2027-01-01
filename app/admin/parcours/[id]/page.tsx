@@ -39,7 +39,7 @@ const MILESTONES: { label: string; match: (e: EventRow) => boolean }[] = [
   { label: "Paie", match: (e) => e.name === "payment_completed" },
   { label: "Choisit son idée", match: (e) => e.name === "idea_saved" },
   { label: "Génère son prompt", match: (e) => e.name === "build_prompt_generated" },
-  { label: "Lance sa MVP", match: (e) => e.name === "mvp_launched" },
+  { label: "Lance son MVP", match: (e) => e.name === "mvp_launched" },
 ];
 
 function dayKey(iso: string) {

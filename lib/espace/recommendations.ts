@@ -215,12 +215,12 @@ export function creationRecommendations(s: CreationState): Recommendation[] {
     recs.push({
       id: "declare-mvp",
       impact: "fort",
-      title: "Ta checklist est finie : déclare ta MVP lancée",
+      title: "Ta checklist est finie : déclare ton MVP lancé",
       summary: "L'onglet Marketing prend le relais pour tes premiers clients.",
-      why: "Une MVP n'a pas besoin d'être parfaite : elle doit permettre à un inconnu de s'inscrire et de payer. Si c'est le cas, chaque jour passé à peaufiner est un jour sans client.",
+      why: "Un MVP n'a pas besoin d'être parfait : il doit permettre à un inconnu de s'inscrire et de payer. Si c'est le cas, chaque jour passé à peaufiner est un jour sans client.",
       steps: [
         "Vérifie une dernière fois qu'un inconnu peut s'inscrire et payer depuis son téléphone.",
-        "Clique sur « J'ai lancé ma MVP » en bas de la page.",
+        "Clique sur « J'ai lancé mon MVP » en bas de la page.",
         "Passe à l'onglet Marketing : choisis ton canal et publie ta première vidéo cette semaine.",
       ],
       coachQuestion: "Ma checklist de lancement est finie. Qu'est-ce que je fais cette semaine pour avoir mes premiers clients ?",
@@ -232,7 +232,7 @@ export function creationRecommendations(s: CreationState): Recommendation[] {
     recs.push({
       id: "go-marketing",
       impact: "fort",
-      title: "Ta MVP est en ligne : place aux premiers clients",
+      title: "Ton MVP est en ligne : place aux premiers clients",
       summary: "Un canal, une vidéo par jour, et 10 messages à ta cible.",
       why: "À ce stade, ce qui manque presque toujours, ce n'est pas une fonctionnalité de plus, c'est du monde sur ton site. Le marketing devient ta priorité.",
       steps: [
@@ -240,7 +240,7 @@ export function creationRecommendations(s: CreationState): Recommendation[] {
         "Publie ta première vidéo avec l'une des 3 idées proposées.",
         "Connecte ton Stripe dans Revenus pour suivre tes premiers paiements.",
       ],
-      coachQuestion: "Ma MVP est en ligne. Fais-moi un plan pour trouver mes 10 premiers clients.",
+      coachQuestion: "Mon MVP est en ligne. Fais-moi un plan pour trouver mes 10 premiers clients.",
       link: { label: "Aller au Marketing", href: "/espace/marketing" },
     });
     recs.push({

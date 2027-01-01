@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { hasFeature } from "@/lib/stripe/plans";
 import { getAuth } from "@/lib/supabase/auth";
 import { CreationTab } from "@/components/espace/creation-tab";
 import { StoredPlanSchema } from "@/lib/espace/guide-plan";
@@ -21,15 +23,18 @@ export default async function EspacePage({
 
   const { checkout } = await searchParams;
 
-  const [profileRes, onboardingRes, builderRes, launchRes] = await Promise.all([
-    supabase.from("profiles").select("first_name").eq("id", user.id).single(),
+  const admin = createAdminClient();
+  const [profileRes, onboardingRes, builderRes, launchRes, stripeRes] = await Promise.all([
+    supabase.from("profiles").select("first_name, plan, is_admin").eq("id", user.id).single(),
     supabase.from("onboarding_responses").select("answers").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("builder_progress")
-      .select("has_idea, idea_text, chosen_tool, checklist, mvp_launched, ai_ideas, build_prompt, build_prompt_key, guide_plan, guide_choices")
+      .select("has_idea, idea_text, chosen_tool, checklist, mvp_launched, launched_at, ai_ideas, build_prompt, build_prompt_key, guide_plan, guide_choices")
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase.from("launch_state").select("repo_full_name, supabase_ref").eq("user_id", user.id).maybeSingle(),
+    // No client SELECT policy on this table: only whether it exists.
+    admin ? admin.from("stripe_connections").select("user_id").eq("user_id", user.id).maybeSingle() : null,
   ]);
 
   // `site` comes from the current questionnaire; `hasSaas` from the previous
@@ -44,6 +49,7 @@ export default async function EspacePage({
   return (
     <CreationTab
       userId={user.id}
+      stripe={!stripeRes?.data && (profileRes.data?.is_admin || hasFeature(profileRes.data?.plan, "revenue")) ? "ask" : null}
       firstName={profileRes.data?.first_name ?? null}
       checkoutSuccess={checkout === "success"}
       hasExistingSaas={hasExistingSaas}
@@ -54,6 +60,7 @@ export default async function EspacePage({
         chosen_tool: b?.chosen_tool ?? null,
         checklist: (b?.checklist as Record<string, boolean>) ?? {},
         mvp_launched: b?.mvp_launched ?? false,
+        launched_at: b?.launched_at ?? null,
       }}
       initialIdeas={ideas.success ? ideas.data.ideas : null}
       initialPrompt={b?.build_prompt && b.build_prompt_key ? { text: b.build_prompt, key: b.build_prompt_key } : null}

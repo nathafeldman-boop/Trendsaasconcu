@@ -234,6 +234,8 @@ export function BuildGuide({
                               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5">
                                 <AskCoach question={`Je suis à l'étape « ${step.title} » de mon SaaS et ça bloque. Voici ce qui s'affiche : `}>Une erreur ? Montre-la au coach</AskCoach>
                                 {step.id === "deploy" && <GoTo href="/espace/lancement">Le faire avec le Pilote auto</GoTo>}
+                                {step.id === "deploy" && <GoTo href="/espace/site">Il est en ligne : mettre mon lien</GoTo>}
+                                <GoTo href="/espace/connecteur">Relier mon IA à SaaSFounder</GoTo>
                               </div>
                             )}
                           </div>

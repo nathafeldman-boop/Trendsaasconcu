@@ -182,11 +182,25 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return `${p.done ? "Coche" : "Décoche"} « ${item} »`;
     }
     case "mvp_launched":
-      return "Déclare sa MVP lancée";
+      return "Déclare son MVP lancé";
     case "coach_message":
       return p.has_image ? "Envoie une capture au coach IA" : "Écrit au coach IA";
     case "stripe_connected":
       return "Connecte son Stripe";
+    case "member_site_saved":
+      return `Met le lien de son site (${text(p.host)})${p.reachable === false ? ", qui ne répond pas" : ""}`;
+    case "day_goal_set":
+      return `Se fixe un objectif du jour : ${text(p.goal)} €`;
+    case "day_logged":
+      return `Note sa journée : ${text(p.revenue)} €${p.views != null ? `, ${text(p.views)} vues` : ""}`;
+    case "mcp_tool_used":
+      return `Son IA utilise SaaSFounder (${text(p.tool)})`;
+    case "project_switched":
+      return `Ouvre son projet ${text(p.to)}`;
+    case "second_project_checkout":
+      return `Ouvre le paiement du 2e projet (${text(p.offer)})`;
+    case "second_project_paid":
+      return `Paie son 2e projet : ${text(p.amount)} €`;
     case "stats_site_added":
       return "Ajoute son site dans Visiteurs";
     case "stats_connected":
@@ -284,7 +298,23 @@ export const ACTION_NAMES: Record<string, string> = {
   build_prompt_generated: "Génère son plan",
   prompt_copied: "Copie un prompt",
   checklist_toggled: "Coche la checklist",
-  mvp_launched: "Lance sa MVP",
+  mvp_launched: "Lance son MVP",
+  member_site_saved: "Met le lien de son site",
+  site_advice: "Demande l'avis de l'IA sur son site",
+  site_preview_size: "Change la taille de l'aperçu de son site",
+  domain_guide_opened: "Ouvre le guide du nom de domaine",
+  domain_checked: "Vérifie son nom de domaine",
+  day_goal_opened: "Voit « combien pour ton premier jour ? »",
+  day_goal_set: "Se fixe un objectif du jour",
+  day_check_opened: "Voit « combien tu as fait ? »",
+  day_logged: "Note sa journée",
+  mcp_key_created: "Crée son lien pour relier son IA",
+  mcp_app_picked: "Choisit l'IA à relier",
+  mcp_tool_used: "Son IA utilise SaaSFounder",
+  project_switched: "Change de projet",
+  second_project_checkout: "Ouvre le paiement du 2e projet",
+  second_project_paid: "Paie son 2e projet",
+  second_project_ended: "Son 2e projet est en pause",
   coach_message: "Écrit au coach IA",
   stripe_connected: "Connecte Stripe",
   stripe_disconnected: "Déconnecte Stripe",

@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Clapperboard, LibraryBig, Hammer, Users, LineChart, Megaphone, Rocket, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { Cable, ChevronsUpDown, Clapperboard, Globe, LibraryBig, Plus, Hammer, Users, LineChart, Megaphone, Rocket, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
 import { CinemaTour, openCinemaTour } from "@/components/espace/cinema-tour";
 import { ContactBubble } from "@/components/contact/contact-bubble";
+import { DayCheck, type DayInfo } from "@/components/espace/day-check";
 import { Shortcuts } from "@/components/espace/shortcuts";
 
 type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
@@ -17,6 +18,7 @@ type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
 export const TABS: Tab[] = [
   { href: "/espace", label: "Création de SaaS", hint: "Idée, code, hébergement, données", icon: Hammer },
   { href: "/espace/lancement", label: "Pilote auto", hint: "On connecte tes comptes et on crée tout", icon: Rocket },
+  { href: "/espace/site", label: "Mon site", hint: "Aperçu, corrections et domaine", icon: Globe },
   { href: "/espace/bibliotheque", label: "Bibliothèque", hint: "SaaS, vidéos à faire, concurrents", icon: LibraryBig },
   { href: "/espace/coach", label: "Coach IA", hint: "Il connaît tout ton projet", icon: Sparkles },
   { href: "/espace/revenus", label: "Revenus", hint: "Stripe, MRR et prix", icon: LineChart },
@@ -36,6 +38,8 @@ export function EspaceShell({
   hasStripeSubscription,
   isAdmin,
   activePath,
+  project,
+  day,
   children,
 }: {
   firstName: string | null;
@@ -43,6 +47,9 @@ export function EspaceShell({
   isAdmin: boolean;
   /** Highlights this tab instead of the current URL's (the VSL screenshot captures). */
   activePath?: string;
+  /** The open project, and whether there are two. */
+  project?: { name: string | null; second: boolean };
+  day?: DayInfo;
   children: React.ReactNode;
 }) {
   const currentPath = usePathname();
@@ -66,6 +73,7 @@ export function EspaceShell({
         <p className="mt-6 px-2 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
           {firstName ? `Espace de ${firstName}` : "Ton espace"}
         </p>
+        {project && <ProjectButton project={project} className="mx-2 mt-2" />}
         <nav className="mt-3 flex flex-col gap-1.5">
           {TABS.map((tab) => {
             const active = isActive(pathname, tab.href);
@@ -112,6 +120,9 @@ export function EspaceShell({
           >
             <Clapperboard className="size-3.5 text-accent" /> Revoir le tuto
           </button>
+          <Link href="/espace/connecteur" className="flex items-center gap-1.5 font-body text-[12px] text-ink-muted transition-colors hover:text-ink">
+            <Cable className="size-3.5 text-accent" /> Relier mon IA
+          </Link>
           {hasStripeSubscription && <ManageSubscriptionLink />}
           <Link href="/acces" className="font-body text-[12px] text-ink-faint transition-colors hover:text-ink-muted">
             J&apos;ai un code d&apos;accès
@@ -131,8 +142,13 @@ export function EspaceShell({
               onClick={openCinemaTour}
               className="flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 font-body text-[12px] text-accent"
             >
-              <Clapperboard className="size-3.5" /> Tuto
+              <Clapperboard className="size-3.5" /> <span className="max-sm:sr-only">Tuto</span>
             </button>
+            {project && (
+              <Link href="/espace/projets" aria-label={project.second ? "Changer de projet" : "Ajouter un projet"} className="flex size-9 items-center justify-center rounded-full border border-ink/15 text-ink">
+                {project.second ? <ChevronsUpDown className="size-4" /> : <Plus className="size-4" />}
+              </Link>
+            )}
             {isAdmin && (
               <Link href="/admin" className="rounded-full border border-ink/15 px-3 py-1.5 font-body text-[12px] text-ink-muted">
                 Admin
@@ -146,6 +162,7 @@ export function EspaceShell({
       </main>
 
       {!activePath && <CinemaTour />}
+      {!activePath && day && <DayCheck info={day} />}
       {!activePath && <ContactBubble context="member" signedIn />}
 
       {/* Mobile: app-style bottom tab bar. */}
@@ -165,6 +182,16 @@ export function EspaceShell({
         })}
       </nav>
     </div>
+  );
+}
+
+/** Which SaaS is open, and the way to the other one. */
+function ProjectButton({ project, className }: { project: { name: string | null; second: boolean }; className?: string }) {
+  return (
+    <Link href="/espace/projets" className={cn("flex items-center gap-3 rounded-[14px] border border-ink/12 px-3.5 py-2.5 transition-colors hover:border-accent/50", className)}>
+      <span className="min-w-0 flex-1 truncate font-body text-[14px] font-medium text-ink">{project.name ?? "Mon projet"}</span>
+      {project.second ? <ChevronsUpDown className="size-4 shrink-0 text-ink-muted" /> : <Plus className="size-4 shrink-0 text-accent-light" aria-label="Ajouter un projet" />}
+    </Link>
   );
 }
 

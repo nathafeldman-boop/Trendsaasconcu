@@ -58,7 +58,7 @@ const DEFS: Record<PlanId, PlanDef> = {
     period: "/ 3 mois",
     days: 91,
     recommended: true,
-    aiCredit: 2,
+    aiCredit: 1.4,
     summary: "Ton idée + ton site + ton plan de 30 jours + ton plan marketing et tes scripts vidéo",
   },
   lifetime: {
@@ -71,7 +71,7 @@ const DEFS: Record<PlanId, PlanDef> = {
     days: null,
     recommended: false,
     // Paid once, so it must stay cheap every month after.
-    aiCredit: 2,
+    aiCredit: 1.4,
     summary: "Tout, pour toujours : idée + site + plans + scripts vidéo + coach IA + accompagnement",
   },
   weekly: {

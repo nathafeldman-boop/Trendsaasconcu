@@ -4,6 +4,9 @@ import { getAuth } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe/client";
 import { healAccess } from "@/lib/stripe/heal-access";
+import { hasFeature, type Feature } from "@/lib/stripe/plans";
+import { projectName } from "@/lib/projects/server";
+import type { DayRow } from "@/lib/espace/day";
 import { EspaceShell } from "@/components/espace/espace-shell";
 
 export const metadata: Metadata = {
@@ -14,13 +17,45 @@ export const metadata: Metadata = {
 // Always re-check the session server-side — never cache an auth decision.
 export const dynamic = "force-dynamic";
 
+/** The open project's name, and what « Le point du jour » needs. */
+async function loadExtras(userId: string, profile: { first_name: string | null; plan: string | null; is_admin: boolean | null } | null) {
+  const admin = createAdminClient();
+  if (!admin) return null;
+  const [builder, second, site, stripe, days] = await Promise.all([
+    admin.from("builder_progress").select("idea_text, guide_plan, guide_choices, mvp_launched").eq("user_id", userId).maybeSingle(),
+    admin.from("second_projects").select("user_id").eq("user_id", userId).maybeSingle(),
+    admin.from("member_sites").select("user_id").eq("user_id", userId).maybeSingle(),
+    admin.from("stripe_connections").select("user_id").eq("user_id", userId).maybeSingle(),
+    admin.from("daily_checkins").select("day, goal, revenue, views, habits").eq("user_id", userId).order("day", { ascending: false }).limit(10),
+  ]);
+  const b = builder.data;
+  const can = (feature: Feature) => Boolean(profile?.is_admin) || hasFeature(profile?.plan, feature);
+  const price = Number((b?.guide_choices as { price?: unknown } | null)?.price ?? (b?.guide_plan as { plan?: { price?: unknown } } | null)?.plan?.price);
+  return {
+    project: { name: projectName(b), second: Boolean(second.data) },
+    day: {
+      userId,
+      firstName: profile?.first_name ?? null,
+      launched: Boolean(b?.mvp_launched),
+      price: Number.isFinite(price) && price > 0 ? price : 19,
+      hasSite: Boolean(site.data),
+      needsStripe: !stripe.data && can("revenue"),
+      hasCoach: can("coach"),
+      hasStats: can("stats"),
+      // Unreadable days: better to ask nothing than to start over.
+      rows: (days.data ?? []) as DayRow[],
+      ...(days.error ? { launched: false } : {}),
+    },
+  };
+}
+
 export default async function EspaceLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect("/connexion");
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("first_name, has_access, is_admin, stripe_customer_id")
+    .select("first_name, has_access, is_admin, plan, stripe_customer_id")
     .eq("id", user.id)
     .single();
 
@@ -33,8 +68,12 @@ export default async function EspaceLayout({ children }: { children: React.React
     if (!hasAccess) redirect("/tarifs");
   }
 
+  const extras = await loadExtras(user.id, profile);
+
   return (
     <EspaceShell
+      project={extras?.project}
+      day={extras?.day}
       firstName={profile?.first_name ?? null}
       // A customer is created when the payment page opens: only members who paid have a subscription to manage.
       hasStripeSubscription={!!profile?.stripe_customer_id && hasAccess}

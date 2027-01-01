@@ -11,6 +11,7 @@ import { Recommendations } from "@/components/espace/recommendations";
 import { Steps, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
+import { PaymentHealth } from "@/components/espace/payment-health";
 import { AskCoach, GoTo } from "@/components/espace/shortcuts";
 
 const INTERVALS: Record<string, [string, string]> = {
@@ -81,7 +82,12 @@ export function RevenueTab({ initialMetrics, revenueGoal }: { initialMetrics: St
             <Kpi label="Abonnés actifs" value={String(live.activeSubscriptions)} hint={live.trialing ? `+ ${live.trialing} en essai` : undefined} />
             <Kpi label="Revenu moyen" value={money(live.arpu, live.currency)} hint="par abonné et par mois" />
             <Kpi label="Nouveaux · 30 j" value={String(live.newLast30)} tone={live.newLast30 > 0 ? "good" : undefined} />
-            <Kpi label="Résiliations · 30 j" value={String(live.canceledLast30)} tone={live.canceledLast30 > 0 ? "warn" : undefined} />
+            <Kpi
+              label="Churn · 30 j"
+              value={live.churn30.rate === null ? "—" : `${live.churn30.rate.toLocaleString("fr-FR")} %`}
+              hint={live.churn30.base ? `${live.churn30.lost} parti${live.churn30.lost > 1 ? "s" : ""} sur ${live.churn30.base}` : "clients partis ÷ clients"}
+              tone={live.churn30.lost > 0 ? "warn" : undefined}
+            />
             <Kpi label="Paiements en échec" value={String(live.pastDue)} tone={live.pastDue > 0 ? "warn" : undefined} />
           </div>
 
@@ -95,6 +101,8 @@ export function RevenueTab({ initialMetrics, revenueGoal }: { initialMetrics: St
           {revenueGoal && live.currency === "eur" ? <GoalBar mrr={live.mrr} arpu={live.arpu} goal={revenueGoal} currency={live.currency} /> : null}
         </>
       ) : null}
+
+      {live && <PaymentHealth onUpdateKey={() => setShowForm(true)} />}
 
       <Recommendations items={recs} />
 
@@ -278,7 +286,8 @@ function ConnectCard({
           steps={[
             "Ouvre Stripe → Développeurs → Clés API.",
             "Clique sur « Créer une clé restreinte » et nomme-la « SaaSFounder ».",
-            "Mets « Lecture » sur Abonnements (Subscriptions) et Prix (Prices), laisse tout le reste sur « Aucun ».",
+            "Mets « Lecture » sur : Subscriptions, Prices, Checkout Sessions, PaymentIntents et Webhook Endpoints. Laisse tout le reste sur « Aucun ».",
+            "Les trois derniers servent à voir si un bug empêche tes clients de payer.",
             "Crée la clé, copie-la (rk_live_...) et colle-la ici.",
           ]}
         />

@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { computeMrr } from "@/lib/stripe/mrr";
+import { computeChurn, type ChurnWindow } from "@/lib/stripe/churn";
 
 export type PriceInUse = {
   amount: number;
@@ -23,6 +24,8 @@ export type StripeMetrics =
       pastDue: number;
       newLast30: number;
       canceledLast30: number;
+      /** Customers lost over 30 days, refused renewals included. */
+      churn30: ChurnWindow;
       /** MRR per active subscription. */
       arpu: number;
       prices: PriceInUse[];
@@ -84,6 +87,7 @@ export async function getStripeMetrics(userId: string): Promise<StripeMetrics> {
       pastDue: all.data.filter((s) => s.status === "past_due" || s.status === "unpaid").length,
       newLast30: all.data.filter((s) => s.created > now - 30 * DAY && s.status !== "canceled").length,
       canceledLast30: all.data.filter((s) => s.status === "canceled" && (s.canceled_at ?? 0) > now - 30 * DAY).length,
+      churn30: computeChurn(all.data, now, [30]).windows[0],
       arpu: active.length ? Math.round((mrr / active.length) * 100) / 100 : 0,
       prices: [...prices.values()].sort((a, b) => b.subscriptions - a.subscriptions),
     };

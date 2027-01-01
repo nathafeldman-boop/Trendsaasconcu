@@ -7,7 +7,8 @@
 //
 // It keeps a random visitor id in the site's own storage: no cookie, no IP,
 // no typed text, no page parameters. Labels that look personal (an email, a
-// phone number) are dropped.
+// phone number) are dropped. Inside another page (our own preview of the
+// site), it counts nothing.
 export const dynamic = "force-static";
 
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -20,7 +21,7 @@ if(window.saasfounder)return;
 var w=window,d=document,n=navigator,tag=d.currentScript||d.querySelector('script[data-site][src*="/s.js"]');
 var site=tag&&tag.getAttribute("data-site");
 function noop(){}
-if(!site||n.webdriver||n.globalPrivacyControl){w.saasfounder=noop;return}
+if(!site||w.self!==w.top||n.webdriver||n.globalPrivacyControl){w.saasfounder=noop;return}
 var URL_=${JSON.stringify(endpoint)},KEY_=${JSON.stringify(apikey)};
 function get(s,k){try{return w[s].getItem(k)}catch(e){return null}}
 function put(s,k,v){try{w[s].setItem(k,v)}catch(e){}}

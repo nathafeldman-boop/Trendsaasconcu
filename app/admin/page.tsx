@@ -3,6 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { loadJourneys } from "@/lib/admin/load";
 import { createStripeClient } from "@/lib/stripe/client";
 import { computeMrr } from "@/lib/stripe/mrr";
+import { computeChurn, ourSubscriptions } from "@/lib/stripe/churn";
+import { PROJECT_KIND } from "@/lib/projects/offers";
+import { ChurnCard } from "@/components/admin/churn-card";
 import { AdminPanel, type DailyFunnel } from "@/components/admin/admin-panel";
 import { AnalyticsDashboard, type Analytics, type FeedEvent } from "@/components/admin/analytics-dashboard";
 
@@ -27,16 +30,15 @@ async function getPlatformRevenue() {
   try {
     // The Stripe account is shared with other apps (Stageio...): only what
     // is billed for a SaaSFounder product counts here.
-    const [products, subscriptions, invoices, charges] = await Promise.all([
-      stripe.products.list({ limit: 100 }),
-      stripe.subscriptions.list({ status: "active", limit: 100 }),
+    const [{ productIds: ours, subscriptions }, invoices, charges] = await Promise.all([
+      ourSubscriptions(stripe),
       stripe.invoices.list({ status: "paid", limit: 100 }),
       stripe.charges.list({ limit: 100 }),
     ]);
-    const ours = new Set(products.data.filter((p) => /saas\s*founder/i.test(p.name)).map((p) => p.id));
     const productId = (p: string | { id: string } | null | undefined) => (typeof p === "string" ? p : p?.id);
 
-    const active = subscriptions.data.filter((s) => s.items.data.some((i) => ours.has(productId(i.price?.product) ?? "")));
+    // Trialing: an offer that starts at a discount, already paying.
+    const active = subscriptions.filter((s) => s.status === "active" || s.status === "trialing");
     const { mrr, currency } = computeMrr(active);
 
     // Subscription payments come as invoices; one-time payments (lifetime)
@@ -67,6 +69,8 @@ async function getPlatformRevenue() {
       mrr,
       currency,
       activeSubscriptions: active.length,
+      // The second project is an option: dropping it isn't losing a customer.
+      churn: computeChurn(subscriptions.filter((s) => s.metadata?.kind !== PROJECT_KIND)),
       recentCharges: [...fromInvoices, ...oneTime].sort((a, b) => b.created - a.created).slice(0, 10),
     };
   } catch {
@@ -177,6 +181,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           ))}
         </div>
       </section>
+      {"churn" in platformRevenue && platformRevenue.churn && <ChurnCard churn={platformRevenue.churn} />}
       <div className="mt-8">
         <AnalyticsDashboard period={period} data={(analytics.data as Analytics | null) ?? null} feed={feed} />
       </div>
