@@ -7,6 +7,7 @@ export const IDEA_KIFF_RULES = `L'idée doit donner envie, pas juste être raiso
 - On doit avoir envie d'en parler à ses potes : un résultat visible et concret, une cible qu'on comprend en 2 secondes, un petit côté « pourquoi personne ne l'a fait ? ».
 - Elle part d'une niche précise plutôt que de « les PME » ou « les freelances » en général.
 - Elle est unique : ni le nom, ni le concept d'une idée déjà donnée à quelqu'un d'autre. Le nom est inventé pour cette idée, sans mot passe-partout (Express, Éclair, Boost, Score, Pro, Malin, Facile).
+- La niche vient de nous, pas de lui : n'écris jamais qu'il l'a choisie, qu'il la connaît ou qu'il en fait partie, sauf si ses réponses le disent. Explique plutôt pourquoi elle colle à son temps, à sa cible et à son objectif.
 - INTERDIT (déjà donné à trop de monde) : annonces Vinted ou Leboncoin et revente d'occasion, bilans de coachs sportifs, relance de factures impayées, relance de devis, générateur de factures ou de devis, prise de rendez-vous générique, CRM générique, gestionnaire de tâches, to-do list, outil de prise de notes. Si tu y penses, cherche plus original.`;
 
 export type Market = "b2b" | "b2c";
@@ -199,9 +200,9 @@ export function isRepeat(idea: { title: string; pitch: string; target: string; p
   return WORN_OUT.test(`${idea.title} ${idea.pitch} ${idea.target} ${idea.problem}`) && !WORN_OUT.test(profile);
 }
 
-/** The names and concepts the model must stay away from, as plain data. */
+/** Every name taken goes in: a generation is too slow to count on a second try. The names and concepts the model must stay away from, as plain data. */
 export function alreadyGiven(given: GivenIdea[], sparks: Spark[]) {
-  const names = [...new Set(given.slice(0, 60).map((idea) => idea.title))];
+  const names = [...new Set(given.map((idea) => idea.title))].slice(0, 400);
   const close = [...new Set(sparks.flatMap((spark) => spark.neighbours.slice(0, 8)).map((idea) => `- ${idea.title} : ${idea.pitch}`))];
   return [
     names.length ? `Noms déjà pris (simple liste, ne les réutilise pas et n'en fais pas de variante) : ${names.join(", ")}.` : "",

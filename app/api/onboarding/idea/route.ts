@@ -125,7 +125,7 @@ export async function POST(request: Request) {
             `Mes réponses :\n${profile || "- (aucune réponse)"}`,
             hasUniverse
               ? `Reste dans l'univers que j'ai choisi. Piste pour le fonctionnement : ${spark.mechanic}.`
-              : `Ma niche, à respecter : ${spark.niche}. Piste pour le fonctionnement (change-la si une autre colle mieux) : ${spark.mechanic}.`,
+              : `Niche que vous me donnez, à respecter : ${spark.niche}. Piste pour le fonctionnement (change-la si une autre colle mieux) : ${spark.mechanic}.`,
             alreadyGiven(given, hasUniverse ? [] : [spark]),
             exclude ? `Propose une idée différente de « ${exclude} ».` : "",
             "Propose-moi mon idée.",
