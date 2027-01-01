@@ -8,7 +8,7 @@ import { CONSENT_KEY } from "@/lib/analytics/track";
 // audience measurement to the current tab only (lib/analytics/track.ts).
 // One thin line at the top of the page, in the flow: it never covers a button.
 // Hidden on the pages creators film.
-const HIDDEN = ["/roue", "/roue-noel", "/simulation"];
+const HIDDEN = ["/roue", "/roue-noel", "/simulation", "/lancer"];
 
 const noSubscription = () => () => {};
 

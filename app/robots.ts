@@ -18,6 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         "/reinitialiser-mot-de-passe",
         "/acces",
         "/simulation",
+        "/lancer",
         "/createurs",
       ],
     },
