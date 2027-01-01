@@ -2,14 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuth } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendEmail } from "@/lib/email/send";
-import { SITE_URL } from "@/lib/site";
 
-// Messages from the "Contacte-nous" bubble: saved for the admin dashboard
-// and forwarded to the team's inbox. The inbox address stays on the server
-// (CONTACT_FORWARD_TO), visitors never see it.
-
-const FORWARD_TO = process.env.CONTACT_FORWARD_TO?.trim() || "saasfounderpro@gmail.com";
+// Messages from the "Contacte-nous" bubble: saved for the admin dashboard,
+// where a number on « Messages » says how many are new. No email is sent.
 
 const Body = z.object({
   context: z.enum(["onboarding", "member"]),
@@ -19,7 +14,7 @@ const Body = z.object({
   page: z.string().max(200).optional().default(""),
 });
 
-// Per server instance, enough to stop a script from flooding the inbox.
+// Per server instance, enough to stop a script from flooding the dashboard.
 const hits = new Map<string, { n: number; reset: number }>();
 function limited(ip: string) {
   const now = Date.now();
@@ -31,8 +26,6 @@ function limited(ip: string) {
   h.n += 1;
   return h.n > 5;
 }
-
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -47,33 +40,18 @@ export async function POST(request: Request) {
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
 
   const admin = createAdminClient();
-  const { data: saved } = admin
+  const { data: saved, error } = admin
     ? await admin
         .from("contact_messages")
         .insert({ context, topic, message: message.trim() || null, email: validEmail || null, user_id: user?.id ?? null, page: page || null })
         .select("id")
         .single()
-    : { data: null };
+    : { data: null, error: null };
 
-  const where = context === "onboarding" ? "Onboarding (pas encore client)" : "Espace membre (client)";
-  const lines = [
-    `Sujet : ${topic}`,
-    `Depuis : ${where}${page ? ` · ${page}` : ""}`,
-    `Email : ${validEmail || "non renseigné"}`,
-    "",
-    message.trim() || "(pas de message, juste le sujet)",
-    "",
-    `Tous les messages : ${SITE_URL}/admin/messages`,
-  ];
-  await sendEmail({
-    to: FORWARD_TO,
-    subject: `[Contact SaaSFounder] ${topic}`,
-    text: lines.join("\n"),
-    html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5">${lines.map((l) => (l ? esc(l) : "<br>")).join("<br>")}</div>`,
-    // "Répondre" in the inbox writes straight back to the visitor.
-    ...(validEmail ? { replyTo: validEmail } : {}),
-    idempotencyKey: `contact-${saved?.id ?? `${Date.now()}-${Math.random()}`}`,
-  });
+  if (!saved) {
+    console.error("Contact message not saved:", error?.message ?? "no admin client");
+    return NextResponse.json({ error: "Message non enregistré" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true });
 }

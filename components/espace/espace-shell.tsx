@@ -11,6 +11,7 @@ import { track } from "@/lib/analytics/track";
 import { CinemaTour, openCinemaTour } from "@/components/espace/cinema-tour";
 import { ContactBubble } from "@/components/contact/contact-bubble";
 import { DayCheck, type DayInfo } from "@/components/espace/day-check";
+import { TeamMessage, type TeamMessageData } from "@/components/espace/team-message";
 import { Shortcuts } from "@/components/espace/shortcuts";
 
 type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
@@ -40,6 +41,7 @@ export function EspaceShell({
   activePath,
   project,
   day,
+  message,
   children,
 }: {
   firstName: string | null;
@@ -50,6 +52,8 @@ export function EspaceShell({
   /** The open project, and whether there are two. */
   project?: { name: string | null; second: boolean };
   day?: DayInfo;
+  /** What the team wrote to this member, until they close it. */
+  message?: TeamMessageData | null;
   children: React.ReactNode;
 }) {
   const currentPath = usePathname();
@@ -157,6 +161,7 @@ export function EspaceShell({
             {hasStripeSubscription && <ManageSubscriptionLink compact />}
           </div>
         </header>
+        {!activePath && message && <TeamMessage key={message.id} message={message} />}
         {children}
         {!activePath && <Shortcuts path={currentPath} />}
       </main>

@@ -15,7 +15,7 @@ export default async function AdminMessagesPage() {
     <div className="mx-auto max-w-[900px] px-5 pb-10 pt-6">
       <h1 className="font-display text-[28px] font-semibold text-ink">Messages</h1>
       <p className="mt-1 font-body text-[14px] text-ink-muted">
-        Envoyés depuis le bouton « Contacte-nous » · {open} à traiter. Ils arrivent aussi dans ta boîte mail : « Répondre » écrit directement à la personne quand elle a laissé son email.
+        Envoyés depuis le bouton « Contacte-nous » · {open} à traiter. Touche l’adresse email pour répondre à la personne.
       </p>
       <MessagesList initial={rows} />
     </div>

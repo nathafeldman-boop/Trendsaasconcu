@@ -8,6 +8,7 @@ import { hasFeature, type Feature } from "@/lib/stripe/plans";
 import { projectName } from "@/lib/projects/server";
 import type { DayRow } from "@/lib/espace/day";
 import { EspaceShell } from "@/components/espace/espace-shell";
+import type { TeamMessageData } from "@/components/espace/team-message";
 
 export const metadata: Metadata = {
   title: "Ton espace — SaaSFounder",
@@ -21,17 +22,19 @@ export const dynamic = "force-dynamic";
 async function loadExtras(userId: string, profile: { first_name: string | null; plan: string | null; is_admin: boolean | null } | null) {
   const admin = createAdminClient();
   if (!admin) return null;
-  const [builder, second, site, stripe, days] = await Promise.all([
+  const [builder, second, site, stripe, days, message] = await Promise.all([
     admin.from("builder_progress").select("idea_text, guide_plan, guide_choices, mvp_launched").eq("user_id", userId).maybeSingle(),
     admin.from("second_projects").select("user_id").eq("user_id", userId).maybeSingle(),
     admin.from("member_sites").select("user_id").eq("user_id", userId).maybeSingle(),
     admin.from("stripe_connections").select("user_id").eq("user_id", userId).maybeSingle(),
     admin.from("daily_checkins").select("day, goal, revenue, views, habits").eq("user_id", userId).order("day", { ascending: false }).limit(10),
+    admin.from("member_messages").select("id, title, body, steps").eq("user_id", userId).is("read_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const b = builder.data;
   const can = (feature: Feature) => Boolean(profile?.is_admin) || hasFeature(profile?.plan, feature);
   const price = Number((b?.guide_choices as { price?: unknown } | null)?.price ?? (b?.guide_plan as { plan?: { price?: unknown } } | null)?.plan?.price);
   return {
+    message: (message.data as TeamMessageData | null) ?? null,
     project: { name: projectName(b), second: Boolean(second.data) },
     day: {
       userId,
@@ -73,7 +76,9 @@ export default async function EspaceLayout({ children }: { children: React.React
   return (
     <EspaceShell
       project={extras?.project}
-      day={extras?.day}
+      // One thing at a time: the daily questions wait until the team's message is closed.
+      day={extras?.message ? undefined : extras?.day}
+      message={extras?.message ?? null}
       firstName={profile?.first_name ?? null}
       // A customer is created when the payment page opens: only members who paid have a subscription to manage.
       hasStripeSubscription={!!profile?.stripe_customer_id && hasAccess}

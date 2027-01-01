@@ -16,9 +16,9 @@ function esc(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function paywallRelanceEmail(firstName: string | null, token: string, expiresAt: Date, kind: "left" | "failed" | "campaign" = "left") {
+export function paywallRelanceEmail(firstName: string | null, token: string, expiresAt: Date, kind: "left" | "failed" | "campaign" | "asked" = "left") {
   const failed = kind === "failed";
-  const percent = couponPercent(failed ? FAILED_PAYMENT_COUPON : RELANCE_COUPON);
+  const percent = couponPercent(failed || kind === "asked" ? FAILED_PAYMENT_COUPON : RELANCE_COUPON);
   const raw = (firstName ?? "").trim().split(" ")[0];
   const name = /^[A-Za-zÀ-ÿ'’-]{2,20}$/.test(raw) ? raw[0].toUpperCase() + raw.slice(1).toLowerCase() : "";
   const hi = name ? `Salut ${name},` : "Salut,";
@@ -26,18 +26,27 @@ export function paywallRelanceEmail(firstName: string | null, token: string, exp
   const link = (plan: string) => `${BASE}?t=${token}&plan=${plan}`;
   const offer = (plan: (typeof EMAIL_OFFER_PLANS)[number]) => {
     const { label, before, now } = emailOfferPrice(plan, percent);
-    return `${label} · ${now} au lieu de ${before}`;
+    return plan === "lifetime" ? `${label} · ${now} au lieu de ${before}` : `${label} pour te convaincre · ${now} au lieu de ${before}`;
   };
   const button = (plan: string, label: string, dark: boolean) =>
-    `<tr><td bgcolor="${dark ? "#111111" : "#f4f4f5"}" style="background-color:${dark ? "#111111" : "#f4f4f5"};border-radius:10px;text-align:center"><a href="${link(plan)}" style="display:block;padding-top:15px;padding-bottom:15px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;color:${dark ? "#ffffff" : "#111111"};font-weight:bold;text-decoration:none">${label}</a></td></tr><tr><td style="height:10px;font-size:1px;line-height:1px">&nbsp;</td></tr>`;
+    `<tr><td bgcolor="${dark ? "#111111" : "#f4f4f5"}" style="background-color:${dark ? "#111111" : "#f4f4f5"};border-radius:10px;text-align:center"><a href="${link(plan)}" style="display:block;padding:13px 10px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;color:${dark ? "#ffffff" : "#111111"};font-weight:bold;text-decoration:none">${label.replace(" · ", "<br>")}</a></td></tr><tr><td style="height:10px;font-size:1px;line-height:1px">&nbsp;</td></tr>`;
   const p = (text: string) => `<p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#111111">${text}</p>`;
 
-  const subject = kind === "campaign" ? "🎁 -20 % pour lancer ton SaaS, pendant 48 h" : failed ? `🎁 Ton paiement n'est pas passé : -${percent} % pour toi, 48 h` : "🎁 -20 % pour toi, pendant 48 h";
-  const intro = kind === "campaign"
-    ? "Tu t'es inscrit sur SaaSFounder, mais tu n'as pas encore lancé ton SaaS. Pour bien commencer l'année : <b>-20 % sur toutes les offres</b>. Ton idée, ton site et, à partir de la formule 1 mois, ta nouvelle page Visiteurs : tu vois en direct qui vient sur ton SaaS et où tu perds les gens."
+  // « On a 1 mois pour te convaincre »: the discount is there because they still
+  // have to be convinced. Always next to the price, never as a free trial.
+  const subject = kind === "asked"
+    ? `🎁 Ton code promo : -${percent} %, et on a 1 mois pour te convaincre`
     : failed
-    ? `On a vu que ton paiement n'est pas passé, ça arrive. Pour t'aider à te lancer, on baisse le prix : <b>-${percent} % sur toutes les offres SaaSFounder</b>.`
-    : "Tu es allé jusqu'à la page des formules, mais tu ne t'es pas lancé. Pour t'aider à passer le cap : <b>-20 % sur toutes les offres SaaSFounder</b>.";
+    ? `🎁 Paiement pas passé ? -${percent} %, et on a 1 mois pour te convaincre`
+    : `🎁 -${percent} % : on a 1 mois pour te convaincre`;
+  const why = kind === "asked"
+    ? "Tu nous as dit que le prix était un peu cher pour toi, et tu as demandé un code promo. Le voilà, rien que pour toi."
+    : kind === "campaign"
+    ? "Tu t'es inscrit sur SaaSFounder, mais tu n'as pas encore lancé ton SaaS."
+    : failed
+    ? "On a vu que ton paiement n'est pas passé, ça arrive."
+    : "Tu es allé jusqu'à la page des formules, mais tu ne t'es pas lancé.";
+  const intro = `${why} Notre proposition : <b>tu commences à -${percent} %, et on a 1 mois pour te convaincre</b>. Ou 3 mois, c'est toi qui choisis. Si on n'y arrive pas, tu résilies en un clic et tu ne paies rien de plus.`;
   const tip = "💡 Si ta carte bloque : valide le paiement dans l'appli de ta banque, ou paie avec <b>PayPal</b> (bouton jaune en haut de la page de paiement).";
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body style="margin:0;padding:0;background-color:#f4f4f5">
 <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f4f5"><tr><td align="center" style="padding-top:24px;padding-bottom:24px;padding-left:12px;padding-right:12px">
