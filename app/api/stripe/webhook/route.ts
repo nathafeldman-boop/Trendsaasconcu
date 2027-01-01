@@ -7,6 +7,7 @@ import { isPlanId } from "@/lib/stripe/plans";
 import { logEvent } from "@/lib/analytics/server";
 import { sendCheckoutReminder } from "@/lib/email/checkout-reminder";
 import { grantSecondProject, isProjectSession, stopSecondProject, syncSecondProject } from "@/lib/projects/server";
+import { grantCoachPack, isCoachPackSession } from "@/lib/coach/server";
 import { PROJECT_KIND } from "@/lib/projects/offers";
 
 export async function POST(request: Request) {
@@ -55,6 +56,15 @@ export async function POST(request: Request) {
         user_id: session.client_reference_id,
         props: { offer: session.metadata?.offer ?? null, amount: (session.amount_total ?? 0) / 100, currency: session.currency },
       });
+      return NextResponse.json({ received: true });
+    }
+    // Extra coach questions: same, the plan is left alone.
+    if (isCoachPackSession(session)) {
+      const { error } = await grantCoachPack(admin, session);
+      if (error) {
+        console.error("Failed to add the coach questions:", error);
+        return NextResponse.json({ error: "Update failed" }, { status: 500 });
+      }
       return NextResponse.json({ received: true });
     }
     if (!ours(session) || !isPaidCheckout(session)) return NextResponse.json({ received: true });

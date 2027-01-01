@@ -30,7 +30,7 @@ export function AskTeam({ question, compact = false }: { question: string; compa
   return (
     <section className={compact ? "px-5 pt-5 sm:px-8" : "mx-auto max-w-[560px] px-5 pt-10 sm:px-8 sm:pt-16"}>
       {compact ? (
-        <h2 className="font-display text-[20px] font-semibold leading-tight text-ink">En attendant, écris-nous</h2>
+        <h2 className="font-display text-[20px] font-semibold leading-tight text-ink">Ou écris-nous</h2>
       ) : (
         <h1 className="font-display text-[28px] font-semibold leading-tight text-ink">Un problème ? Écris-nous</h1>
       )}

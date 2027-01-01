@@ -84,8 +84,22 @@ export async function coachQuestionsUsed(supabase: ServerSupabase, userId: strin
   return Number(data?.coach_questions ?? 0);
 }
 
+/** Questions bought in packs and not used yet. */
+export async function coachQuestionsBought(supabase: ServerSupabase, userId: string) {
+  const { data } = await supabase.from("coach_balances").select("questions").eq("user_id", userId).maybeSingle();
+  return Number(data?.questions ?? 0);
+}
+
+/**
+ * Counted questions are bounded by their number, and some are paid for: the
+ * month's AI budget, shared with the other tools, must not block them.
+ */
+export function coachBlocked(session: AiSession) {
+  return session.coachLimit === null && isOverBudget(session);
+}
+
 export const NO_COACH_CREDIT_MESSAGE =
-  "Tu as utilisé toutes tes questions au coach ce mois-ci : elles reviennent le 1er du mois prochain. En attendant, écris à l'équipe SaaSFounder, on t'aide.";
+  "Tu as utilisé toutes tes questions au coach ce mois-ci : elles reviennent le 1er du mois prochain. Tu peux en ajouter dans ton espace, page Coach IA, ou écrire à l'équipe SaaSFounder.";
 
 export type CoachCredit = { ok: true; left: number | null; giveBack: () => Promise<void> } | { ok: false; reason: "empty" | "error" };
 
@@ -94,17 +108,18 @@ export async function takeCoachCredit(session: AiSession): Promise<CoachCredit> 
   if (session.coachLimit === null) return { ok: true, left: null, giveBack: async () => {} };
   const admin = createAdminClient();
   if (!admin) return { ok: false, reason: "error" };
-  const { data, error } = await admin.rpc("take_coach_credit", { p_user_id: session.userId, p_limit: session.coachLimit });
+  const { data, error } = await admin.rpc("take_coach_question", { p_user_id: session.userId, p_limit: session.coachLimit });
   if (error) {
     console.error("takeCoachCredit failed:", error.message);
     return { ok: false, reason: "error" };
   }
-  if (typeof data !== "number") return { ok: false, reason: "empty" };
+  const taken = data as { source: string; left: number } | null;
+  if (!taken) return { ok: false, reason: "empty" };
   return {
     ok: true,
-    left: Math.max(0, session.coachLimit - data),
+    left: taken.left,
     giveBack: async () => {
-      const { error: failed } = await admin.rpc("give_back_coach_credit", { p_user_id: session.userId });
+      const { error: failed } = await admin.rpc("give_back_coach_question", { p_user_id: session.userId, p_source: taken.source });
       if (failed) console.error("giveBack coach credit failed:", failed.message);
     },
   };

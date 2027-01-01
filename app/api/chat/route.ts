@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type Anthropic from "@anthropic-ai/sdk";
 import { CHAT_MODEL, getClaude, imageBlockFromDataUrl, textOf } from "@/lib/claude/client";
-import { budgetUsedPercent, isOverBudget, openAiSession, NO_COACH_CREDIT_MESSAGE, OVER_BUDGET_MESSAGE, recordUsage, takeCoachCredit } from "@/lib/claude/guard";
+import { budgetUsedPercent, coachBlocked, openAiSession, NO_COACH_CREDIT_MESSAGE, OVER_BUDGET_MESSAGE, recordUsage, takeCoachCredit } from "@/lib/claude/guard";
 import { COACH_SYSTEM } from "@/lib/claude/coach";
 import { buildProjectContext } from "@/lib/claude/project-context";
 
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  if (isOverBudget(session)) {
+  if (coachBlocked(session)) {
     return NextResponse.json({ reply: OVER_BUDGET_MESSAGE, source: "budget", budgetUsed: 100 });
   }
 

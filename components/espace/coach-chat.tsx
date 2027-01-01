@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp, Brain, ImagePlus, RotateCcw, Sparkles, X } from "lucide-react";
 import { AskTeam } from "@/components/espace/ask-team";
+import { CoachPacks } from "@/components/espace/coach-packs";
 import { PromptBlock, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
@@ -46,6 +47,7 @@ export function CoachChat({
   initialQuestion,
   initialBudgetUsed,
   credits = null,
+  pack = null,
   facts,
 }: {
   userId: string;
@@ -54,6 +56,8 @@ export function CoachChat({
   initialBudgetUsed: number;
   /** Questions left this month, for the plans that count them. */
   credits?: { limit: number; left: number } | null;
+  /** Back from buying questions: added, or payment still being checked. */
+  pack?: "ok" | "attente" | null;
   facts: { label: string; value: string }[];
 }) {
   const [messages, setMessages] = useState<Message[]>(() => readHistory(userId));
@@ -64,6 +68,7 @@ export function CoachChat({
   const [budgetUsed, setBudgetUsed] = useState(initialBudgetUsed);
   const [left, setLeft] = useState(credits?.left ?? null);
   const empty = left === 0;
+  const [showPacks, setShowPacks] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -145,8 +150,15 @@ export function CoachChat({
         title={firstName ? `Ton coach, ${firstName}.` : "Ton coach."}
         sub="Il connaît ton idée, ton avancement et tes chiffres Stripe. Pose-lui une question, il te répond avec les étapes et les prompts à coller."
       >
-        {credits && left !== null ? <CreditMeter left={left} limit={credits.limit} /> : <BudgetMeter used={budgetUsed} />}
+        {credits && left !== null ? <CreditMeter left={left} limit={credits.limit} onAdd={empty ? undefined : () => setShowPacks((v) => !v)} /> : <BudgetMeter used={budgetUsed} />}
       </TabHeader>
+
+      {pack && (
+        <p role="status" className={cn("mt-4 rounded-[16px] border p-4 font-body text-[15px]", pack === "ok" ? "border-success/30 bg-success/10 text-success" : "border-amber-300/30 bg-amber-300/10 text-amber-200")}>
+          {pack === "ok" ? "C'est payé, merci. Tes questions sont ajoutées." : "Ton paiement est en cours de validation. Recharge la page dans une minute."}
+        </p>
+      )}
+      {showPacks && !empty && <CoachPacks empty={false} />}
 
       <div data-tour="coach-facts" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.18em] text-ink-faint">
@@ -231,15 +243,12 @@ export function CoachChat({
       </div>
 
       {empty && !loading && (
-        <div className="mt-6 rounded-[22px] border border-accent/35 bg-accent/[0.07] pb-6">
-          <p className="px-5 pt-5 font-body text-[15px] leading-relaxed text-ink sm:px-8">
-            Tes questions du mois sont utilisées, elles reviennent le 1er.{" "}
-            <Link href="/tarifs?plan=lifetime" className="font-semibold text-accent-light underline underline-offset-4">
-              La formule à vie n&apos;a pas ce compteur
-            </Link>
-          </p>
-          <AskTeam question={draft} compact />
-        </div>
+        <>
+          <CoachPacks empty />
+          <div className="mt-4 rounded-[22px] border border-ink/12 pb-6">
+            <AskTeam question={draft} compact />
+          </div>
+        </>
       )}
 
       <div className={cn("sticky bottom-[calc(3.5rem+max(env(safe-area-inset-bottom),0.5rem))] z-10 -mx-4 mt-4 bg-gradient-to-t from-canvas from-70% to-transparent px-4 pb-3 pt-5 sm:mx-0 sm:px-0 lg:bottom-0 lg:pb-8", empty && "hidden")}>
@@ -313,22 +322,27 @@ function CoachAvatar() {
   );
 }
 
-/** One message is one credit: said before, not after. */
-function CreditMeter({ left, limit }: { left: number; limit: number }) {
+/** One message is one question: said before, not after. Bought questions come on top of the month's. */
+function CreditMeter({ left, limit, onAdd }: { left: number; limit: number; onAdd?: () => void }) {
   return (
     <div className="w-full max-w-[240px]">
       <p className="font-body text-[14px] text-ink-muted">
         <span className={cn("font-semibold", left <= 2 ? "text-red-400" : "text-ink")}>
           {left} question{left > 1 ? "s" : ""}
         </span>{" "}
-        sur {limit} ce mois-ci
+        restante{left > 1 ? "s" : ""}
       </p>
       <div className="mt-1.5 flex gap-1" aria-hidden>
         {Array.from({ length: limit }, (_, i) => (
           <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < left ? "bg-accent" : "bg-ink/12")} />
         ))}
       </div>
-      <p className="mt-1.5 font-body text-[12px] text-ink-faint">1 message = 1 question. Tout revient le 1er.</p>
+      <p className="mt-1.5 font-body text-[12px] text-ink-faint">1 message = 1 question. {limit} offertes chaque mois.</p>
+      {onAdd && (
+        <button type="button" onClick={onAdd} className="mt-0.5 py-1 font-body text-[13px] font-semibold text-accent-light underline-offset-4 hover:underline">
+          Ajouter des questions
+        </button>
+      )}
     </div>
   );
 }

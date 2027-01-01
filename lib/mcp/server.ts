@@ -7,7 +7,7 @@ import { loadStats } from "@/lib/audience/server";
 import { percentLabel, sourceLabel, stepLabel } from "@/lib/audience/types";
 import { CHAT_MODEL, getClaude, textOf } from "@/lib/claude/client";
 import { COACH_SYSTEM } from "@/lib/claude/coach";
-import { isOverBudget, monthlyBudgetUsd, monthlySpendUsd, NO_COACH_CREDIT_MESSAGE, OVER_BUDGET_MESSAGE, recordUsage, takeCoachCredit, type AiSession } from "@/lib/claude/guard";
+import { coachBlocked, monthlyBudgetUsd, monthlySpendUsd, NO_COACH_CREDIT_MESSAGE, OVER_BUDGET_MESSAGE, recordUsage, takeCoachCredit, type AiSession } from "@/lib/claude/guard";
 import { buildProjectContext } from "@/lib/claude/project-context";
 import { CHECKLIST_HELP, CHECKLIST_ITEMS } from "@/lib/espace/content";
 import { GUIDE_STEPS, guideKey, resolveChoices, stepPrompt, type StoredChoices } from "@/lib/espace/guide";
@@ -281,7 +281,7 @@ export function buildMcpServer(admin: Admin, member: McpMember) {
         tool("demander_au_coach", async () => {
           const s = await session();
           const claude = getClaude();
-          if (isOverBudget(s)) return OVER_BUDGET_MESSAGE;
+          if (coachBlocked(s)) return OVER_BUDGET_MESSAGE;
           if (!claude) return "Le coach est momentanément indisponible.";
           const credit = await takeCoachCredit(s);
           if (!credit.ok) return credit.reason === "empty" ? NO_COACH_CREDIT_MESSAGE : "Le coach est momentanément indisponible.";

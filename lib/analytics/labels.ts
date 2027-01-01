@@ -343,6 +343,8 @@ export const ACTION_NAMES: Record<string, string> = {
   mcp_app_picked: "Choisit l'IA à relier",
   mcp_tool_used: "Son IA utilise SaaSFounder",
   project_switched: "Change de projet",
+  coach_pack_checkout: "Ouvre le paiement d'un pack de questions",
+  coach_pack_paid: "Achète un pack de questions au coach",
   second_project_checkout: "Ouvre le paiement du 2e projet",
   second_project_paid: "Paie son 2e projet",
   second_project_ended: "Son 2e projet est en pause",
