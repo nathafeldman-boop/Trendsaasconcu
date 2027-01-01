@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type Anthropic from "@anthropic-ai/sdk";
 import { CHAT_MODEL, getClaude, imageBlockFromDataUrl, textOf } from "@/lib/claude/client";
-import { budgetUsedPercent, isOverBudget, openAiSession, OVER_BUDGET_MESSAGE, recordUsage } from "@/lib/claude/guard";
+import { budgetUsedPercent, isOverBudget, openAiSession, NO_COACH_CREDIT_MESSAGE, OVER_BUDGET_MESSAGE, recordUsage, takeCoachCredit } from "@/lib/claude/guard";
 import { COACH_SYSTEM } from "@/lib/claude/coach";
 import { buildProjectContext } from "@/lib/claude/project-context";
 
@@ -59,6 +59,13 @@ export async function POST(request: Request) {
       : m
   );
 
+  const credit = await takeCoachCredit(session);
+  if (!credit.ok) {
+    return credit.reason === "empty"
+      ? NextResponse.json({ reply: NO_COACH_CREDIT_MESSAGE, source: "credits", creditsLeft: 0 })
+      : NextResponse.json({ reply: "Le coach est momentanément indisponible, réessaie dans un instant.", source: "error" });
+  }
+
   try {
     const context = await buildProjectContext(session, { stripe: true });
     const response = await claude.messages.create({
@@ -79,12 +86,15 @@ export async function POST(request: Request) {
       response.stop_reason === "refusal"
         ? "Je ne peux pas t'aider sur ce point précis. Reformule ta question autour de ton SaaS et je m'y mets."
         : textOf(response.content);
+    if (!reply) await credit.giveBack();
     return NextResponse.json({
       reply: reply ?? "Je n'ai pas réussi à répondre, réessaie dans un instant.",
       source: "claude",
       budgetUsed: budgetUsedPercent(spent, session.budgetUsd),
+      ...(credit.left === null ? {} : { creditsLeft: reply ? credit.left : credit.left + 1 }),
     });
   } catch (error) {
+    await credit.giveBack();
     console.error("chat: Claude call failed:", error instanceof Error ? error.message : error);
     return NextResponse.json({ reply: "Le coach est momentanément indisponible, réessaie dans un instant.", source: "error" });
   }

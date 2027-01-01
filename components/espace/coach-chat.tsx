@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, type ChangeEvent, type ReactNode
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp, Brain, ImagePlus, RotateCcw, Sparkles, X } from "lucide-react";
+import { AskTeam } from "@/components/espace/ask-team";
 import { PromptBlock, TabHeader } from "@/components/espace/kit";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
@@ -44,12 +45,15 @@ export function CoachChat({
   firstName,
   initialQuestion,
   initialBudgetUsed,
+  credits = null,
   facts,
 }: {
   userId: string;
   firstName: string | null;
   initialQuestion: string;
   initialBudgetUsed: number;
+  /** Questions left this month, for the plans that count them. */
+  credits?: { limit: number; left: number } | null;
   facts: { label: string; value: string }[];
 }) {
   const [messages, setMessages] = useState<Message[]>(() => readHistory(userId));
@@ -58,6 +62,8 @@ export function CoachChat({
   const [imageError, setImageError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [budgetUsed, setBudgetUsed] = useState(initialBudgetUsed);
+  const [left, setLeft] = useState(credits?.left ?? null);
+  const empty = left === 0;
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -95,7 +101,7 @@ export function CoachChat({
 
   async function send(text = draft) {
     const content = text.trim();
-    if ((!content && !image) || loading) return;
+    if ((!content && !image) || loading || empty) return;
     const attached = image;
     track("coach_message", { has_image: !!attached, turn: messages.filter((m) => m.role === "user").length + 1 });
     const next: Message[] = [...messages, { role: "user", content, image: attached ?? undefined }];
@@ -118,6 +124,7 @@ export function CoachChat({
             : "Le coach est momentanément indisponible, réessaie dans un instant.";
       setMessages((m) => [...m, { role: "assistant", content: reply }]);
       if (typeof data.budgetUsed === "number") setBudgetUsed(data.budgetUsed);
+      if (typeof data.creditsLeft === "number") setLeft(data.creditsLeft);
     } catch {
       setMessages((m) => [...m, { role: "assistant", content: "Erreur réseau, réessaie dans un instant." }]);
     } finally {
@@ -138,7 +145,7 @@ export function CoachChat({
         title={firstName ? `Ton coach, ${firstName}.` : "Ton coach."}
         sub="Il connaît ton idée, ton avancement et tes chiffres Stripe. Pose-lui une question, il te répond avec les étapes et les prompts à coller."
       >
-        <BudgetMeter used={budgetUsed} />
+        {credits && left !== null ? <CreditMeter left={left} limit={credits.limit} /> : <BudgetMeter used={budgetUsed} />}
       </TabHeader>
 
       <div data-tour="coach-facts" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
@@ -153,7 +160,7 @@ export function CoachChat({
       </div>
 
       <div className="mt-5 flex flex-1 flex-col gap-5 sm:mt-8">
-        {messages.length === 0 && (
+        {messages.length === 0 && !empty && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass-panel rounded-[24px] p-4 sm:p-6">
             <div className="flex items-center gap-3">
               <CoachAvatar />
@@ -223,7 +230,19 @@ export function CoachChat({
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-[calc(3.5rem+max(env(safe-area-inset-bottom),0.5rem))] z-10 -mx-4 mt-4 bg-gradient-to-t from-canvas from-70% to-transparent px-4 pb-3 pt-5 sm:mx-0 sm:px-0 lg:bottom-0 lg:pb-8">
+      {empty && !loading && (
+        <div className="mt-6 rounded-[22px] border border-accent/35 bg-accent/[0.07] pb-6">
+          <p className="px-5 pt-5 font-body text-[15px] leading-relaxed text-ink sm:px-8">
+            Tes questions du mois sont utilisées, elles reviennent le 1er.{" "}
+            <Link href="/tarifs?plan=lifetime" className="font-semibold text-accent-light underline underline-offset-4">
+              La formule à vie n&apos;a pas ce compteur
+            </Link>
+          </p>
+          <AskTeam question={draft} compact />
+        </div>
+      )}
+
+      <div className={cn("sticky bottom-[calc(3.5rem+max(env(safe-area-inset-bottom),0.5rem))] z-10 -mx-4 mt-4 bg-gradient-to-t from-canvas from-70% to-transparent px-4 pb-3 pt-5 sm:mx-0 sm:px-0 lg:bottom-0 lg:pb-8", empty && "hidden")}>
         <div data-tour="coach-input" className="glass-panel rounded-[22px] !bg-canvas-raised p-2.5">
           {image && (
             <div className="flex items-center gap-2 px-2 pb-2 pt-1">
@@ -291,6 +310,26 @@ function CoachAvatar() {
     <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent/12 text-accent shadow-[0_0_18px_-6px_var(--color-accent)]">
       <Sparkles className="size-4" />
     </span>
+  );
+}
+
+/** One message is one credit: said before, not after. */
+function CreditMeter({ left, limit }: { left: number; limit: number }) {
+  return (
+    <div className="w-full max-w-[240px]">
+      <p className="font-body text-[14px] text-ink-muted">
+        <span className={cn("font-semibold", left <= 2 ? "text-red-400" : "text-ink")}>
+          {left} question{left > 1 ? "s" : ""}
+        </span>{" "}
+        sur {limit} ce mois-ci
+      </p>
+      <div className="mt-1.5 flex gap-1" aria-hidden>
+        {Array.from({ length: limit }, (_, i) => (
+          <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < left ? "bg-accent" : "bg-ink/12")} />
+        ))}
+      </div>
+      <p className="mt-1.5 font-body text-[12px] text-ink-faint">1 message = 1 question. Tout revient le 1er.</p>
+    </div>
   );
 }
 

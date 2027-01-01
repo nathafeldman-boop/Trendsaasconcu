@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Loader2, MessageCircle, Send, X } from "lucide-react";
+import { Check, Loader2, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { track } from "@/lib/analytics/track";
 
 // "Contacte-nous" bubble, bottom right. The visitor picks the reason (the
@@ -32,6 +33,9 @@ const TOPICS: Record<ContactContext, string[]> = {
   ],
 };
 
+/** What the coach can solve right away; money matters stay with the team. */
+const COACH_TOPICS = ["J'ai un problème technique", "Question sur mon SaaS"];
+
 const HIDE_KEY = "sf_contact_hidden";
 
 function hiddenStored() {
@@ -42,7 +46,7 @@ function hiddenStored() {
   }
 }
 
-export function ContactBubble({ context, signedIn = false }: { context: ContactContext; signedIn?: boolean }) {
+export function ContactBubble({ context, signedIn = false, hasCoach = false }: { context: ContactContext; signedIn?: boolean; hasCoach?: boolean }) {
   const pathname = usePathname();
   const [hidden, setHidden] = useState(true);
   const [open, setOpen] = useState(false);
@@ -143,6 +147,15 @@ export function ContactBubble({ context, signedIn = false }: { context: ContactC
             ) : (
               <div className="mt-3 flex flex-col gap-2.5">
                 <p className="rounded-[10px] bg-accent/10 px-3 py-2 font-body text-[13px] text-accent-light">{topic}</p>
+                {hasCoach && COACH_TOPICS.includes(topic) && (
+                  <Link
+                    href={message.trim() ? `/espace/coach?q=${encodeURIComponent(message.trim().slice(0, 600))}` : "/espace/coach"}
+                    onClick={close}
+                    className="flex items-center gap-2 rounded-[12px] border border-accent/40 px-3 py-2.5 font-body text-[13.5px] font-semibold text-ink hover:bg-accent/10"
+                  >
+                    <Sparkles className="size-4 shrink-0 text-accent-light" /> Demande d&apos;abord au coach IA, il répond tout de suite
+                  </Link>
+                )}
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value.slice(0, 2000))}

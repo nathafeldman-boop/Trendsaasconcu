@@ -12,7 +12,7 @@ import { CinemaTour, openCinemaTour } from "@/components/espace/cinema-tour";
 import { ContactBubble } from "@/components/contact/contact-bubble";
 import { DayCheck, type DayInfo } from "@/components/espace/day-check";
 import { TeamMessage, type TeamMessageData } from "@/components/espace/team-message";
-import { Shortcuts } from "@/components/espace/shortcuts";
+import { HelpBar, Shortcuts } from "@/components/espace/shortcuts";
 
 type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
 
@@ -42,6 +42,7 @@ export function EspaceShell({
   project,
   day,
   message,
+  hasCoach = false,
   children,
 }: {
   firstName: string | null;
@@ -54,6 +55,8 @@ export function EspaceShell({
   day?: DayInfo;
   /** What the team wrote to this member, until they close it. */
   message?: TeamMessageData | null;
+  /** Whether the plan includes the coach: decides where « Un problème ? » leads. */
+  hasCoach?: boolean;
   children: React.ReactNode;
 }) {
   const currentPath = usePathname();
@@ -161,6 +164,8 @@ export function EspaceShell({
             {hasStripeSubscription && <ManageSubscriptionLink compact />}
           </div>
         </header>
+        {/* The team's message already has its own answer box. */}
+        {!activePath && !message && <HelpBar path={currentPath} hasCoach={hasCoach} />}
         {!activePath && message && <TeamMessage key={message.id} message={message} />}
         {children}
         {!activePath && <Shortcuts path={currentPath} />}
@@ -168,7 +173,8 @@ export function EspaceShell({
 
       {!activePath && <CinemaTour />}
       {!activePath && day && <DayCheck info={day} />}
-      {!activePath && <ContactBubble context="member" signedIn />}
+      {/* On a phone the bubble would sit on the coach's send button. */}
+      {!activePath && !currentPath.startsWith("/espace/coach") && <ContactBubble context="member" signedIn hasCoach={hasCoach} />}
 
       {/* Mobile: app-style bottom tab bar. */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto [scrollbar-width:none] border-t border-ink/10 bg-canvas/90 px-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur-xl lg:hidden">

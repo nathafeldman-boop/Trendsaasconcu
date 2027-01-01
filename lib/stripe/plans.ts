@@ -145,9 +145,17 @@ export type Feature = "idea" | "prompt" | "ideas" | "launch" | "plan30" | "reven
 const FEATURES: Record<PlanId, Feature[]> = {
   weekly: ["idea", "prompt"],
   monthly: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "stats"],
-  quarterly: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "stats", "marketing"],
+  quarterly: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "stats", "marketing", "coach"],
   lifetime: ["idea", "prompt", "ideas", "launch", "plan30", "revenue", "stats", "marketing", "coach", "support"],
 };
+
+/** Coach questions a month on the 3-month plan: a taste of it. The other plans with the coach aren't counted. */
+export const COACH_CREDITS = 10;
+
+/** Questions a month this plan may ask the coach, or null when they aren't counted. */
+export function coachCredits(plan: string | null | undefined, isAdmin = false) {
+  return !isAdmin && plan === "quarterly" ? COACH_CREDITS : null;
+}
 
 export function hasFeature(plan: string | null | undefined, feature: Feature) {
   if (!plan || !isPlanId(plan)) return true;
@@ -174,6 +182,7 @@ export const UNLOCKS: { label: string; feature: Feature }[] = [
 
 /** "Toutes les formules", "3 mois et à vie", "À vie". */
 export function availability(feature: Feature) {
+  if (feature === "coach") return `3 mois (${COACH_CREDITS} questions par mois) et à vie`;
   const all: PlanId[] = ["weekly", ...CARD_PLAN_IDS];
   const ids = all.filter((id) => FEATURES[id].includes(feature));
   if (ids.length === all.length) return "Toutes les formules";

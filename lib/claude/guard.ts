@@ -3,7 +3,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { getAuth } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { costOf } from "@/lib/claude/client";
-import { hasFeature, isPlanId, planFor, type Feature } from "@/lib/stripe/plans";
+import { coachCredits, hasFeature, isPlanId, planFor, type Feature } from "@/lib/stripe/plans";
 
 // Hard ceiling on what one customer can cost in Claude calls per calendar
 // month (UTC): about 1.30 € on the monthly plan and 1.80 € on the 3-month and
@@ -23,6 +23,8 @@ export type AiSession = {
   firstName: string | null;
   spentUsd: number;
   budgetUsd: number;
+  /** Coach questions a month, or null when the plan doesn't count them. */
+  coachLimit: number | null;
 };
 
 function currentMonth() {
@@ -60,6 +62,7 @@ export async function openAiSession(feature?: Feature): Promise<{ session: AiSes
       firstName: profile?.first_name ?? null,
       spentUsd: await monthlySpendUsd(supabase, user.id),
       budgetUsd: monthlyBudgetUsd(profile?.plan),
+      coachLimit: coachCredits(profile?.plan, Boolean(profile?.is_admin)),
     },
   };
 }
@@ -73,6 +76,38 @@ export async function monthlySpendUsd(supabase: ServerSupabase, userId: string) 
     .eq("month", currentMonth())
     .maybeSingle();
   return Number(usage?.cost_usd ?? 0);
+}
+
+/** Coach questions asked this month. */
+export async function coachQuestionsUsed(supabase: ServerSupabase, userId: string) {
+  const { data } = await supabase.from("ai_usage").select("coach_questions").eq("user_id", userId).eq("month", currentMonth()).maybeSingle();
+  return Number(data?.coach_questions ?? 0);
+}
+
+export const NO_COACH_CREDIT_MESSAGE =
+  "Tu as utilisé toutes tes questions au coach ce mois-ci : elles reviennent le 1er du mois prochain. En attendant, écris à l'équipe SaaSFounder, on t'aide.";
+
+export type CoachCredit = { ok: true; left: number | null; giveBack: () => Promise<void> } | { ok: false; reason: "empty" | "error" };
+
+/** Takes one coach question before Claude is called; give it back when no answer came. */
+export async function takeCoachCredit(session: AiSession): Promise<CoachCredit> {
+  if (session.coachLimit === null) return { ok: true, left: null, giveBack: async () => {} };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, reason: "error" };
+  const { data, error } = await admin.rpc("take_coach_credit", { p_user_id: session.userId, p_limit: session.coachLimit });
+  if (error) {
+    console.error("takeCoachCredit failed:", error.message);
+    return { ok: false, reason: "error" };
+  }
+  if (typeof data !== "number") return { ok: false, reason: "empty" };
+  return {
+    ok: true,
+    left: Math.max(0, session.coachLimit - data),
+    giveBack: async () => {
+      const { error: failed } = await admin.rpc("give_back_coach_credit", { p_user_id: session.userId });
+      if (failed) console.error("giveBack coach credit failed:", failed.message);
+    },
+  };
 }
 
 export function isOverBudget(session: AiSession) {

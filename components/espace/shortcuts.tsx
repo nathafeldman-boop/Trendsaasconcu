@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, LifeBuoy, Sparkles } from "lucide-react";
 import { coachHref, shortcutsFor } from "@/lib/espace/shortcuts";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
@@ -53,5 +53,26 @@ export function AskCoach({ question, children = "Demander au coach", className }
     <GoTo href={coachHref(question)} className={className}>
       <Sparkles className="size-3.5 shrink-0" /> {children}
     </GoTo>
+  );
+}
+
+/** Top of every member page: where to go when something is stuck. Without the coach in the plan, the same page lets them write to the team. */
+export function HelpBar({ path, hasCoach }: { path: string; hasCoach: boolean }) {
+  if (path.startsWith("/espace/coach")) return null;
+  const Icon = hasCoach ? Sparkles : LifeBuoy;
+  return (
+    <div className="mx-auto max-w-[1100px] px-4 pt-1 sm:px-8 lg:px-12 lg:pt-6">
+      <Link
+        href="/espace/coach"
+        onClick={() => track("shortcut_clicked", { from: path, to: hasCoach ? "Barre d'aide : coach" : "Barre d'aide : équipe" })}
+        className="group flex min-h-11 items-center gap-2.5 rounded-[14px] border border-accent/25 bg-accent/[0.07] px-4 py-2 font-body text-[14px] leading-snug text-ink-muted transition-colors hover:border-accent/50"
+      >
+        <Icon className="size-4 shrink-0 text-accent-light" />
+        <span className="min-w-0 flex-1">
+          Un problème ? <span className="font-semibold text-ink">{hasCoach ? "Demande au coach IA" : "Écris-nous, on t'aide"}</span>
+        </span>
+        <ArrowRight className="size-4 shrink-0 text-accent transition-transform group-hover:translate-x-1" />
+      </Link>
+    </div>
   );
 }

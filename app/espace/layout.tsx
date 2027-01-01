@@ -79,6 +79,7 @@ export default async function EspaceLayout({ children }: { children: React.React
       // One thing at a time: the daily questions wait until the team's message is closed.
       day={extras?.message ? undefined : extras?.day}
       message={extras?.message ?? null}
+      hasCoach={Boolean(profile?.is_admin) || hasFeature(profile?.plan, "coach")}
       firstName={profile?.first_name ?? null}
       // A customer is created when the payment page opens: only members who paid have a subscription to manage.
       hasStripeSubscription={!!profile?.stripe_customer_id && hasAccess}

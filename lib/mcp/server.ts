@@ -7,7 +7,7 @@ import { loadStats } from "@/lib/audience/server";
 import { percentLabel, sourceLabel, stepLabel } from "@/lib/audience/types";
 import { CHAT_MODEL, getClaude, textOf } from "@/lib/claude/client";
 import { COACH_SYSTEM } from "@/lib/claude/coach";
-import { isOverBudget, monthlyBudgetUsd, monthlySpendUsd, OVER_BUDGET_MESSAGE, recordUsage, type AiSession } from "@/lib/claude/guard";
+import { isOverBudget, monthlyBudgetUsd, monthlySpendUsd, NO_COACH_CREDIT_MESSAGE, OVER_BUDGET_MESSAGE, recordUsage, takeCoachCredit, type AiSession } from "@/lib/claude/guard";
 import { buildProjectContext } from "@/lib/claude/project-context";
 import { CHECKLIST_HELP, CHECKLIST_ITEMS } from "@/lib/espace/content";
 import { GUIDE_STEPS, guideKey, resolveChoices, stepPrompt, type StoredChoices } from "@/lib/espace/guide";
@@ -20,7 +20,7 @@ import niches from "@/lib/library/video-niches.json";
 import { refreshSite, siteAddress } from "@/lib/site/server";
 import { getStripeMetrics } from "@/lib/stripe/metrics";
 import { stripeHealth } from "@/lib/stripe/health";
-import { hasFeature, type Feature } from "@/lib/stripe/plans";
+import { coachCredits, hasFeature, type Feature } from "@/lib/stripe/plans";
 
 // The member's own AI (Claude, ChatGPT, Lovable, Cursor…) talks to their
 // SaaSFounder project through these tools. It does the thinking on its side:
@@ -44,7 +44,7 @@ export function buildMcpServer(admin: Admin, member: McpMember) {
   const session = async (): Promise<AiSession> => {
     // The brief only reads rows of this member: every query filters on userId.
     const supabase = admin as unknown as AiSession["supabase"];
-    return { supabase, userId: member.id, firstName: member.firstName, spentUsd: await monthlySpendUsd(supabase, member.id), budgetUsd: monthlyBudgetUsd(member.plan) };
+    return { supabase, userId: member.id, firstName: member.firstName, spentUsd: await monthlySpendUsd(supabase, member.id), budgetUsd: monthlyBudgetUsd(member.plan), coachLimit: coachCredits(member.plan, member.admin) };
   };
   const builder = async () =>
     (await admin.from("builder_progress").select("idea_text, chosen_tool, checklist, guide_plan, guide_choices, competitors").eq("user_id", member.id).maybeSingle()).data;
@@ -283,13 +283,21 @@ export function buildMcpServer(admin: Admin, member: McpMember) {
           const claude = getClaude();
           if (isOverBudget(s)) return OVER_BUDGET_MESSAGE;
           if (!claude) return "Le coach est momentanément indisponible.";
-          const context = await buildProjectContext(s, { stripe: true });
-          const response = await claude.messages.create({
-            model: CHAT_MODEL,
-            max_tokens: 1500,
-            output_config: { effort: "low" },
-            system: [{ type: "text", text: COACH_SYSTEM }, { type: "text", text: `Contexte du projet de la personne :\n\n${context.text}` }],
-            messages: [{ role: "user", content: question }],
+          const credit = await takeCoachCredit(s);
+          if (!credit.ok) return credit.reason === "empty" ? NO_COACH_CREDIT_MESSAGE : "Le coach est momentanément indisponible.";
+          const ask = async () => {
+            const context = await buildProjectContext(s, { stripe: true });
+            return claude.messages.create({
+              model: CHAT_MODEL,
+              max_tokens: 1500,
+              output_config: { effort: "low" },
+              system: [{ type: "text", text: COACH_SYSTEM }, { type: "text", text: `Contexte du projet de la personne :\n\n${context.text}` }],
+              messages: [{ role: "user", content: question }],
+            });
+          };
+          const response = await ask().catch(async (error) => {
+            await credit.giveBack();
+            throw error;
           });
           await recordUsage(s, response.model, response.usage);
           return (response.stop_reason !== "refusal" && textOf(response.content)) || "Le coach n'a pas de réponse à cette question. Reformule-la autour du SaaS.";

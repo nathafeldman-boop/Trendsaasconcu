@@ -3,7 +3,7 @@ import { Lock } from "lucide-react";
 import { UNLOCKS, availability, planFor, planWith, type Feature } from "@/lib/stripe/plans";
 
 /** In place of a tab the member's plan doesn't include: what it is, and the plan that has it. */
-export function PlanLock({ feature }: { feature: Feature }) {
+export function PlanLock({ feature, heading: Heading = "h1" }: { feature: Feature; heading?: "h1" | "h2" }) {
   const label = UNLOCKS.find((item) => item.feature === feature)?.label ?? "Cette partie";
   const plan = planFor(planWith(feature));
   return (
@@ -11,7 +11,7 @@ export function PlanLock({ feature }: { feature: Feature }) {
       <span className="flex size-12 items-center justify-center rounded-full border border-accent/40 bg-accent/10">
         <Lock className="size-5 text-accent" />
       </span>
-      <h1 className="mt-5 font-display text-[26px] font-semibold leading-tight text-ink">{label}</h1>
+      <Heading className="mt-5 font-display text-[26px] font-semibold leading-tight text-ink">{label}</Heading>
       <p className="mt-2 font-body text-[14px] leading-relaxed text-ink-muted">
         Inclus dans : {availability(feature).toLowerCase()}. Ta formule actuelle ne le comprend pas encore. En passant à la formule{" "}
         {plan.label}, tu le débloques tout de suite ; ton abonnement actuel s&apos;arrête à la fin de sa période.
