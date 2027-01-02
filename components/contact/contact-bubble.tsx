@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Loader2, MessageCircle, Send, Sparkles, X } from "lucide-react";
+import { Loader2, MessageCircle, Send, X } from "lucide-react";
+import { AssistantReply, type Sent } from "@/components/contact/assistant-reply";
 import { track } from "@/lib/analytics/track";
 
 // "Contacte-nous" bubble, bottom right. The visitor picks the reason (the
@@ -24,7 +24,6 @@ const TOPICS: Record<ContactContext, string[]> = {
     "Autre chose",
   ],
   member: [
-    "Je veux un remboursement",
     "J'ai un problème technique",
     "Question sur mon SaaS",
     "Question sur mon abonnement",
@@ -32,9 +31,6 @@ const TOPICS: Record<ContactContext, string[]> = {
     "Autre chose",
   ],
 };
-
-/** What the coach can solve right away; money matters stay with the team. */
-const COACH_TOPICS = ["J'ai un problème technique", "Question sur mon SaaS"];
 
 const HIDE_KEY = "sf_contact_hidden";
 
@@ -49,13 +45,14 @@ function hiddenStored() {
 /** Opens the bubble from elsewhere: on phones the member area has no floating button, it covered the page. */
 export const CONTACT_EVENT = "sf:contact";
 
-export function ContactBubble({ context, signedIn = false, hasCoach = false }: { context: ContactContext; signedIn?: boolean; hasCoach?: boolean }) {
+export function ContactBubble({ context, signedIn = false }: { context: ContactContext; signedIn?: boolean }) {
   const pathname = usePathname();
   const [hidden, setHidden] = useState(true);
   const [open, setOpen] = useState(false);
   const [topic, setTopic] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
+  const [sent, setSent] = useState<Sent>({});
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   // Read the stored choice after mount (no localStorage during SSR).
@@ -103,6 +100,7 @@ export function ContactBubble({ context, signedIn = false, hasCoach = false }: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ context, topic: chosen, message: text, email, page: pathname }),
       });
+      if (res.ok) setSent(await res.json());
       setState(res.ok ? "sent" : "error");
     } catch {
       setState("error");
@@ -120,14 +118,14 @@ export function ContactBubble({ context, signedIn = false, hasCoach = false }: {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="w-[min(340px,calc(100vw-32px))] rounded-[20px] border border-ink/12 bg-canvas-raised/95 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+            className="max-h-[calc(100dvh-180px)] w-[min(360px,calc(100vw-32px))] overflow-y-auto overscroll-contain rounded-[20px] border border-ink/12 bg-canvas-raised/95 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl"
             role="dialog"
-            aria-label="Contacter l'équipe SaaSFounder"
+            aria-label="Contacter SaaSFounder"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-display text-[16px] font-semibold text-ink">L&apos;équipe SaaSFounder</p>
-                <p className="mt-0.5 font-body text-[12.5px] text-ink-muted">On te répond en général dans la journée.</p>
+                <p className="font-display text-[16px] font-semibold text-ink">Une question ?</p>
+                <p className="mt-0.5 font-body text-[12.5px] text-ink-muted">Réponse en quelques secondes.</p>
               </div>
               <button type="button" onClick={close} aria-label="Fermer" className="rounded-full p-1 text-ink-faint hover:text-ink">
                 <X className="size-4" />
@@ -135,12 +133,9 @@ export function ContactBubble({ context, signedIn = false, hasCoach = false }: {
             </div>
 
             {state === "sent" ? (
-              <div className="mt-4 flex flex-col items-center gap-2 py-4 text-center">
-                <span className="flex size-10 items-center justify-center rounded-full bg-accent/15 text-accent">
-                  <Check className="size-5" />
-                </span>
-                <p className="font-body text-[14px] text-ink">Message envoyé à l&apos;équipe SaaSFounder.</p>
-                {!signedIn && !email && <p className="font-body text-[12px] text-ink-faint">Laisse ton email la prochaine fois pour qu&apos;on puisse te répondre.</p>}
+              <div className="mt-4">
+                <AssistantReply sent={sent} signedIn={signedIn} onLeave={close} />
+                <button type="button" onClick={() => { setTopic(null); setMessage(""); setState("idle"); }} className="mt-2 min-h-10 font-body text-[14px] font-semibold text-accent-light">Poser une autre question</button>
               </div>
             ) : !topic ? (
               <ul className="mt-3 flex flex-col gap-1.5">
@@ -159,20 +154,11 @@ export function ContactBubble({ context, signedIn = false, hasCoach = false }: {
             ) : (
               <div className="mt-3 flex flex-col gap-2.5">
                 <p className="rounded-[10px] bg-accent/10 px-3 py-2 font-body text-[13px] text-accent-light">{topic}</p>
-                {hasCoach && COACH_TOPICS.includes(topic) && (
-                  <Link
-                    href={message.trim() ? `/espace/coach?q=${encodeURIComponent(message.trim().slice(0, 600))}` : "/espace/coach"}
-                    onClick={close}
-                    className="flex items-center gap-2 rounded-[12px] border border-accent/40 px-3 py-2.5 font-body text-[13.5px] font-semibold text-ink hover:bg-accent/10"
-                  >
-                    <Sparkles className="size-4 shrink-0 text-accent-light" /> Demande d&apos;abord au coach IA, il répond tout de suite
-                  </Link>
-                )}
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value.slice(0, 2000))}
                   rows={3}
-                  placeholder="Ajoute un mot si tu veux (facultatif)"
+                  placeholder="Écris ta question ici"
                   className={`${field} resize-none`}
                 />
                 {!signedIn && (
@@ -191,12 +177,12 @@ export function ContactBubble({ context, signedIn = false, hasCoach = false }: {
                   </button>
                   <button
                     type="button"
-                    disabled={state === "sending"}
+                    disabled={state === "sending" || (!message.trim() && ["Autre chose", "J'ai un problème technique", "Question sur mon SaaS", "Question sur mon abonnement", "Une idée pour améliorer SaaSFounder", "Je bloque sur une étape"].includes(topic))}
                     onClick={() => void send(topic, message)}
                     className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-body text-[14px] font-semibold text-white disabled:opacity-60"
                   >
                     {state === "sending" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                    Envoyer
+                    {state === "sending" ? "On te répond…" : "Envoyer"}
                   </button>
                 </div>
               </div>

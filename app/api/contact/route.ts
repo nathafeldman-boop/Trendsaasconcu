@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuth } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { answerContact } from "@/lib/contact/agent";
 
-// Messages from the "Contacte-nous" bubble: saved for the admin dashboard,
-// where a number on « Messages » says how many are new. No email is sent.
+// Messages from the "Contacte-nous" bubble: saved, then answered on the spot by
+// the assistant. Only what needs the team stays open in the admin dashboard.
+export const maxDuration = 45;
 
 const Body = z.object({
   context: z.enum(["onboarding", "member"]),
@@ -48,10 +50,14 @@ export async function POST(request: Request) {
         .single()
     : { data: null, error: null };
 
-  if (!saved) {
+  if (!saved || !admin) {
     console.error("Contact message not saved:", error?.message ?? "no admin client");
     return NextResponse.json({ error: "Message non enregistré" }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  const reply = await answerContact(admin, saved.id, true).catch((e: Error) => {
+    console.error("contact agent:", e.message);
+    return null;
+  });
+  return NextResponse.json({ ok: true, id: saved.id, reply });
 }

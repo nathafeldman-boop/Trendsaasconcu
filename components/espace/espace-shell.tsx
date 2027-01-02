@@ -166,7 +166,7 @@ export function EspaceShell({
       {!activePath && <CinemaTour />}
       {!activePath && day && <DayCheck info={day} />}
       {/* On a phone the bubble would sit on the coach's send button. */}
-      {!activePath && !currentPath.startsWith("/espace/coach") && <ContactBubble context="member" signedIn hasCoach={hasCoach} />}
+      {!activePath && !currentPath.startsWith("/espace/coach") && <ContactBubble context="member" signedIn />}
 
       <MobileBar pathname={pathname} locked={locked} hasCoach={hasCoach} project={project} />
     </div>

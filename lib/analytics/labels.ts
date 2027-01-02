@@ -298,6 +298,8 @@ export const ACTION_NAMES: Record<string, string> = {
   contract_shown: "Voit le contrat d'engagement",
   contract_signed: "Signe le contrat d'engagement",
   contact_opened: "Ouvre la bulle de contact",
+  contact_answered: "L'assistant répond à un message",
+  contact_to_team: "Demande à montrer son message à l'équipe",
   contact_sent: "Envoie un message depuis la bulle de contact",
   team_message_closed: "Ferme le message de l'équipe",
   contact_hidden: "Ferme la bulle de contact",

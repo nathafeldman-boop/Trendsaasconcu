@@ -30,7 +30,7 @@ async function loadExtras(userId: string, profile: { first_name: string | null; 
     admin.from("member_sites").select("report").eq("user_id", userId).maybeSingle(),
     admin.from("stripe_connections").select("user_id").eq("user_id", userId).maybeSingle(),
     admin.from("daily_checkins").select("day, goal, revenue, views, habits").eq("user_id", userId).order("day", { ascending: false }).limit(10),
-    admin.from("member_messages").select("id, title, body, steps").eq("user_id", userId).is("read_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("member_messages").select("id, title, body, steps, from_assistant").eq("user_id", userId).is("read_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const b = builder.data;
   const online = Boolean((site.data?.report as { reachable?: boolean } | null)?.reachable);

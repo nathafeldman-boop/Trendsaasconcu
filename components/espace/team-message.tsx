@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Loader2, MessageCircle, Send } from "lucide-react";
+import { ArrowRight, Loader2, MessageCircle, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { AssistantReply, type Sent } from "@/components/contact/assistant-reply";
 import { track } from "@/lib/analytics/track";
 
 export type TeamMessageData = {
   id: string;
   title: string;
   body: string;
+  from_assistant?: boolean;
   steps: { title: string; text: string; href?: string; cta?: string }[];
 };
 
@@ -17,6 +19,7 @@ export type TeamMessageData = {
 export function TeamMessage({ message }: { message: TeamMessageData }) {
   const [closed, setClosed] = useState(false);
   const [answer, setAnswer] = useState("");
+  const [sent, setSent] = useState<Sent>({});
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   if (closed) return null;
 
@@ -36,6 +39,7 @@ export function TeamMessage({ message }: { message: TeamMessageData }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ context: "member", topic: "Réponse à ton message", message: answer, page: window.location.pathname }),
       });
+      if (res.ok) setSent(await res.json());
       setState(res.ok ? "sent" : "error");
     } catch {
       setState("error");
@@ -46,7 +50,7 @@ export function TeamMessage({ message }: { message: TeamMessageData }) {
     <section aria-label="Message de l'équipe" className="mx-auto max-w-[940px] px-4 pt-2 sm:px-8 sm:pt-8 lg:px-12">
       <div className="rounded-[26px] border border-accent/45 bg-accent/[0.09] p-5 sm:p-8">
         <p className="flex items-center gap-2 font-body text-[14px] font-medium text-accent-light">
-          <MessageCircle className="size-4" /> Message de Nathanaël
+          <MessageCircle className="size-4" /> {message.from_assistant ? "Réponse de l'assistant SaaSFounder" : "Message de Nathanaël"}
         </p>
         <h2 className="mt-2 font-display text-[24px] font-semibold leading-tight text-ink">{message.title}</h2>
         <p className="mt-2 whitespace-pre-line font-body text-[15px] leading-relaxed text-ink-muted">{message.body}</p>
@@ -71,9 +75,7 @@ export function TeamMessage({ message }: { message: TeamMessageData }) {
         )}
 
         {state === "sent" ? (
-          <p role="status" className="mt-6 flex items-center gap-2 font-body text-[14.5px] text-success">
-            <Check className="size-4" strokeWidth={3} /> Bien reçu, on te répond vite.
-          </p>
+          <div className="mt-6 rounded-[18px] border border-ink/12 bg-canvas/50 p-4"><AssistantReply sent={sent} /></div>
         ) : (
           <form onSubmit={send} className="mt-6 flex items-center gap-2 rounded-[16px] border border-ink/15 bg-canvas/50 py-1.5 pl-4 pr-1.5 focus-within:border-accent/60">
             <input
