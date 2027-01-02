@@ -23,11 +23,19 @@ export type ToolOption = {
 /** Étape « Où coder » : the AI coding tool the build prompt is written for. */
 export const CODE_TOOLS: ToolOption[] = [
   {
+    id: "lovable",
+    name: "Lovable",
+    recommended: true,
+    desc: "Tu décris, il crée le site sous tes yeux. Rien à installer, et un bouton pour le mettre en ligne. Quelques créations gratuites par jour, puis un abonnement si tu veux aller plus vite.",
+    easy: true,
+    url: "https://lovable.dev",
+    minPlan: "0 $ pour commencer",
+  },
+  {
     id: "claude",
     brand: "claude",
     name: "Claude Code",
-    desc: "L'assistant de codage d'Anthropic. Le plus solide pour construire une app complète étape par étape avec toi.",
-    recommended: true,
+    desc: "Très solide, mais payant et plus technique. Pour ceux qui ont déjà un abonnement Claude.",
     url: "https://claude.com/claude-code",
     minPlan: "Dès 20 $/mois",
   },
@@ -37,15 +45,7 @@ export const CODE_TOOLS: ToolOption[] = [
     name: "Replit",
     desc: "Éditeur en ligne avec IA intégrée (Replit Agent). Rien à installer, code et hébergement au même endroit.",
     url: "https://replit.com",
-    minPlan: "0 $ pour commencer",
-  },
-  {
-    id: "lovable",
-    name: "Lovable",
-    desc: "Tu décris, il crée le site sous tes yeux. Rien à installer, et un bouton pour le mettre en ligne.",
-    easy: true,
-    url: "https://lovable.dev",
-    minPlan: "0 $ pour commencer",
+    minPlan: "3 jours d'essai, puis payant",
   },
   {
     id: "cursor",
@@ -211,7 +211,7 @@ export const CHECKLIST_HELP: Record<string, string[]> = {
 
 /** Shown when the AI isn't available for the "trouve-moi une idée" step. */
 export const IDEA_SUGGESTIONS = [
-  "Un outil qui automatise une tâche répétitive dans un métier que tu connais bien (facturation, planning, suivi client...).",
-  "Une version simplifiée d'un logiciel que tu trouves trop cher ou trop compliqué, pour un public précis.",
-  "Un tableau de bord qui centralise des informations que les gens de ton secteur vont chercher à plusieurs endroits.",
+  "Les artisans dictent ce qu'ils ont fait sur le chantier et prennent trois photos : leur client reçoit un compte rendu propre, et tout l'historique du chantier reste au même endroit.",
+  "Les restaurants changent un plat : leur carte en ligne, le QR code des tables et la liste des allergènes se mettent à jour tout seuls.",
+  "Les éducateurs canins donnent leurs exercices de la semaine, le maître envoie sa vidéo depuis son téléphone, et l'éducateur suit les progrès de chaque chien entre deux séances.",
 ];

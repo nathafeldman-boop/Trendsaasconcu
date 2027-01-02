@@ -13,6 +13,8 @@ export const IdeaSchema = z.object({
   why_you: z.string(),
   build_time: z.string(),
   first_customers: z.string(),
+  /** Why it can hold (lib/claude/idea-engine.ts); older ideas have none. */
+  proof: z.object({ pay_today: z.string(), why_stay: z.string(), vs_ai: z.string() }).optional(),
 });
 
 export const IdeasSchema = z.object({ ideas: z.array(IdeaSchema) });

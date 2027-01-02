@@ -161,8 +161,12 @@ export type KeyInfo = { name: string; secret: boolean; what: string; url: string
 const VERCEL_ENV = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%5Bproject%5D%2Fsettings%2Fenvironment-variables";
 const SUPABASE = "https://supabase.com/dashboard/project/_";
 
+/** Lovable and Replit bring their own database, accounts and hosting. */
+export const isAllInOne = (tool: string | null) => tool === "lovable" || tool === "replit";
+
 /** The accounts and keys of a back-end step, each with the exact page to open. */
-export function stepKeys(id: StepId, c: GuideChoices): KeyInfo[] {
+export function stepKeys(id: StepId, c: GuideChoices, tool: string | null = null): KeyInfo[] {
+  if (isAllInOne(tool) && (id === "auth" || id === "deploy")) return [];
   if (id === "auth") {
     if (c.data === "vps") return [{ name: "DATABASE_URL", secret: true, what: "L'adresse de ta base PostgreSQL, sur ton serveur", url: "https://hpanel.hostinger.com" }];
     return [
@@ -188,7 +192,8 @@ export function stepKeys(id: StepId, c: GuideChoices): KeyInfo[] {
 }
 
 /** Pages worth one tap during a step, besides the keys. */
-export function stepLinks(id: StepId, c: GuideChoices): { label: string; url: string }[] {
+export function stepLinks(id: StepId, c: GuideChoices, tool: string | null = null): { label: string; url: string }[] {
+  if (isAllInOne(tool)) return [];
   if (id === "auth" && c.data === "supabase")
     return [
       { label: "Créer le projet", url: "https://supabase.com/dashboard/new" },
@@ -293,8 +298,9 @@ Ne me demande jamais d'écrire une clé secrète dans cette conversation, ne l'a
 /** The prompt of a step; `feature` picks one of the plan's features. */
 export function stepPrompt(id: StepId, ctx: Ctx, feature = 0): string {
   const { plan, c, tool } = ctx;
-  const keys = stepKeys(id, c);
-  const back = () => backRules(c, keys, stepLinks(id, c), tool);
+  const keys = stepKeys(id, c, tool);
+  const allInOne = isAllInOne(tool) ? (tool === "lovable" ? "Lovable" : "Replit") : null;
+  const back = () => backRules(c, keys, stepLinks(id, c, tool), tool);
   const join = (...parts: string[]) => parts.join("\n\n");
   const questions = plan.questions.slice(0, c.questions);
 
@@ -424,7 +430,15 @@ ${others.length ? `\nNe touche pas aux autres fonctionnalités (${others.join(",
         intro(ctx).trim(),
         `# À faire : les vrais comptes et la vraie base de données
 ${
-  c.data === "supabase"
+  allInOne
+    ? `Avec la base de données et les comptes intégrés de ${allInOne}, sans me faire créer de compte ailleurs :
+${list([
+  `Inscription et connexion par e-mail${c.login === "google" ? " et avec Google" : ""}, mot de passe oublié compris`,
+  "Un profil créé tout seul à chaque inscription",
+  "Chacun ne voit que ses propres données, vérifié par la base elle-même",
+  "L'abonnement ne peut être modifié que par le serveur, jamais par l'utilisateur",
+])}`
+    : c.data === "supabase"
     ? `Avec Supabase :
 ${list([
   "Guide-moi pour créer le projet (région Europe), puis pour copier les clés",
@@ -451,6 +465,19 @@ Remplace les données d'exemple par les vraies, enregistre les réponses de l'on
         END
       );
     case "deploy":
+      if (allInOne)
+        return join(
+          intro(ctx).trim(),
+          `# À faire : préparer la mise en ligne
+${list([
+  "Ajoute le titre, la description et l'image de partage de chaque page",
+  "Vérifie que l'inscription, la connexion et chaque bouton marchent depuis l'adresse publique du site",
+  "Aucune clé secrète dans le code envoyé au navigateur",
+  "Corrige ce qui bloque",
+])}
+
+Ne me fais créer aucun compte ailleurs : je mets le site en ligne avec le bouton « Publish » de ${allInOne}. À la fin, dis-moi simplement que je peux le toucher.`
+        );
       if (c.host === "saasfounder")
         return join(
           intro(ctx).trim(),
@@ -511,7 +538,7 @@ ${list([
   "Un e-mail de bienvenue avec une seule action à faire",
   c.paywall === "essai" ? "Un rappel avant la fin de l'essai, avec la date, le prix et le lien pour annuler" : "Un e-mail après le paiement, avec le lien vers son espace",
   "Un e-mail quand un paiement échoue, avec le lien pour changer de carte",
-  ...(c.data === "supabase" ? [`Les e-mails de connexion envoyés par Resend aussi (réglage SMTP ici : ${SUPABASE}/auth/smtp) : l'envoi intégré de Supabase est très limité`] : []),
+  ...(c.data === "supabase" && !allInOne ? [`Les e-mails de connexion envoyés par Resend aussi (réglage SMTP ici : ${SUPABASE}/auth/smtp) : l'envoi intégré de Supabase est très limité`] : []),
   "Un e-mail raté ne bloque jamais l'inscription ni le paiement",
 ])}
 

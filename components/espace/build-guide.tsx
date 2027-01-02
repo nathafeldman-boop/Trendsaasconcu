@@ -11,6 +11,7 @@ import {
   DATA,
   GUIDE_STEPS,
   guideKey,
+  isAllInOne,
   BEST_HOST,
   HOSTING,
   LOGINS,
@@ -44,6 +45,9 @@ export function BuildGuide({
   idea,
   tool,
   checklist,
+  online,
+  onOnline,
+  onTool,
   toggle,
   initialPlan,
   initialChoices,
@@ -52,6 +56,10 @@ export function BuildGuide({
   idea: string;
   tool: string | null;
   checklist: Record<string, boolean>;
+  /** Their saved site opens. */
+  online: boolean;
+  onOnline: () => void;
+  onTool: (tool: string) => void;
   toggle: (id: string) => void;
   initialPlan: SavedPlan | null;
   initialChoices: StoredChoices | null;
@@ -160,8 +168,30 @@ export function BuildGuide({
       </div>
     );
 
+  // Their link opens: the step is done, no need to ask.
+  function published(id: StepId) {
+    onOnline();
+    if (!checklist[id]) toggle(id);
+  }
+
   return (
     <div>
+      {!online && !isAllInOne(tool) && (
+        <div className="mb-6 rounded-[20px] border border-accent/40 bg-accent/[0.09] p-5">
+          <p className="font-display text-[18px] font-semibold leading-snug text-ink">Tu n&apos;as pas encore de site ? Passe sur Lovable.</p>
+          <p className="mt-1.5 font-body text-[15px] leading-relaxed text-ink-muted">Gratuit pour commencer, rien à installer. Tu touches un bouton, ton site apparaît, et il a son adresse aujourd&apos;hui.</p>
+          <Button
+            showArrow={false}
+            className="mt-4 w-full sm:w-auto"
+            onClick={() => {
+              onTool("lovable");
+              setOpen("site");
+            }}
+          >
+            Continuer avec Lovable
+          </Button>
+        </div>
+      )}
       {note && <p className="mb-4 rounded-[14px] border border-ink/10 bg-ink/[0.03] px-4 py-3 font-body text-[13px] text-ink-muted">{note}</p>}
       {PHASES.map((phase) => {
         const steps = GUIDE_STEPS.filter((s) => s.phase === phase.id);
@@ -225,7 +255,7 @@ export function BuildGuide({
                           className="overflow-hidden"
                         >
                           <div className="px-4 pb-5 pt-1 sm:px-5">
-                            <StepBody id={step.id} plan={plan} choices={choices} idea={idea} tool={tool} choose={choose} onCopied={() => setCopied((all) => [...all, step.id])} />
+                            <StepBody id={step.id} plan={plan} choices={choices} idea={idea} tool={tool} choose={choose} online={online} onPublished={() => published(step.id)} onCopied={() => setCopied((all) => [...all, step.id])} />
                             {doubt === step.id && !checked ? (
                               <div role="alert" className="mt-5 rounded-[16px] border border-amber-300/40 bg-amber-300/[0.07] p-4">
                                 <p className="font-body text-[16px] font-semibold text-ink">Tu n&apos;as pas copié le texte de cette étape.</p>
@@ -250,8 +280,8 @@ export function BuildGuide({
                             {!checked && (
                               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5">
                                 <AskCoach question={`Je suis à l'étape « ${step.title} » de mon SaaS et ça bloque. Voici ce qui s'affiche : `} other="Ça bloque ? Écris-nous">Une erreur ? Montre-la au coach</AskCoach>
-                                {step.id === "deploy" && <GoTo href="/espace/lancement">Le faire avec le Pilote auto</GoTo>}
-                                {step.id === "deploy" && <GoTo href="/espace/site">Il est en ligne : mettre mon lien</GoTo>}
+                                {step.id === "deploy" && !isAllInOne(tool) && <GoTo href="/espace/lancement">Le faire avec le Pilote auto</GoTo>}
+                                {step.id === "deploy" && !isAllInOne(tool) && <GoTo href="/espace/site">Il est en ligne : mettre mon lien</GoTo>}
                               </div>
                             )}
                           </div>
@@ -298,13 +328,14 @@ function Preparing() {
 
 // ───────────────────────── One step
 
-type BodyProps = { id: StepId; plan: GuidePlan; choices: GuideChoices; idea: string; tool: string; choose: (patch: Partial<GuideChoices>) => void; onCopied: () => void };
+type BodyProps = { id: StepId; plan: GuidePlan; choices: GuideChoices; idea: string; tool: string; choose: (patch: Partial<GuideChoices>) => void; onCopied: () => void; online: boolean; onPublished: () => void };
 
-function StepBody({ id, plan, choices, idea, tool, choose, onCopied }: BodyProps) {
+function StepBody({ id, plan, choices, idea, tool, choose, onCopied, online, onPublished }: BodyProps) {
   const [feature, setFeature] = useState(0);
   const text = stepPrompt(id, { plan, c: choices, idea, tool }, feature);
-  const keys = stepKeys(id, choices);
-  const links = stepLinks(id, choices);
+  const keys = stepKeys(id, choices, tool);
+  const links = stepLinks(id, choices, tool);
+  const allInOne = isAllInOne(tool);
   const toolInfo = CODE_TOOLS.find((t) => t.id === tool);
 
   return (
@@ -346,7 +377,7 @@ function StepBody({ id, plan, choices, idea, tool, choose, onCopied }: BodyProps
           </div>
         </div>
       )}
-      {id === "auth" && (
+      {id === "auth" && !allInOne && (
         <>
           <Choice title="Où vivent les données ?" options={DATA} value={choices.data} best="supabase" why="Le plus simple pour démarrer, et c'est ce qu'on utilise pour nos propres SaaS." onPick={(data) => choose({ data: data as GuideChoices["data"] })} />
           <p className="font-body text-[13px] leading-relaxed text-ink-muted">
@@ -358,13 +389,14 @@ function StepBody({ id, plan, choices, idea, tool, choose, onCopied }: BodyProps
           </p>
         </>
       )}
-      {id === "deploy" && (
+      {id === "deploy" && !allInOne && (
         <Choice title="Où mettre ton site en ligne ?" options={HOSTING} value={choices.host} best={BEST_HOST} why={BEST_HOST === "saasfounder" ? "Aucun compte à créer : tu déposes ton site dans ton espace, et il a son adresse." : "Rien à administrer : tu modifies, c'est en ligne. On l'utilise aussi."} onPick={(host) => choose({ host: host as GuideChoices["host"] })} />
       )}
 
       {(keys.length > 0 || links.length > 0) && <Keys keys={keys} links={links} />}
-      <PromptCard label={GUIDE_STEPS.find((s) => s.id === id)!.title} text={text} toolName={toolInfo?.name ?? "ton outil"} url={TOOL_CHAT[tool] ?? toolInfo?.url ?? "https://claude.ai"} message={id === "share"} onCopied={onCopied} />
-      {id === "deploy" && choices.host === "saasfounder" && <Button href="/espace/site" className="w-full">Mettre mon site en ligne</Button>}
+      <PromptCard label={GUIDE_STEPS.find((s) => s.id === id)!.title} text={text} toolName={toolInfo?.name ?? "ton outil"} url={TOOL_CHAT[tool] ?? toolInfo?.url ?? "https://claude.ai"} message={id === "share"} startUrl={id === "site" && tool === "lovable" ? lovableStart(text) : null} onCopied={onCopied} />
+      {allInOne && (id === "site" || id === "deploy") && <PublishCard toolName={toolInfo?.name ?? "ton outil"} domain={tool === "lovable" ? "lovable.app" : "replit.app"} online={online} onPublished={onPublished} />}
+      {id === "deploy" && !allInOne && choices.host === "saasfounder" && <Button href="/espace/site" className="w-full">Mettre mon site en ligne</Button>}
       {CHECKLIST_HELP[id] && (
         <details className="group">
           <summary className="cursor-pointer list-none font-body text-[13.5px] font-medium text-ink-muted hover:text-ink">
@@ -628,7 +660,65 @@ function Keys({ keys, links }: { keys: ReturnType<typeof stepKeys>; links: Retur
   );
 }
 
-function PromptCard({ label, text, toolName, url, message, onCopied }: { label: string; text: string; toolName: string; url: string; message: boolean; onCopied: () => void }) {
+/** Opens Lovable with the prompt already written (docs.lovable.dev, « Build with URL »); null when the link would be too long. */
+function lovableStart(text: string) {
+  const url = `https://lovable.dev/#prompt=${encodeURIComponent(text)}`;
+  return url.length < 30_000 ? url : null;
+}
+
+/** Their first win: the site gets a public address, and we check it opens. */
+function PublishCard({ toolName, domain, online, onPublished }: { toolName: string; domain: string; online: boolean; onPublished: () => void }) {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  async function check(event: React.FormEvent) {
+    event.preventDefault();
+    if (!url.trim() || busy) return;
+    if (/(^|\/\/|\.)(lovable\.dev|replit\.com)(\/|$)/i.test(url)) return setNote(`C'est la page de ton projet, pas ton site. Touche « Publish » dans ${toolName} : il te donne une adresse en .${domain}.`);
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await fetch("/api/site", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url.trim() }) });
+      const data = await res.json();
+      if (!res.ok || !data.site) return setNote(data.message ?? "Ça n'a pas marché, réessaie.");
+      if (!data.site.report?.reachable) return setNote(`Ton site ne s'ouvre pas encore. ${data.site.report?.problem ?? ""} Touche « Publish » dans ${toolName}, puis recopie l'adresse.`);
+      track("first_site_online", { tool: toolName });
+      onPublished();
+    } catch {
+      setNote("Erreur réseau, réessaie.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (online)
+    return (
+      <div className="rounded-[18px] border border-success/35 bg-success/[0.07] p-4">
+        <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-success"><Check className="size-5" strokeWidth={3} /> Ton site est en ligne. Bravo !</p>
+        <p className="mt-1.5 font-body text-[15px] leading-relaxed text-ink-muted">Après chaque changement, touche « Publish » dans {toolName} : ton site se met à jour.</p>
+        <GoTo href="/espace/site" className="mt-2">Voir mon site</GoTo>
+      </div>
+    );
+
+  return (
+    <div className="rounded-[18px] border border-accent/40 bg-accent/[0.08] p-4 sm:p-5">
+      <p className="font-display text-[18px] font-semibold leading-snug text-ink">Ton site est apparu ? Mets-le en ligne.</p>
+      <ol className="mt-3 flex flex-col gap-2 font-body text-[15px] leading-relaxed text-ink">
+        {[`Dans ${toolName}, touche « Publish » en haut à droite.`, "Touche encore « Publish » dans la fenêtre qui s'ouvre.", `Copie l'adresse en .${domain} et colle-la ici.`].map((line, i) => (
+          <li key={line} className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink/10 font-display text-[13px] font-semibold">{i + 1}</span>{line}</li>
+        ))}
+      </ol>
+      <form onSubmit={check} className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <input value={url} onChange={(e) => setUrl(e.target.value)} aria-label="L'adresse de ton site" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder={`mon-site.${domain}`} className="h-13 min-h-13 min-w-0 rounded-full border border-ink/15 bg-canvas px-5 font-body text-[16px] text-ink outline-none placeholder:text-ink-faint focus:border-accent sm:flex-1" />
+        <Button showArrow={false} disabled={busy || !url.trim()}>{busy ? <Loader2 className="size-5 animate-spin" /> : "Voir mon site en ligne"}</Button>
+      </form>
+      {note && <p role="alert" className="mt-3 font-body text-[15px] leading-relaxed text-amber-300">{note}</p>}
+    </div>
+  );
+}
+
+function PromptCard({ label, text, toolName, url, message, startUrl, onCopied }: { label: string; text: string; toolName: string; url: string; message: boolean; /** Opens the tool with the text already in it. */ startUrl: string | null; onCopied: () => void }) {
   const [full, setFull] = useState(false);
   const [copied, setCopied] = useState(false);
   const [once, setOnce] = useState(false);
@@ -648,13 +738,31 @@ function PromptCard({ label, text, toolName, url, message, onCopied }: { label: 
 
   return (
     <div className="overflow-hidden rounded-[18px] border border-ink/12 bg-black/35">
-      <p className="px-4 pt-4 font-display text-[16px] font-semibold text-ink">{message ? "Ton message" : `Le texte à coller dans ${toolName}`}</p>
+      <p className="px-4 pt-4 font-display text-[16px] font-semibold text-ink">{message ? "Ton message" : startUrl ? `Le texte qui crée ton site dans ${toolName}` : `Le texte à coller dans ${toolName}`}</p>
       <div className={cn("relative", !full && "max-h-[168px] overflow-hidden")}>
         <pre className="whitespace-pre-wrap break-words px-4 py-3 font-mono text-[12.5px] leading-relaxed text-ink/85">{full ? text : text.slice(Math.max(0, text.indexOf("# À faire")))}</pre>
         {!full && <span aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#07090c] to-transparent" />}
       </div>
       <div className="flex flex-col gap-3 border-t border-ink/8 p-4">
-        <button type="button" onClick={copy} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[16px] bg-accent px-4 font-display text-[15.5px] font-semibold text-canvas transition-transform active:scale-[0.98]">
+        {startUrl && (
+          <>
+            <a
+              href={startUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                onCopied();
+                track("prompt_copied", { label, opened: toolName });
+                void navigator.clipboard?.writeText(text).catch(() => {});
+              }}
+              className="flex min-h-[56px] items-center justify-center gap-2 rounded-[16px] bg-accent px-4 font-display text-[16.5px] font-semibold text-canvas transition-transform active:scale-[0.98]"
+            >
+              <Sparkles className="size-[18px]" /> Créer mon site dans {toolName}
+            </a>
+            <p className="font-body text-[14.5px] leading-relaxed text-ink-muted">{toolName} s&apos;ouvre avec ton texte déjà écrit. Crée ton compte gratuit, puis envoie. Si la case est vide, colle : on a aussi copié le texte.</p>
+          </>
+        )}
+        <button type="button" onClick={copy} className={cn("flex min-h-[52px] items-center justify-center gap-2 rounded-[16px] px-4 font-display text-[15.5px] font-semibold transition-transform active:scale-[0.98]", startUrl ? "border border-ink/15 text-ink" : "bg-accent text-canvas")}>
           {copied ? <Check className="size-[18px]" strokeWidth={3} /> : <Copy className="size-[18px]" />}
           {copied ? (message ? "Copié" : "Copié") : message ? "Copier le message" : "Copier le texte"}
         </button>
@@ -662,7 +770,7 @@ function PromptCard({ label, text, toolName, url, message, onCopied }: { label: 
           <div role="status" className="rounded-[16px] border border-success/35 bg-success/[0.07] p-4">
             <p className="font-body text-[16px] font-semibold text-ink">C&apos;est copié. Maintenant :</p>
             <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 font-body text-[15px] leading-relaxed text-ink">
-              <li>Ouvre {toolName} avec le bouton en dessous.</li>
+              <li>Ouvre {toolName}{startUrl ? "" : ", puis ton projet,"} avec le bouton en dessous.</li>
               <li>Appuie longtemps dans la case où on écrit, puis « Coller ». Sur ordinateur : Ctrl + V (ou Cmd + V).</li>
               <li>Envoie, et attends qu&apos;il ait fini.</li>
               <li>Reviens ici et coche l&apos;étape.</li>

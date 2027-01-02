@@ -331,6 +331,7 @@ export const ACTION_NAMES: Record<string, string> = {
   competitors_searched: "Cherche ses concurrents",
   tool_chosen: "Choisit son outil",
   build_prompt_generated: "Génère son plan",
+  first_site_online: "Met son premier site en ligne",
   prompt_copied: "Copie un prompt",
   checklist_toggled: "Coche la checklist",
   mvp_launched: "Lance son MVP",

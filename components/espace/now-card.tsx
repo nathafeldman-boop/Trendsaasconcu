@@ -22,8 +22,8 @@ function nowFor({ idea, tool, checklist, launched, online }: { idea: string; too
   return {
     id: step.id,
     title: step.title,
-    how: step.id === "share" ? ["Copie le message.", "Envoie-le à 5 personnes qui ressemblent à tes clients.", "Reviens ici et coche l'étape."] : ["Copie le texte qu'on a écrit pour toi.", `Colle-le dans ${name} et envoie. L'IA travaille toute seule quelques minutes.`, "Regarde le résultat, puis reviens ici et coche l'étape."],
-    cta: "Faire cette étape",
+    how: step.id === "site" && tool === "lovable" ? ["Touche « Créer mon site dans Lovable » : ton texte y est déjà.", "Envoie, et regarde ton site apparaître.", "Touche « Publish » dans Lovable, puis colle ici l'adresse de ton site."] : step.id === "share" ? ["Copie le message.", "Envoie-le à 5 personnes qui ressemblent à tes clients.", "Reviens ici et coche l'étape."] : ["Copie le texte qu'on a écrit pour toi.", `Colle-le dans ${name} et envoie. L'IA travaille toute seule quelques minutes.`, "Regarde le résultat, puis reviens ici et coche l'étape."],
+    cta: step.id === "site" && tool === "lovable" ? "Créer mon site" : "Faire cette étape",
     go: `etape-${step.id}`,
   };
 }

@@ -236,6 +236,12 @@ export function CreationTab({
             tool={builder.chosen_tool}
             checklist={builder.checklist}
             toggle={toggle}
+            online={online}
+            onOnline={() => setOnline(true)}
+            onTool={(chosen_tool) => {
+              track("tool_chosen", { tool: chosen_tool, from: "guide" });
+              void persist({ chosen_tool });
+            }}
             initialPlan={initialPlan}
             initialChoices={initialChoices}
             saveChoices={(guide_choices) => save({ guide_choices })}
@@ -673,6 +679,13 @@ function IdeaCard({
                 </ul>
               </Detail>
               <Detail title="Tes 10 premiers clients">{idea.first_customers}</Detail>
+              {idea.proof && (
+                <>
+                  <Detail title="Ce qu'ils paient ou perdent déjà">{idea.proof.pay_today}</Detail>
+                  <Detail title="Pourquoi ils restent abonnés">{idea.proof.why_stay}</Detail>
+                  <Detail title="Ce que ChatGPT ne fait pas">{idea.proof.vs_ai}</Detail>
+                </>
+              )}
             </div>
           </motion.div>
         )}
@@ -761,7 +774,7 @@ function CodeSection({ builder, persist }: { builder: BuilderState; persist: Per
       )}
       {builder.chosen_tool === "chatgpt" && (
         <p className="mt-4 rounded-[16px] border border-amber-300/35 bg-amber-300/[0.07] p-4 font-body text-[15px] leading-relaxed text-ink">
-          ChatGPT écrit du code, mais il ne te donne pas un site en ligne tout seul. Si tu débutes, tu risques de tourner en rond : prends plutôt Lovable ou Replit, ils créent le site et te donnent son adresse.
+          ChatGPT écrit du code, mais il ne te donne pas un site en ligne tout seul. Si tu débutes, tu risques de tourner en rond : prends plutôt Lovable, il crée le site et te donne son adresse.
         </p>
       )}
       {(!chosen || all) && (

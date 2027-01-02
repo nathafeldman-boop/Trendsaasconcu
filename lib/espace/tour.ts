@@ -47,7 +47,7 @@ export const FULL_TOUR: TourStep[] = [
     kind: "pick-tool",
     chapter: "Création",
     title: "Avec quoi tu veux coder ?",
-    body: "Tous tes prompts seront écrits pour cet outil. Pas sûr ? Prends Claude Code, c'est celui qu'on conseille.",
+    body: "Tous tes prompts seront écrits pour cet outil. Pas sûr ? Prends Lovable : gratuit pour commencer, rien à installer, et ton site apparaît sous tes yeux.",
   },
   {
     id: "why-prompt",

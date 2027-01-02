@@ -66,7 +66,7 @@ Le coach compte ${COACH_CREDITS} questions par mois dans la formule 3 mois.
 Abonnement : bouton « Gérer mon abonnement » dans l'espace (sur téléphone, dans « Plus ») : changer de carte, voir ses factures, résilier à tout moment. L'accès reste ouvert jusqu'à la fin de la période payée.
 Outils pour construire (un seul suffit, on peut en changer dans la page Créer) :
 ${CODE_TOOLS.map((t) => `- ${t.name} : ${t.desc}${t.minPlan ? ` (${t.minPlan})` : ""}`).join("\n")}
-Pas d'argent pour un outil : Lovable ou Replit se commencent gratuitement, avec une limite par jour ou par mois. C'est le plus simple pour un débutant.
+Pas d'argent pour un outil : Lovable, et seulement lui, se commence gratuitement (quelques créations par jour, avec un plafond par mois). C'est aussi le plus simple pour un débutant. Replit n'a plus de formule gratuite, seulement un essai de 3 jours.
 ChatGPT donne du code dans la conversation : il ne le met pas en ligne. Un débutant qui ne sait pas quoi faire de ce code ira bien plus vite en collant les mêmes prompts dans Lovable.
 SaaSFounder est un vrai service ; il ne garantit aucun revenu.`;
 }
@@ -78,6 +78,7 @@ const SYSTEM = `Tu es l'assistant de SaaSFounder. Tu réponds aux messages envoy
 - Réponds d'abord à sa vraie question, puis donne la prochaine action précise : où toucher, quoi copier, ce qu'elle doit voir.
 - Appuie-toi sur son projet et ses anciens messages. Plusieurs messages d'affilée : une seule réponse pour tous.
 - Message vide ou trop vague : dis en une phrase ce que tu devines de sa situation, propose l'action la plus probable, et demande la seule information qui manque.
+- Un membre qui n'a pas encore de site : envoie-le à la première étape de la page Créer avec Lovable. Un bouton y ouvre Lovable avec le texte déjà écrit ; il envoie, attend, touche « Publish », et colle l'adresse de son site.
 - Ses étapes cochées peuvent être fausses : beaucoup cochent sans avoir fait. Si tout est coché sans site en ligne, repars de la première étape.
 - Reste gentil et calme même si la personne est en colère. Tu es un assistant automatique : ne te fais pas passer pour un humain, ne signe pas.
 

@@ -3,13 +3,6 @@
 // here). So no example niche is named in the rules any more: the code hands
 // out the niche, the least used ones first, and the model only finds the idea.
 
-export const IDEA_KIFF_RULES = `L'idée doit donner envie, pas juste être raisonnable :
-- On doit avoir envie d'en parler à ses potes : un résultat visible et concret, une cible qu'on comprend en 2 secondes, un petit côté « pourquoi personne ne l'a fait ? ».
-- Elle part d'une niche précise plutôt que de « les PME » ou « les freelances » en général.
-- Elle est unique : ni le nom, ni le concept d'une idée déjà donnée à quelqu'un d'autre. Le nom est inventé pour cette idée, sans mot passe-partout (Express, Éclair, Boost, Score, Pro, Malin, Facile).
-- La niche vient de nous, pas de lui : n'écris jamais qu'il l'a choisie, qu'il la connaît ou qu'il en fait partie, sauf si ses réponses le disent. Explique plutôt pourquoi elle colle à son temps, à sa cible et à son objectif.
-- INTERDIT (déjà donné à trop de monde) : annonces Vinted ou Leboncoin et revente d'occasion, bilans de coachs sportifs, relance de factures impayées, relance de devis, générateur de factures ou de devis, prise de rendez-vous générique, CRM générique, gestionnaire de tâches, to-do list, outil de prise de notes. Si tu y penses, cherche plus original.`;
-
 export type Market = "b2b" | "b2c";
 
 /** A niche and the word stems that reveal it in an idea already given. */
@@ -86,28 +79,18 @@ const B2C: Niche[] = [
   ["les passionnés de musculation", "muscu"],
   ["les fans de foot entre potes", "\\bfoot"],
   ["les propriétaires de chiens", "chien"],
-  ["les propriétaires de chats", "\\bchats?\\b"],
-  ["les futurs mariés", "marié"],
   ["les jeunes parents", "parent|bébé"],
   ["les familles avec des ados", "ado\\b|ados\\b"],
   ["les colocataires", "coloc"],
-  ["les locataires qui cherchent un appart", "locataire|appart"],
   ["les jeunes qui cherchent un stage ou une alternance", "stage|alternance"],
   ["les candidats qui préparent un entretien", "entretien d'embauche|candidat"],
   ["les voyageurs à petit budget", "voyag"],
-  ["les groupes d'amis qui partent en vacances", "vacances|entre amis"],
   ["les fans de cuisine rapide", "recette|cuisin"],
   ["les étudiants qui cuisinent pour pas cher", "repas|courses|cuisinent"],
   ["les amateurs de jardin et de plantes", "plante|jardin|potager"],
-  ["les collectionneurs de cartes", "collection|carte pokémon|cartes pokémon"],
-  ["les fans de sneakers", "sneaker"],
-  ["les lecteurs passionnés", "lecteur|lecture"],
   ["les auteurs amateurs", "auteur|roman|écriv"],
-  ["les fans de séries et de films", "série|\\bfilms?\\b"],
-  ["les fans de mangas et d'anime", "manga|anime\\b"],
   ["les joueurs de jeux de rôle", "jeu de rôle|jeux de rôle|maître du jeu"],
   ["les gens qui apprennent une langue", "langue|anglais"],
-  ["les gens qui passent le code et le permis", "permis|code de la route"],
   ["les motards", "motard|\\bmotos?\\b"],
   ["les passionnés de voitures", "voiture"],
   ["les randonneurs", "rando"],
@@ -117,40 +100,15 @@ const B2C: Niche[] = [
   ["les fans de déco intérieure", "\\bdéco"],
   ["les gens qui veulent mieux s'habiller", "s'habiller|garde-robe|tenue"],
   ["les amateurs de photo au téléphone", "photo amateur|photos? (?:au|de) téléphone"],
-  ["les célibataires sur les applis de rencontre", "rencontre|célibataire"],
   ["les couples qui cherchent des idées de sortie", "couple"],
-  ["les gens qui organisent un anniversaire", "anniversaire"],
-  ["les gens qui cherchent des idées de cadeaux", "cadeau"],
   ["les familles qui gardent leurs souvenirs", "souvenir|album"],
-  ["les passionnés de généalogie", "généalog"],
-  ["les gens qui veulent arrêter de scroller", "scroll|temps d'écran"],
-  ["les gens qui gèrent trop d'abonnements", "abonnements"],
   ["les jeunes qui apprennent à gérer leur budget", "budget|épargn"],
   ["les bénévoles et parents d'élèves", "bénévol|élèves"],
-  ["les amateurs de pêche", "pêche"],
-  ["les joueurs d'échecs", "échecs"],
   ["les pratiquants de padel et de tennis", "padel|tennis"],
   ["les danseurs amateurs", "danseu"],
   ["les dessinateurs et illustrateurs amateurs", "dessin|illustrat"],
   ["les fans de couture et de tricot", "coutur|tricot"],
   ["les expatriés et futurs expatriés", "expatri"],
-];
-
-const MECHANICS = [
-  "l'IA génère le résultat en un clic",
-  "un audit instantané avec les corrections à faire",
-  "un tableau de bord qui fait gagner du temps chaque semaine",
-  "un générateur de contenu prêt à poster",
-  "une page publique que la cible partage",
-  "une alerte automatique au bon moment",
-  "une comparaison avant / après",
-  "un simulateur qui montre le résultat avant de se lancer",
-  "un défi ou un classement auquel on revient chaque jour",
-  "un plan personnalisé qui s'adapte semaine après semaine",
-  "un espace partagé où un petit groupe décide ensemble",
-  "un quiz qui donne un résultat qu'on a envie de partager",
-  "une veille automatique qui trie pour toi",
-  "un assistant qui pose les bonnes questions une par une",
 ];
 
 // Themes already handed out far too often, whatever the niche.
@@ -165,11 +123,9 @@ function shuffle<T>(list: readonly T[]) {
   return copy;
 }
 
-const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
-
 export type GivenIdea = { title: string; pitch: string; text: string };
 
-export type Spark = { niche: string; mechanic: string; neighbours: GivenIdea[] };
+export type Spark = { niche: string; neighbours: GivenIdea[] };
 
 /** `count` niches, drawn from the least used ones among the ideas already given. */
 export function drawSparks(given: GivenIdea[], market: Market | null, count = 1): Spark[] {
@@ -182,7 +138,7 @@ export function drawSparks(given: GivenIdea[], market: Market | null, count = 1)
     .sort((a, b) => a.neighbours.length - b.neighbours.length);
   // A third of the list stays in play, so two visitors at the same minute rarely share a niche.
   const pool = shuffle(ranked.slice(0, Math.max(count, Math.ceil(ranked.length / 3))));
-  return pool.slice(0, count).map((entry) => ({ ...entry, mechanic: pick(MECHANICS) }));
+  return pool.slice(0, count);
 }
 
 const key = (title: string) =>

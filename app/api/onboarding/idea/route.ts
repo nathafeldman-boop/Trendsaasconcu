@@ -4,11 +4,11 @@ import type { Answers } from "@/components/onboarding/funnel";
 import { BOT_PATTERN } from "@/lib/analytics/server";
 import { CHAT_MODEL, costOf, getClaude } from "@/lib/claude/client";
 import { describeAnswers } from "@/lib/claude/project-context";
-import { IdeaSchema } from "@/lib/espace/ideas";
+import { EngineSchema, IDEA_METHOD, ideaSignals, keptIdeas } from "@/lib/claude/idea-engine";
 import { IDEA_INPUT_KEYS, type FoundIdea } from "@/lib/onboarding/found-idea";
 import { libraryIdea } from "@/lib/onboarding/idea-library";
 import { givenIdeas } from "@/lib/claude/given-ideas";
-import { alreadyGiven, drawSparks, IDEA_KIFF_RULES, isRepeat } from "@/lib/claude/idea-variety";
+import { isRepeat } from "@/lib/claude/idea-variety";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // The idea revealed during the onboarding, before the visitor has an
@@ -17,7 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // Claude can't or shouldn't be called, a hand-written idea for the same
 // universe is served instead, so the reveal never fails.
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const DAILY_BUDGET_USD = Number(process.env.PUBLIC_AI_DAILY_BUDGET_USD) || 1;
 
@@ -38,22 +38,9 @@ function limited(ip: string) {
   return entry.count > MAX_PER_WINDOW;
 }
 
-const SYSTEM = `Tu es l'expert idées de SaaSFounder. Un visiteur vient de répondre à notre questionnaire : propose-lui UNE idée de SaaS faite pour lui, qu'un débutant peut construire avec un outil de codage IA (Claude Code, Replit, Lovable) et vendre par abonnement.
+const SYSTEM = `Tu es l'expert idées de SaaSFounder. Un débutant vient de répondre à notre questionnaire. Trouve-lui UNE idée de SaaS qu'il peut construire avec une IA et vendre par abonnement. Écris 4 candidats très différents, puis une seule idée retenue. Respecte son temps disponible, sa cible préférée (pros ou particuliers) et son objectif.
 
-Règles :
-- L'idée règle un problème qui coûte déjà du temps ou de l'argent à une cible précise, dans l'univers qu'il a choisi (s'il n'en a pas choisi, dans la niche qu'on te donne).
-- Application web uniquement, rien à publier sur un store. Pas de données de santé ni d'activité réglementée.
-- Respecte son profil : temps disponible, cible préférée (pros ou particuliers), objectif de revenus.
-- Prix mensuel réaliste pour la cible : en général 19 à 99 € pour des pros, 5 à 15 € pour des particuliers. Le nombre de clients nécessaire pour atteindre son objectif doit rester atteignable.
-- « title » : un nom de produit court et parlant (1 à 3 mots), jamais une marque existante.
-- « pitch » : une phrase de 15 mots maximum.
-- « mvp » : 3 à 5 fonctionnalités, chacune en quelques mots, constructibles avec l'IA en quelques semaines.
-- « why_you » : une phrase qui explique pourquoi cette idée colle à SA situation, en citant ses réponses.
-- « build_time » : une durée courte, par exemple « 2 à 3 semaines ».
-- « first_customers » : où et comment trouver ses 10 premiers clients, concrètement, en deux phrases.
-- N'invente aucun chiffre de marché ni témoignage. Français, tutoiement, phrases courtes.
-
-${IDEA_KIFF_RULES}`;
+${IDEA_METHOD}`;
 
 function cleanAnswers(raw: unknown) {
   const answers: Answers = {};
@@ -111,24 +98,23 @@ export async function POST(request: Request) {
   const given = await givenIdeas(admin);
   const startedAt = Date.now();
 
+  const universe = typeof answers.domain_libre === "string" && answers.domain_libre ? answers.domain_libre : hasUniverse ? String(answers.domain) : null;
+
   const ask = async () => {
-    const [spark] = drawSparks(given, market);
     const response = await claude.beta.messages.parse({
       model: CHAT_MODEL,
-      max_tokens: 2000,
-      output_config: { effort: "low", format: betaZodOutputFormat(IdeaSchema) },
-      system: SYSTEM,
+      max_tokens: 6000,
+      output_config: { effort: "low", format: betaZodOutputFormat(EngineSchema) },
+      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [
         {
           role: "user",
           content: [
             `Mes réponses :\n${profile || "- (aucune réponse)"}`,
-            hasUniverse
-              ? `Reste dans l'univers que j'ai choisi. Piste pour le fonctionnement : ${spark.mechanic}.`
-              : `Niche que vous me donnez, à respecter : ${spark.niche}. Piste pour le fonctionnement (change-la si une autre colle mieux) : ${spark.mechanic}.`,
-            alreadyGiven(given, hasUniverse ? [] : [spark]),
+            market ? `Ma cible : ${market === "b2b" ? "des professionnels" : "des particuliers"}.` : "Ma cible : peu importe, prends la plus facile à faire payer.",
+            ideaSignals(given, market, universe),
             exclude ? `Propose une idée différente de « ${exclude} ».` : "",
-            "Propose-moi mon idée.",
+            "Trouve-moi mon idée.",
           ]
             .filter(Boolean)
             .join("\n\n"),
@@ -139,21 +125,20 @@ export async function POST(request: Request) {
     const { error } = await admin.rpc("add_public_ai_usage", { p_cost: costOf(response.model, response.usage) });
     if (error) console.error("onboarding idea: add_public_ai_usage failed:", error.message);
 
-    const parsed = IdeaSchema.safeParse(response.parsed_output);
-    if (response.stop_reason === "refusal" || !parsed.success || parsed.data.mvp.length === 0) {
-      console.error("onboarding idea: unusable response", response.stop_reason);
-      return null;
-    }
-    return parsed.data;
+    const [strong] = keptIdeas(response.parsed_output);
+    const idea = strong ?? keptIdeas(response.parsed_output, false)[0];
+    if (!idea) console.error("onboarding idea: nothing kept", response.stop_reason);
+    return idea ? { idea, strong: Boolean(strong) && !isRepeat(idea, given, profile) } : null;
   };
 
   try {
-    let idea = await ask();
-    // One more try when it repeats an idea, unless the visitor already waited long.
-    if (idea && isRepeat(idea, given, profile) && Date.now() - startedAt < 10_000) {
-      idea = (await ask().catch(() => null)) ?? idea;
+    let found = await ask();
+    // One more try when the idea is weak or already given, unless the visitor already waited long.
+    if (!found?.strong && Date.now() - startedAt < 12_000) {
+      const second = await ask().catch(() => null);
+      if (second && (second.strong || !found)) found = second;
     }
-    return idea ? NextResponse.json({ idea: tidy(idea), source: "claude" }) : fallback();
+    return found ? NextResponse.json({ idea: tidy(found.idea), source: "claude" }) : fallback();
   } catch (error) {
     console.error("onboarding idea: generation failed:", error instanceof Error ? error.message : error);
     return fallback();

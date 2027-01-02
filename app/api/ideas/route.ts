@@ -5,27 +5,15 @@ import { isOverBudget, openAiSession, OVER_BUDGET_MESSAGE, recordUsage, budgetUs
 import { buildProjectContext } from "@/lib/claude/project-context";
 import { IdeasSchema } from "@/lib/espace/ideas";
 import { givenIdeas } from "@/lib/claude/given-ideas";
-import { alreadyGiven, drawSparks, IDEA_KIFF_RULES } from "@/lib/claude/idea-variety";
+import { EngineSchema, IDEA_METHOD, ideaSignals, keptIdeas } from "@/lib/claude/idea-engine";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Three detailed ideas can take a while.
 export const maxDuration = 60;
 
-const SYSTEM = `Tu es l'expert idées de SaaSFounder. Tu proposes à un débutant 3 idées de SaaS faites pour son profil, qu'il pourra construire avec un outil de codage IA (Claude Code, Replit, Lovable) et vendre par abonnement.
+const SYSTEM = `Tu es l'expert idées de SaaSFounder. Trouve à un débutant 3 idées de SaaS qu'il peut construire avec une IA et vendre par abonnement. Écris 7 candidats très différents, puis les 3 meilleurs en entier : 3 publics et 3 problèmes différents. Respecte strictement son profil : temps disponible, ce qu'il refuse de faire (pas d'appels, pas de vidéo face caméra…), cible préférée, échéance, budget. S'il a déjà une idée dans son projet, ne la recopie pas.
 
-Règles :
-- Chaque idée fait gagner de l'argent ou du temps à celui qui paie : un problème qui coûte déjà quelque chose à une cible précise.
-- Application web uniquement, rien à publier sur un store.
-- Respecte strictement le profil : temps disponible, ce qu'il refuse de faire (ex : pas d'appels, pas de vidéo face caméra), cible préférée (pros ou particuliers), échéance, budget.
-- Une MVP réaliste : 3 à 5 fonctionnalités, constructible par un débutant avec l'IA dans le délai indiqué.
-- Prix mensuel cohérent avec la cible (les pros paient plus que les particuliers).
-- « why_you » explique en une phrase pourquoi cette idée colle à SA situation, en citant ses réponses.
-- « first_customers » : où et comment trouver les 10 premiers clients, concrètement.
-- N'invente aucun chiffre de marché ni témoignage. Français, tutoiement, phrases courtes.
-- Exactement 3 idées, vraiment différentes entre elles (3 cibles et 3 mécaniques différentes).
-- S'il a déjà une idée dans son projet, propose 3 idées nouvelles, plus excitantes, sans la recopier.
-
-${IDEA_KIFF_RULES}`;
+${IDEA_METHOD}`;
 
 export async function POST(request: Request) {
   const opened = await openAiSession("ideas");
@@ -55,31 +43,32 @@ export async function POST(request: Request) {
   ]);
   const answers = (onboarding?.answers ?? {}) as Record<string, unknown>;
   const chosen = answers.market ?? answers.audience;
-  const sparks = drawSparks(given, chosen === "b2b" || chosen === "b2c" ? chosen : null, 3);
-  const niches = sparks.map((spark, index) => `${index + 1}. ${spark.niche} (piste : ${spark.mechanic})`).join("\n");
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const universe = text(answers.domain_libre) || (["", "any", "autre"].includes(text(answers.domain)) ? "" : text(answers.domain)) || null;
+  const signals = ideaSignals(given, chosen === "b2b" || chosen === "b2c" ? chosen : null, universe);
 
   try {
     const response = await generateParsed({
-      max_tokens: 8000,
-      output_config: { effort: "medium", format: betaZodOutputFormat(IdeasSchema) },
+      max_tokens: 10000,
+      output_config: { effort: "medium", format: betaZodOutputFormat(EngineSchema) },
       system: SYSTEM,
       messages: [
         {
           role: "user",
-          content: `Voici mon profil et mon projet :\n\n${context.text}\n\nUne idée par niche, dans cet ordre (si j'ai déjà choisi un univers, reste dans cet univers et garde seulement les pistes) :\n${niches}\n\n${alreadyGiven(given, sparks)}\n\nPropose-moi mes 3 idées de SaaS, des idées qui me font kiffer.`,
+          content: `Voici mon profil et mon projet :\n\n${context.text}\n\n${signals}\n\nTrouve-moi mes 3 idées.`,
         },
       ],
     });
     if (!response) return NextResponse.json({ ideas: null, source: "fallback" });
 
     const spent = await recordUsage(session, response.model, response.usage);
-    const parsed = IdeasSchema.safeParse(response.parsed_output);
-    if (response.stop_reason === "refusal" || !parsed.success) {
+    const strong = keptIdeas(response.parsed_output);
+    const ideas = (strong.length ? strong : keptIdeas(response.parsed_output, false)).slice(0, 3);
+    if (response.stop_reason === "refusal" || !ideas.length) {
       console.error("ideas: unusable response", response.stop_reason);
       return NextResponse.json({ ideas: null, source: "fallback", budgetUsed: budgetUsedPercent(spent, session.budgetUsd) });
     }
 
-    const ideas = parsed.data.ideas.slice(0, 3);
     await session.supabase.from("builder_progress").upsert({ user_id: session.userId, ai_ideas: { ideas } });
     return NextResponse.json({ ideas, source: "claude", budgetUsed: budgetUsedPercent(spent, session.budgetUsd) });
   } catch (error) {
