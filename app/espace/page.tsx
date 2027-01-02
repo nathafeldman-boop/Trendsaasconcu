@@ -24,7 +24,7 @@ export default async function EspacePage({
   const { checkout } = await searchParams;
 
   const admin = createAdminClient();
-  const [profileRes, onboardingRes, builderRes, launchRes, stripeRes] = await Promise.all([
+  const [profileRes, onboardingRes, builderRes, launchRes, stripeRes, siteRes] = await Promise.all([
     supabase.from("profiles").select("first_name, plan, is_admin").eq("id", user.id).single(),
     supabase.from("onboarding_responses").select("answers").eq("user_id", user.id).maybeSingle(),
     supabase
@@ -35,6 +35,7 @@ export default async function EspacePage({
     supabase.from("launch_state").select("repo_full_name, supabase_ref").eq("user_id", user.id).maybeSingle(),
     // No client SELECT policy on this table: only whether it exists.
     admin ? admin.from("stripe_connections").select("user_id").eq("user_id", user.id).maybeSingle() : null,
+    supabase.from("member_sites").select("report").eq("user_id", user.id).maybeSingle(),
   ]);
 
   // `site` comes from the current questionnaire; `hasSaas` from the previous
@@ -49,6 +50,9 @@ export default async function EspacePage({
   return (
     <CreationTab
       userId={user.id}
+      plan={profileRes.data?.is_admin ? null : (profileRes.data?.plan ?? null)}
+      canIdeas={Boolean(profileRes.data?.is_admin) || hasFeature(profileRes.data?.plan, "ideas")}
+      siteOnline={Boolean((siteRes.data?.report as { reachable?: boolean } | null)?.reachable)}
       stripe={!stripeRes?.data && (profileRes.data?.is_admin || hasFeature(profileRes.data?.plan, "revenue")) ? "ask" : null}
       firstName={profileRes.data?.first_name ?? null}
       checkoutSuccess={checkout === "success"}

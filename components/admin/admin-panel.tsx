@@ -44,9 +44,9 @@ type PlatformRevenue =
   | { connected: true; error: "stripe_error" }
   | {
       connected: true;
-      mrr: number;
+      /** Charged again next time / already cancelled / in a free period. */
+      mrr: Record<"real" | "leaving" | "offered", { count: number; mrr: number }>;
       currency: string;
-      activeSubscriptions: number;
       recentCharges: {
         id: string;
         amount: number;
@@ -56,6 +56,8 @@ type PlatformRevenue =
         created: number;
       }[];
     };
+
+const money = (n: number, currency: string) => n.toLocaleString("fr-FR", { style: "currency", currency: currency.toUpperCase() });
 
 export type DailyFunnel = { day: string; visitors: number; signups: number; checkouts: number; payments: number };
 
@@ -226,25 +228,31 @@ export function AdminPanel({
         )}
         {platformRevenue.connected && "mrr" in platformRevenue && (
           <div className="mt-4 rounded-lg border border-ink/12 bg-ink/[0.02] p-6">
-            <div className="flex flex-wrap gap-8">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-faint">MRR</p>
-                <p className="mt-1 font-display text-2xl font-semibold text-accent">
-                  {platformRevenue.mrr.toLocaleString("fr-FR", {
-                    style: "currency",
-                    currency: platformRevenue.currency.toUpperCase(),
-                  })}
-                </p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-ink-faint">Vrai MRR</p>
+            <p className="mt-1 font-display text-[40px] font-semibold leading-none tabular-nums text-accent">
+              {money(platformRevenue.mrr.real.mrr, platformRevenue.currency)}
+            </p>
+            <p className="mt-2 font-body text-[14px] text-ink-muted">
+              {platformRevenue.mrr.real.count} abonnement{platformRevenue.mrr.real.count > 1 ? "s" : ""} qui continue{platformRevenue.mrr.real.count > 1 ? "nt" : ""}
+            </p>
+            {(platformRevenue.mrr.leaving.count > 0 || platformRevenue.mrr.offered.count > 0) && (
+              <div className="mt-4 flex flex-col gap-1.5 font-body text-[14px] leading-relaxed text-ink-muted">
+                {platformRevenue.mrr.leaving.count > 0 && (
+                  <p>
+                    <b className="font-semibold text-amber-300">
+                      {money(platformRevenue.mrr.leaving.mrr, platformRevenue.currency)} vont partir
+                    </b>{" "}
+                    ({platformRevenue.mrr.leaving.count} déjà résilié{platformRevenue.mrr.leaving.count > 1 ? "s" : ""}, accès jusqu&apos;à la fin de la période)
+                  </p>
+                )}
+                {platformRevenue.mrr.offered.count > 0 && (
+                  <p>
+                    <b className="font-semibold text-ink">{money(platformRevenue.mrr.offered.mrr, platformRevenue.currency)} en période offerte</b>{" "}
+                    ({platformRevenue.mrr.offered.count} abonnement{platformRevenue.mrr.offered.count > 1 ? "s" : ""}, pas encore prélevé{platformRevenue.mrr.offered.count > 1 ? "s" : ""})
+                  </p>
+                )}
               </div>
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-ink-faint">
-                  Abonnements actifs
-                </p>
-                <p className="mt-1 font-display text-2xl font-semibold text-ink">
-                  {platformRevenue.activeSubscriptions}
-                </p>
-              </div>
-            </div>
+            )}
 
             {platformRevenue.recentCharges.length > 0 && (
               <div className="mt-6 border-t border-ink/10 pt-5">

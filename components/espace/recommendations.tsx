@@ -28,7 +28,7 @@ export function ImpactBadge({ impact }: { impact: Impact }) {
   );
 }
 
-export function Recommendations({ items }: { items: Recommendation[] }) {
+export function Recommendations({ items, title = "Tes prochaines actions" }: { items: Recommendation[]; title?: string }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = items.find((r) => r.id === openId) ?? null;
 
@@ -40,7 +40,7 @@ export function Recommendations({ items }: { items: Recommendation[] }) {
         <span className="flex size-7 items-center justify-center rounded-full bg-accent/12 text-accent">
           <Lightbulb className="size-3.5" strokeWidth={2} />
         </span>
-        <h2 className="font-display text-[17px] font-semibold text-ink">Tes prochaines actions</h2>
+        <h2 className="font-display text-[17px] font-semibold text-ink">{title}</h2>
         <span className="hidden font-body text-[13px] text-ink-faint sm:inline">· clique pour voir comment faire</span>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">

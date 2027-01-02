@@ -36,6 +36,7 @@ export default async function VslCapture({ params }: { params: Promise<{ scene: 
       return shell(
         "/espace",
         <CreationTab
+          siteOnline
           userId={DEMO_USER_ID}
           firstName={DEMO_FIRST_NAME}
           checkoutSuccess={false}

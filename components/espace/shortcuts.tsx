@@ -1,14 +1,19 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import Link from "next/link";
 import { ArrowRight, LifeBuoy, Sparkles } from "lucide-react";
 import { coachHref, shortcutsFor } from "@/lib/espace/shortcuts";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
 
+/** Whether the member's plan includes the coach: without it, its links lead to the team. */
+export const HasCoach = createContext(true);
+
 /** Bottom of every member page: the questions people have there, each one opening the right page. */
 export function Shortcuts({ path }: { path: string }) {
-  const items = shortcutsFor(path);
+  const hasCoach = useContext(HasCoach);
+  const items = shortcutsFor(path, hasCoach);
   if (!items.length) return null;
   return (
     <section aria-label="Raccourcis" className="mx-auto max-w-[1100px] px-4 pb-10 pt-2 sm:px-8 lg:px-12">
@@ -48,10 +53,11 @@ export function GoTo({ href, children, className }: { href: string; children: Re
 }
 
 /** « Ça bloque ? »: the coach opens with the problem already written. */
-export function AskCoach({ question, children = "Demander au coach", className }: { question: string; children?: React.ReactNode; className?: string }) {
+export function AskCoach({ question, children = "Demander au coach", other = "Nous écrire", className }: { question: string; children?: React.ReactNode; /** Said instead on plans without the coach. */ other?: string; className?: string }) {
+  const hasCoach = useContext(HasCoach);
   return (
     <GoTo href={coachHref(question)} className={className}>
-      <Sparkles className="size-3.5 shrink-0" /> {children}
+      {hasCoach ? <Sparkles className="size-3.5 shrink-0" /> : <LifeBuoy className="size-3.5 shrink-0" />} {hasCoach ? children : other}
     </GoTo>
   );
 }

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { loadJourneys } from "@/lib/admin/load";
 import { createStripeClient } from "@/lib/stripe/client";
-import { computeMrr } from "@/lib/stripe/mrr";
-import { computeChurn, ourSubscriptions } from "@/lib/stripe/churn";
+import { computeChurn, ourSubscriptions, splitMrr } from "@/lib/stripe/churn";
 import { PROJECT_KIND } from "@/lib/projects/offers";
 import { ChurnCard } from "@/components/admin/churn-card";
 import { AdminPanel, type DailyFunnel } from "@/components/admin/admin-panel";
@@ -37,9 +36,7 @@ async function getPlatformRevenue() {
     ]);
     const productId = (p: string | { id: string } | null | undefined) => (typeof p === "string" ? p : p?.id);
 
-    // Trialing: an offer that starts at a discount, already paying.
-    const active = subscriptions.filter((s) => s.status === "active" || s.status === "trialing");
-    const { mrr, currency } = computeMrr(active);
+    const { currency, ...split } = splitMrr(subscriptions);
 
     // Subscription payments come as invoices; one-time payments (lifetime)
     // carry a "SaaSFounder · …" description on their charge.
@@ -66,9 +63,8 @@ async function getPlatformRevenue() {
 
     return {
       connected: true as const,
-      mrr,
+      mrr: split,
       currency,
-      activeSubscriptions: active.length,
       // The second project is an option: dropping it isn't losing a customer.
       churn: computeChurn(subscriptions.filter((s) => s.metadata?.kind !== PROJECT_KIND)),
       recentCharges: [...fromInvoices, ...oneTime].sort((a, b) => b.created - a.created).slice(0, 10),

@@ -13,6 +13,8 @@ export type ToolOption = {
   /** Simple Icons logo; tools it doesn't carry show their initial. */
   brand?: Brand;
   recommended?: boolean;
+  /** The easiest for someone who never built anything. */
+  easy?: boolean;
   url: string;
   /** The cheapest way in, shown as a badge (offers change: checked against the tool's site). */
   minPlan?: string;
@@ -40,7 +42,8 @@ export const CODE_TOOLS: ToolOption[] = [
   {
     id: "lovable",
     name: "Lovable",
-    desc: "Génère une application web à partir d'une description, avec un aperçu visuel immédiat.",
+    desc: "Tu décris, il crée le site sous tes yeux. Rien à installer, et un bouton pour le mettre en ligne.",
+    easy: true,
     url: "https://lovable.dev",
     minPlan: "0 $ pour commencer",
   },
@@ -55,7 +58,7 @@ export const CODE_TOOLS: ToolOption[] = [
   {
     id: "chatgpt",
     name: "ChatGPT / Codex",
-    desc: "L'assistant d'OpenAI, avec un mode Codex pour écrire et exécuter du code.",
+    desc: "Il écrit le code, mais ne met pas ton site en ligne tout seul. Pour ceux qui savent déjà quoi faire du code.",
     url: "https://chatgpt.com",
     minPlan: "0 $ · Codex dès 20 $",
   },

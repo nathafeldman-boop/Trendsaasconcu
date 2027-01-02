@@ -8,7 +8,7 @@ export function ChurnCard({ churn }: { churn: Churn }) {
     <section className="mt-4 rounded-[20px] border border-ink/12 bg-ink/[0.03] p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="font-display text-[20px] font-semibold text-ink">Churn</h2>
-        <p className="font-body text-[13.5px] text-ink-muted">{churn.active} abonné{churn.active > 1 ? "s" : ""} en ce moment, {eur(churn.mrr)} de MRR</p>
+        <p className="font-body text-[13.5px] text-ink-muted">{churn.active} abonné{churn.active > 1 ? "s" : ""} en ce moment, {eur(churn.mrr)} de vrai MRR</p>
       </div>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {churn.windows.map((w) => (

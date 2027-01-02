@@ -78,7 +78,7 @@ export async function buildProjectContext(session: AiSession, options: { stripe?
       `- Outil de code : ${tool ?? "pas encore choisi"}`,
       `- Lancement : ${done.length}/${CHECKLIST_ITEMS.length} étapes faites${done.length ? ` (${done.join(" ; ")})` : ""}`,
       next ? `- Prochaine étape : ${next}` : "- Checklist de lancement terminée",
-      `- MVP en ligne : ${b?.mvp_launched ? "oui" : "pas encore"}`,
+      `- MVP en ligne : ${!b?.mvp_launched ? "pas encore" : (site.data?.report as SiteReport | null | undefined)?.reachable ? "oui" : "déclaré lancé, mais aucun site qui s'ouvre n'est enregistré : vérifier d'abord qu'il existe vraiment"}`,
     ].join("\n")
   );
 

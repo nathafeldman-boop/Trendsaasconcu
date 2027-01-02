@@ -29,6 +29,8 @@ import { ideaToText, type SaasIdea } from "@/lib/espace/ideas";
 import { creationRecommendations } from "@/lib/espace/recommendations";
 import { WelcomeTour } from "@/components/vsl/welcome-tour";
 import { TOUR_EVENTS } from "@/lib/espace/tour";
+import { NowCard } from "@/components/espace/now-card";
+import { PlanContents } from "@/components/espace/plan-contents";
 import { BuildGuide, type SavedPlan } from "@/components/espace/build-guide";
 import { GUIDE_STEPS, PHASES, type StoredChoices } from "@/lib/espace/guide";
 import { Recommendations } from "@/components/espace/recommendations";
@@ -66,6 +68,9 @@ export function CreationTab({
   initialPlan,
   initialChoices,
   stripe,
+  plan = null,
+  canIdeas = true,
+  siteOnline = false,
 }: {
   userId: string;
   firstName: string | null;
@@ -79,9 +84,17 @@ export function CreationTab({
   initialChoices: StoredChoices | null;
   /** "ask": their payments step is done and their plan can read their Stripe, not connected yet. */
   stripe?: "ask" | null;
+  plan?: string | null;
+  /** Their plan includes the AI's three ideas. */
+  canIdeas?: boolean;
+  /** The site they gave us opens. */
+  siteOnline?: boolean;
 }) {
   const [builder, setBuilder] = useState<BuilderState>(initialBuilder);
   const [saveError, setSaveError] = useState(false);
+  const [online, setOnline] = useState(siteOnline);
+  // Declared launched without a site we can open: still building.
+  const launched = builder.mvp_launched && online;
 
   async function persist(patch: Partial<BuilderState>) {
     // The date itself is set by the database.
@@ -130,11 +143,11 @@ export function CreationTab({
         idea: builder.idea_text,
         tool: builder.chosen_tool,
         checklist: builder.checklist,
-        mvpLaunched: builder.mvp_launched,
+        mvpLaunched: launched,
         hasExistingSaas,
         autopilotStarted,
       }),
-    [builder, hasExistingSaas, autopilotStarted]
+    [builder, launched, hasExistingSaas, autopilotStarted]
   );
 
   const stages = [
@@ -149,7 +162,7 @@ export function CreationTab({
     Number(!!builder.idea_text) +
     Number(!!builder.chosen_tool) +
     CHECKLIST_ITEMS.filter((item) => builder.checklist[item.id]).length +
-    Number(builder.mvp_launched);
+    Number(launched);
   const progress = Math.round((doneCount / (CHECKLIST_ITEMS.length + 3)) * 100);
 
   return (
@@ -157,9 +170,14 @@ export function CreationTab({
       <TabHeader
         eyebrow="Création de SaaS"
         title={firstName ? `${firstName}, on construit ton SaaS.` : "On construit ton SaaS."}
-        sub="De l'idée à la mise en ligne, une étape à la fois. À chaque étape, on te dit quoi choisir et on t'écrit le prompt."
+        sub="Une étape à la fois. On te dit quoi faire, et on écrit tout pour toi."
       >
-        <div className="flex flex-col items-start gap-3 sm:items-end">
+        {/* On a phone the next step comes first: a thin bar, and the tour is under « Plus ». */}
+        <div className="flex items-center gap-3 sm:hidden" role="img" aria-label={`${progress}% de ton lancement`}>
+          <span className="h-2 flex-1 overflow-hidden rounded-full bg-ink/10"><span className="block h-full rounded-full bg-accent" style={{ width: `${progress}%` }} /></span>
+          <span className="font-display text-[15px] font-semibold text-ink">{progress}%</span>
+        </div>
+        <div className="hidden shrink-0 flex-col items-end gap-3 sm:flex">
           <ProgressRing value={progress} />
           <WelcomeTour openOnArrival={checkoutSuccess} />
         </div>
@@ -167,7 +185,7 @@ export function CreationTab({
 
       {checkoutSuccess && (
         <div className="rounded-[18px] border border-success/30 bg-success/10 p-4 font-body text-[14px] text-success">
-          Paiement confirmé, merci ! Ton accès est actif : tout l&apos;espace est à toi.
+          Paiement confirmé, merci ! Ton accès est ouvert. Fais ce qui est écrit juste en dessous, une chose à la fois.
         </div>
       )}
       {saveError && (
@@ -176,7 +194,13 @@ export function CreationTab({
         </p>
       )}
 
-      <nav data-tour="stages" aria-label="Étapes" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div data-tour="recs">
+        <NowCard idea={builder.idea_text} tool={builder.chosen_tool} checklist={builder.checklist} launched={builder.mvp_launched} online={online} />
+      </div>
+
+      <PlanContents plan={plan} open={checkoutSuccess} />
+
+      <nav data-tour="stages" aria-label="Étapes" className="flex flex-wrap gap-2">
         {stages.map((stage, i) => (
           <button
             key={stage.id}
@@ -195,11 +219,7 @@ export function CreationTab({
         ))}
       </nav>
 
-      <div data-tour="recs">
-        <Recommendations items={recs} />
-      </div>
-
-      <IdeaSection builder={builder} persist={persist} initialIdeas={initialIdeas} />
+      <IdeaSection builder={builder} persist={persist} initialIdeas={initialIdeas} canIdeas={canIdeas} />
       <CodeSection builder={builder} persist={persist} />
 
       <Section
@@ -231,9 +251,21 @@ export function CreationTab({
         )}
       </Section>
 
-      {stripe === "ask" && (builder.checklist.payment || builder.mvp_launched) && <ConnectStripe />}
+      {stripe === "ask" && (builder.checklist.payment || launched) && <ConnectStripe />}
 
-      <LaunchSection builder={builder} persist={persist} />
+      <LaunchSection
+        builder={builder}
+        persist={persist}
+        online={online}
+        setOnline={setOnline}
+        onUndo={() => {
+          setBuilder((b) => ({ ...b, mvp_launched: false, launched_at: null, checklist: {} }));
+          scrollToSection("guide");
+        }}
+      />
+
+      {/* Advice for those who want more: never in the way of the next step. */}
+      <Recommendations items={recs} title="Pour aller plus loin" />
     </div>
   );
 }
@@ -265,7 +297,7 @@ function Section({
       transition={{ duration: 0.35 }}
       className="glass-panel scroll-mt-16 rounded-[26px] p-5 sm:p-8"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+      <div className="flex items-start gap-3.5 sm:gap-4">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-accent/25 sm:size-12 sm:rounded-[14px] bg-accent/10 text-accent">
           <Icon className="size-5" strokeWidth={1.75} />
         </span>
@@ -333,16 +365,19 @@ function IdeaSection({
   builder,
   persist,
   initialIdeas,
+  canIdeas,
 }: {
   builder: BuilderState;
   persist: Persist;
   initialIdeas: SaasIdea[] | null;
+  canIdeas: boolean;
 }) {
   const [mode, setMode] = useState<"view" | "mine" | "ai">(builder.idea_text ? "view" : initialIdeas?.length ? "ai" : "mine");
   const [draft, setDraft] = useState(builder.idea_text);
   const [ideas, setIdeas] = useState<SaasIdea[] | null>(initialIdeas);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
 
   function openMine() {
     setMode("mine");
@@ -359,6 +394,7 @@ function IdeaSection({
 
   async function findIdeas(regenerate = false) {
     setMode("ai");
+    if (!canIdeas) return;
     setLoading(true);
     setNote(null);
     try {
@@ -401,9 +437,15 @@ function IdeaSection({
     >
       {mode === "view" && builder.idea_text ? (
         <div>
-          <div className="rounded-[18px] border border-accent/25 bg-accent/[0.05] p-5">
-            <p className="whitespace-pre-wrap font-body text-[14.5px] leading-relaxed text-ink">{builder.idea_text}</p>
+          <div className="rounded-[18px] border border-accent/25 bg-accent/[0.05] p-4 sm:p-5">
+            <p className={cn("whitespace-pre-wrap break-words font-body text-[15px] leading-relaxed text-ink", !more && "line-clamp-2")}>{builder.idea_text}</p>
           </div>
+          {!more ? (
+            <button type="button" onClick={() => setMore(true)} className="mt-3 flex min-h-11 items-center gap-1.5 font-body text-[14.5px] font-medium text-accent-light">
+              Lire ou changer mon idée <ChevronDown className="size-4" />
+            </button>
+          ) : (
+          <>
           {builder.launched_at ? (
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="font-body text-[14px] leading-relaxed text-ink-muted">Ton MVP est lancé : ce projet garde cette idée. Une autre idée ? Ajoute un deuxième projet.</p>
@@ -418,19 +460,21 @@ function IdeaSection({
             >
               Modifier mon idée
             </button>
-            <button
+            {(canIdeas || Boolean(ideas?.length)) && <button
               type="button"
               onClick={() => (ideas?.length ? setMode("ai") : findIdeas())}
               className="rounded-full border border-ink/12 px-4 py-2 font-body text-[13px] text-ink-muted transition-colors hover:border-accent/40 hover:text-ink"
             >
               {ideas?.length ? "Revoir mes 3 idées IA" : "Voir 3 idées proposées par l'IA"}
-            </button>
+            </button>}
           </div>
           )}
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
             <GoTo href="/espace/bibliotheque/concurrents">Voir qui vend déjà ça</GoTo>
             {!builder.launched_at && <GoTo href="/espace/bibliotheque">Trouver une autre idée</GoTo>}
           </div>
+          </>
+          )}
         </div>
       ) : (
         <div>
@@ -438,7 +482,7 @@ function IdeaSection({
             {(
               [
                 ["mine", "J'ai mon idée"],
-                ["ai", "Propose-moi 3 idées"],
+                ["ai", "3 idées par l'IA"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -480,7 +524,15 @@ function IdeaSection({
 
           {mode === "ai" && (
             <div className="mt-5">
-              {loading ? (
+              {!canIdeas && !ideas?.length ? (
+                <div className="rounded-[18px] border border-ink/10 bg-ink/[0.03] p-5">
+                  <p className="font-body text-[15px] leading-relaxed text-ink">Les 3 idées écrites par l&apos;IA sont dans les formules 1 mois, 3 mois et à vie. Avec la tienne, prends une idée qui marche déjà dans la bibliothèque.</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-4">
+                    <Button href="/espace/bibliotheque" size="sm">Ouvrir la bibliothèque</Button>
+                    <GoTo href="/tarifs">Voir les formules</GoTo>
+                  </div>
+                </div>
+              ) : loading ? (
                 <div className="flex items-center gap-3 rounded-[18px] border border-ink/10 bg-ink/[0.03] p-5">
                   <Loader2 className="size-5 animate-spin text-accent" />
                   <div>
@@ -539,7 +591,7 @@ function IdeaSection({
               )}
             </div>
           )}
-          {!loading && (
+          {!loading && (canIdeas || mode !== "ai") && (
             <div className="mt-5 border-t border-ink/8 pt-4">
               <p className="font-body text-[13.5px] text-ink-muted">Rien ne te parle ? Pars d&apos;un SaaS qui gagne déjà de l&apos;argent.</p>
               <GoTo href="/espace/bibliotheque" className="mt-1">
@@ -653,26 +705,32 @@ function Detail({ title, children }: { title: string; children: React.ReactNode 
 // ───────────────────────── 02 · Où coder
 
 function CodeSection({ builder, persist }: { builder: BuilderState; persist: Persist }) {
+  // Once chosen, only their tool stays on screen. The easiest comes first.
+  const [all, setAll] = useState(false);
+  const chosen = CODE_TOOLS.find((t) => t.id === builder.chosen_tool);
+  const tools = chosen && !all ? [chosen] : [...CODE_TOOLS].sort((a, b) => Number(Boolean(b.easy)) - Number(Boolean(a.easy)));
   return (
     <Section
       id="code"
       num="02"
       icon={Code2}
-      title="Où coder"
-      sub="L'IA qui va construire ton SaaS. Tous tes prompts s'écrivent pour elle."
+      title="Ton outil"
+      sub="L'IA qui va créer ton site. Tu lui colles nos textes, elle construit."
       done={!!builder.chosen_tool}
     >
       <div data-tour="tools" className="grid gap-3 sm:grid-cols-2">
-        {CODE_TOOLS.map((t) => (
+        {tools.map((t) => (
           <button
             key={t.id}
             type="button"
+            aria-pressed={t.id === builder.chosen_tool}
             onClick={() => {
+              setAll(false);
               track("tool_chosen", { tool: t.id });
               persist({ chosen_tool: t.id });
             }}
             className={cn(
-              "relative flex items-start gap-3.5 rounded-[18px] border p-4 pt-8 text-left transition-colors",
+              "relative flex items-start gap-3.5 rounded-[18px] border p-4 pt-11 text-left sm:pt-8 transition-colors",
               t.id === builder.chosen_tool ? "border-accent/50 bg-accent/[0.07]" : "border-ink/10 hover:border-ink/25"
             )}
           >
@@ -685,9 +743,9 @@ function CodeSection({ builder, persist }: { builder: BuilderState; persist: Per
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-display text-[15px] font-semibold text-ink">{t.name}</span>
-                {t.recommended && (
+                {(t.recommended || t.easy) && (
                   <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-accent">
-                    Conseillé
+                    {t.easy ? "Le plus simple" : "Conseillé"}
                   </span>
                 )}
               </span>
@@ -696,9 +754,19 @@ function CodeSection({ builder, persist }: { builder: BuilderState; persist: Per
           </button>
         ))}
       </div>
-      <p className="mt-3 font-body text-[12px] text-ink-faint">
-        Les offres gratuites et les tarifs changent souvent : vérifie l&apos;offre du moment sur le site de l&apos;outil.
-      </p>
+      {chosen && !all && (
+        <button type="button" onClick={() => setAll(true)} className="mt-3 flex min-h-11 items-center gap-1.5 font-body text-[14.5px] font-medium text-accent-light">
+          Changer d&apos;outil <ChevronDown className="size-4" />
+        </button>
+      )}
+      {builder.chosen_tool === "chatgpt" && (
+        <p className="mt-4 rounded-[16px] border border-amber-300/35 bg-amber-300/[0.07] p-4 font-body text-[15px] leading-relaxed text-ink">
+          ChatGPT écrit du code, mais il ne te donne pas un site en ligne tout seul. Si tu débutes, tu risques de tourner en rond : prends plutôt Lovable ou Replit, ils créent le site et te donnent son adresse.
+        </p>
+      )}
+      {(!chosen || all) && (
+        <p className="mt-3 font-body text-[13px] text-ink-faint">Les tarifs changent souvent : vérifie l&apos;offre du moment sur le site de l&apos;outil.</p>
+      )}
       {!builder.chosen_tool && (
         <AskCoach question="Quel outil je choisis pour construire mon SaaS, avec mon budget et mon niveau ?" className="mt-3">
           Tu hésites ? Demande au coach
@@ -724,30 +792,66 @@ function ConnectStripe() {
   );
 }
 
-function LaunchSection({ builder, persist }: { builder: BuilderState; persist: Persist }) {
-  const [confirm, setConfirm] = useState(false);
-  function launch() {
-    track("mvp_launched");
-    setConfirm(false);
-    void persist({ mvp_launched: true }).then(() => window.dispatchEvent(new Event(LAUNCHED_EVENT)));
+function LaunchSection({ builder, persist, online, setOnline, onUndo }: { builder: BuilderState; persist: Persist; online: boolean; setOnline: (online: boolean) => void; onUndo: () => void }) {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  /** A launch is a site that opens: we read it before believing it. */
+  async function check(event: React.FormEvent) {
+    event.preventDefault();
+    if (!url.trim() || busy) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await fetch("/api/site", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url.trim() }) });
+      const data = await res.json();
+      if (!res.ok || !data.site) return setNote(data.message ?? "Ça n'a pas marché, réessaie.");
+      if (!data.site.report?.reachable) return setNote(`Ton site ne s'ouvre pas. ${data.site.report?.problem ?? ""} Vérifie le lien, ou termine d'abord l'étape « La mise en ligne ».`);
+      setOnline(true);
+      if (!builder.mvp_launched) {
+        track("mvp_launched");
+        await persist({ mvp_launched: true });
+        window.dispatchEvent(new Event(LAUNCHED_EVENT));
+      }
+    } catch {
+      setNote("Erreur réseau, réessaie.");
+    } finally {
+      setBusy(false);
+    }
   }
+
+  async function undo() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await fetch("/api/lancement", { method: "DELETE" });
+      if (res.ok) return onUndo();
+      setNote((await res.json()).message ?? "Ça n'a pas marché, réessaie.");
+    } catch {
+      setNote("Erreur réseau, réessaie.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Section
       id="lancement"
       num="04"
       icon={Rocket}
-      title="C'est en ligne ?"
-      sub="Dès qu'un inconnu peut s'inscrire et payer, déclare ton lancement : on passe aux premiers clients."
-      done={builder.mvp_launched}
+      title="Ton site est en ligne ?"
+      sub="Colle son lien. On vérifie qu'il s'ouvre, puis on passe à tes premiers clients."
+      done={builder.mvp_launched && online}
     >
-      {builder.mvp_launched ? (
+      {builder.mvp_launched && online ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           className="rounded-[20px] border border-success/30 bg-success/[0.07] p-5"
         >
           <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-success">
-            <PartyPopper className="size-5" /> Ton MVP est lancé. Bravo !
+            <PartyPopper className="size-5" /> Ton site s&apos;ouvre, il est lancé. Bravo !
           </p>
           <p className="mt-1.5 font-body text-[14px] text-ink-muted">
             Maintenant, place aux premiers clients et au suivi de tes revenus.
@@ -756,40 +860,46 @@ function LaunchSection({ builder, persist }: { builder: BuilderState; persist: P
             <Button href="/espace/marketing" size="sm">
               Trouver mes premiers clients
             </Button>
-            <Button href="/espace/revenus" size="sm" variant="secondary" showArrow={false}>
-              Suivre mes revenus
+            <Button href="/espace/site" size="sm" variant="secondary" showArrow={false}>
+              Voir quoi corriger sur mon site
             </Button>
           </div>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2.5">
-            <GoTo href="/espace/site">Mettre le lien de mon site</GoTo>
             <GoTo href="/espace/bibliotheque/videos">Voir les vidéos à faire</GoTo>
+            <GoTo href="/espace/revenus">Suivre mes revenus</GoTo>
             <GoTo href="/espace/visiteurs">Suivre mes visiteurs</GoTo>
             <GoTo href="/espace/projets">Lancer un deuxième SaaS</GoTo>
           </div>
-          {!builder.launched_at && (
-            <button type="button" onClick={() => persist({ mvp_launched: false })} className="mt-4 font-body text-[12px] text-ink-faint hover:text-ink">
-              Finalement, pas encore lancé
-            </button>
-          )}
         </motion.div>
       ) : (
         <div>
-          {confirm ? (
-            <div className="rounded-[20px] border border-accent/30 bg-accent/[0.07] p-5">
-              <p className="font-display text-[19px] font-semibold text-ink">Ton SaaS est bien en ligne ?</p>
-              <p className="mt-1.5 font-body text-[14.5px] leading-relaxed text-ink-muted">
-                Une fois lancé, ce projet garde son idée : tu ne pourras plus en changer. Pour un autre SaaS, il faudra ajouter un deuxième projet (à partir de {PROJECT_OFFERS[0].price} par mois).
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <Button size="sm" showArrow={false} onClick={launch}>Oui, il est lancé</Button>
-                <button type="button" onClick={() => setConfirm(false)} className="h-10 px-3 font-body text-[14px] text-ink-muted hover:text-ink">Pas encore</button>
-              </div>
-            </div>
-          ) : (
-            <Button showArrow={false} onClick={() => setConfirm(true)} className="w-full">
-              <Rocket className="-mt-0.5 mr-1.5 inline size-4" />
-              J&apos;ai lancé mon MVP
+          <form onSubmit={check} className="flex flex-col gap-3 sm:flex-row">
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              aria-label="Le lien de ton site"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              placeholder="Le lien de ton site"
+              className="h-14 min-w-0 shrink-0 rounded-full border border-ink/15 bg-canvas px-5 font-body text-[16px] text-ink outline-none placeholder:text-ink-faint focus:border-accent sm:flex-1 sm:shrink"
+            />
+            <Button showArrow={false} disabled={busy || !url.trim()} className="h-14">
+              {busy ? <Loader2 className="size-5 animate-spin" /> : "Vérifier mon site"}
             </Button>
+          </form>
+          {note && <p role="alert" className="mt-3 font-body text-[15px] leading-relaxed text-amber-300">{note}</p>}
+          <p className="mt-3 font-body text-[14px] leading-relaxed text-ink-muted">
+            Où le trouver ? Dans ton outil, touche « Publish », « Publier » ou « Deploy » : il te donne une adresse à copier.
+          </p>
+          {builder.mvp_launched || GUIDE_STEPS.every((s) => builder.checklist[s.id]) ? (
+            <Button size="sm" variant="secondary" showArrow={false} disabled={busy} onClick={undo} className="mt-5 w-full sm:w-auto">
+              Je n&apos;ai pas de site, reprendre à l&apos;étape 1
+            </Button>
+          ) : (
+            <p className="mt-2 font-body text-[13px] leading-relaxed text-ink-faint">
+              Une fois lancé, ce projet garde son idée. Pour un autre SaaS, tu ajoutes un deuxième projet (à partir de {PROJECT_OFFERS[0].price} par mois).
+            </p>
           )}
         </div>
       )}

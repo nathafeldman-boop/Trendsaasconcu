@@ -40,6 +40,7 @@ export type Churn = {
   leavingMrr: number;
   /** Renewal refused, can still be won back. */
   unpaid: number;
+  /** What really comes back every month: see splitMrr. */
   mrr: number;
   currency: string;
   /** Reasons given when cancelling, most frequent first. */
@@ -60,6 +61,21 @@ const REASONS: Record<string, string> = {
 const isLive = (s: Stripe.Subscription) => s.status === "active" || s.status === "trialing";
 const isUnpaid = (s: Stripe.Subscription) => s.status === "past_due" || s.status === "unpaid";
 const isLeaving = (s: Stripe.Subscription) => isLive(s) && Boolean(s.cancel_at_period_end || s.cancel_at);
+
+/**
+ * The MRR that will really be charged again, apart from what is already on its
+ * way out (cancelled, access until the end of the period) and from free periods.
+ */
+export function splitMrr(subscriptions: Stripe.Subscription[]) {
+  const live = subscriptions.filter(isLive);
+  const group = (subs: Stripe.Subscription[]) => ({ count: subs.length, mrr: computeMrr(subs).mrr });
+  return {
+    real: group(live.filter((s) => s.status === "active" && !isLeaving(s))),
+    leaving: group(live.filter(isLeaving)),
+    offered: group(live.filter((s) => s.status === "trialing" && !isLeaving(s))),
+    currency: computeMrr(live).currency,
+  };
+}
 
 /** When a subscription was lost (seconds); null while it runs. */
 function lostAt(s: Stripe.Subscription) {
@@ -102,8 +118,7 @@ export function computeChurn(subscriptions: Stripe.Subscription[], now = Math.fl
     };
   });
 
-  const live = subs.filter(isLive);
-  const { mrr, currency } = computeMrr(live);
+  const split = splitMrr(subs);
   const reasons = new Map<string, number>();
   for (const s of subs) {
     const feedback = s.cancellation_details?.feedback;
@@ -114,10 +129,10 @@ export function computeChurn(subscriptions: Stripe.Subscription[], now = Math.fl
     active: customers.filter((c) => c.live).length,
     windows,
     leaving: customers.filter((c) => c.leaving).length,
-    leavingMrr: computeMrr(live.filter(isLeaving)).mrr,
+    leavingMrr: split.leaving.mrr,
     unpaid: customers.filter((c) => !c.live && isUnpaid(c.last)).length,
-    mrr,
-    currency,
+    mrr: split.real.mrr,
+    currency: split.currency,
     reasons: [...reasons].map(([reason, n]) => ({ reason: REASONS[reason] ?? reason, n })).sort((a, b) => b.n - a.n),
   };
 }

@@ -66,6 +66,9 @@ export function BuildGuide({
 
   const next = GUIDE_STEPS.find((s) => !checklist[s.id])?.id ?? null;
   const [open, setOpen] = useState<StepId | null>(next);
+  // Ticking a step whose prompt was never copied: most often a step not done.
+  const [copied, setCopied] = useState<StepId[]>([]);
+  const [doubt, setDoubt] = useState<StepId | null>(null);
 
   async function makePlan(regenerate = false) {
     setLoading(true);
@@ -117,6 +120,8 @@ export function BuildGuide({
 
   function finish(id: StepId) {
     const done = !checklist[id];
+    if (done && !copied.includes(id) && doubt !== id) return setDoubt(id);
+    setDoubt(null);
     toggle(id);
     if (!done) return;
     const following = GUIDE_STEPS.find((s) => s.id !== id && !checklist[s.id]);
@@ -219,7 +224,17 @@ export function BuildGuide({
                           className="overflow-hidden"
                         >
                           <div className="px-4 pb-5 pt-1 sm:px-5">
-                            <StepBody id={step.id} plan={plan} choices={choices} idea={idea} tool={tool} choose={choose} />
+                            <StepBody id={step.id} plan={plan} choices={choices} idea={idea} tool={tool} choose={choose} onCopied={() => setCopied((all) => [...all, step.id])} />
+                            {doubt === step.id && !checked ? (
+                              <div role="alert" className="mt-5 rounded-[16px] border border-amber-300/40 bg-amber-300/[0.07] p-4">
+                                <p className="font-body text-[16px] font-semibold text-ink">Tu n&apos;as pas copié le texte de cette étape.</p>
+                                <p className="mt-1 font-body text-[15px] leading-relaxed text-ink-muted">Ton outil l&apos;a vraiment faite, et tu vois le résultat ? Sinon, touche « Copier le texte » juste au-dessus et colle-le dans ton outil.</p>
+                                <div className="mt-4 flex flex-wrap gap-3">
+                                  <Button size="sm" showArrow={false} onClick={() => setDoubt(null)}>Pas encore, je la fais</Button>
+                                  <Button size="sm" variant="secondary" showArrow={false} onClick={() => finish(step.id)}>Oui, je vois le résultat</Button>
+                                </div>
+                              </div>
+                            ) : (
                             <button
                               type="button"
                               onClick={() => finish(step.id)}
@@ -230,12 +245,12 @@ export function BuildGuide({
                             >
                               <Check className="size-4 shrink-0" strokeWidth={3} /> {step.check}
                             </button>
+                            )}
                             {!checked && (
                               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5">
-                                <AskCoach question={`Je suis à l'étape « ${step.title} » de mon SaaS et ça bloque. Voici ce qui s'affiche : `}>Une erreur ? Montre-la au coach</AskCoach>
+                                <AskCoach question={`Je suis à l'étape « ${step.title} » de mon SaaS et ça bloque. Voici ce qui s'affiche : `} other="Ça bloque ? Écris-nous">Une erreur ? Montre-la au coach</AskCoach>
                                 {step.id === "deploy" && <GoTo href="/espace/lancement">Le faire avec le Pilote auto</GoTo>}
                                 {step.id === "deploy" && <GoTo href="/espace/site">Il est en ligne : mettre mon lien</GoTo>}
-                                <GoTo href="/espace/connecteur">Relier mon IA à SaaSFounder</GoTo>
                               </div>
                             )}
                           </div>
@@ -282,9 +297,9 @@ function Preparing() {
 
 // ───────────────────────── One step
 
-type BodyProps = { id: StepId; plan: GuidePlan; choices: GuideChoices; idea: string; tool: string; choose: (patch: Partial<GuideChoices>) => void };
+type BodyProps = { id: StepId; plan: GuidePlan; choices: GuideChoices; idea: string; tool: string; choose: (patch: Partial<GuideChoices>) => void; onCopied: () => void };
 
-function StepBody({ id, plan, choices, idea, tool, choose }: BodyProps) {
+function StepBody({ id, plan, choices, idea, tool, choose, onCopied }: BodyProps) {
   const [feature, setFeature] = useState(0);
   const text = stepPrompt(id, { plan, c: choices, idea, tool }, feature);
   const keys = stepKeys(id, choices);
@@ -347,7 +362,7 @@ function StepBody({ id, plan, choices, idea, tool, choose }: BodyProps) {
       )}
 
       {(keys.length > 0 || links.length > 0) && <Keys keys={keys} links={links} />}
-      <PromptCard label={GUIDE_STEPS.find((s) => s.id === id)!.title} text={text} toolName={toolInfo?.name ?? "ton outil"} url={TOOL_CHAT[tool] ?? toolInfo?.url ?? "https://claude.ai"} message={id === "share"} />
+      <PromptCard label={GUIDE_STEPS.find((s) => s.id === id)!.title} text={text} toolName={toolInfo?.name ?? "ton outil"} url={TOOL_CHAT[tool] ?? toolInfo?.url ?? "https://claude.ai"} message={id === "share"} onCopied={onCopied} />
       {CHECKLIST_HELP[id] && (
         <details className="group">
           <summary className="cursor-pointer list-none font-body text-[13.5px] font-medium text-ink-muted hover:text-ink">
@@ -611,11 +626,14 @@ function Keys({ keys, links }: { keys: ReturnType<typeof stepKeys>; links: Retur
   );
 }
 
-function PromptCard({ label, text, toolName, url, message }: { label: string; text: string; toolName: string; url: string; message: boolean }) {
+function PromptCard({ label, text, toolName, url, message, onCopied }: { label: string; text: string; toolName: string; url: string; message: boolean; onCopied: () => void }) {
   const [full, setFull] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [once, setOnce] = useState(false);
 
   async function copy() {
+    onCopied();
+    setOnce(true);
     try {
       await navigator.clipboard.writeText(text);
       track("prompt_copied", { label });
@@ -628,7 +646,7 @@ function PromptCard({ label, text, toolName, url, message }: { label: string; te
 
   return (
     <div className="overflow-hidden rounded-[18px] border border-ink/12 bg-black/35">
-      <p className="px-4 pt-4 font-display text-[16px] font-semibold text-ink">{message ? "Ton message" : "Ton prompt est prêt"}</p>
+      <p className="px-4 pt-4 font-display text-[16px] font-semibold text-ink">{message ? "Ton message" : `Le texte à coller dans ${toolName}`}</p>
       <div className={cn("relative", !full && "max-h-[168px] overflow-hidden")}>
         <pre className="whitespace-pre-wrap break-words px-4 py-3 font-mono text-[12.5px] leading-relaxed text-ink/85">{full ? text : text.slice(Math.max(0, text.indexOf("# À faire")))}</pre>
         {!full && <span aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#07090c] to-transparent" />}
@@ -636,8 +654,22 @@ function PromptCard({ label, text, toolName, url, message }: { label: string; te
       <div className="flex flex-col gap-3 border-t border-ink/8 p-4">
         <button type="button" onClick={copy} className="flex min-h-[52px] items-center justify-center gap-2 rounded-[16px] bg-accent px-4 font-display text-[15.5px] font-semibold text-canvas transition-transform active:scale-[0.98]">
           {copied ? <Check className="size-[18px]" strokeWidth={3} /> : <Copy className="size-[18px]" />}
-          {copied ? (message ? "Copié" : "Copié, à toi de coller") : message ? "Copier le message" : "Copier le prompt"}
+          {copied ? (message ? "Copié" : "Copié") : message ? "Copier le message" : "Copier le texte"}
         </button>
+        {once && !message && (
+          <div role="status" className="rounded-[16px] border border-success/35 bg-success/[0.07] p-4">
+            <p className="font-body text-[16px] font-semibold text-ink">C&apos;est copié. Maintenant :</p>
+            <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 font-body text-[15px] leading-relaxed text-ink">
+              <li>Ouvre {toolName} avec le bouton en dessous.</li>
+              <li>Appuie longtemps dans la case où on écrit, puis « Coller ». Sur ordinateur : Ctrl + V (ou Cmd + V).</li>
+              <li>Envoie, et attends qu&apos;il ait fini.</li>
+              <li>Reviens ici et coche l&apos;étape.</li>
+            </ol>
+            <a href={url} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-[48px] items-center justify-center gap-1.5 rounded-[14px] bg-ink px-4 font-body text-[15px] font-semibold text-canvas">
+              Ouvrir {toolName} <ArrowUpRight className="size-4" />
+            </a>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={() => setFull((f) => !f)} className="font-body text-[13px] text-ink-muted hover:text-ink">
             {full ? "Réduire" : "Tout lire"}

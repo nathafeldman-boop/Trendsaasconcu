@@ -6,7 +6,9 @@ import { track } from "@/lib/analytics/track";
 
 /** In place of the coach for plans without it: the question goes to the team (admin Messages) instead of hitting a wall. */
 export function AskTeam({ question, compact = false }: { question: string; compact?: boolean }) {
-  const [text, setText] = useState(question);
+  // « Voici ce qui s'affiche : » is for them to finish, so it never leaves half written.
+  const unfinished = /:\s*$/.test(question);
+  const [text, setText] = useState(unfinished ? "" : question);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   async function send(event: React.FormEvent) {
@@ -18,7 +20,7 @@ export function AskTeam({ question, compact = false }: { question: string; compa
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ context: "member", topic, message: text.trim(), page: "/espace/coach" }),
+        body: JSON.stringify({ context: "member", topic, message: unfinished ? `${question.trim()} ${text.trim()}` : text.trim(), page: "/espace/coach" }),
       });
       if (res.ok) track("contact_sent", { context: "member", topic, withText: true });
       setState(res.ok ? "sent" : "error");
@@ -34,6 +36,7 @@ export function AskTeam({ question, compact = false }: { question: string; compa
       ) : (
         <h1 className="font-display text-[28px] font-semibold leading-tight text-ink">Un problème ? Écris-nous</h1>
       )}
+      {unfinished && <p className="mt-4 rounded-[14px] border-l-2 border-accent bg-accent/[0.07] px-4 py-3 font-body text-[15px] text-ink">{question.trim()}</p>}
       <p className="mt-2 font-body text-[15px] leading-relaxed text-ink-muted">Dis-nous sur quel écran tu bloques et ce qui s&apos;affiche. C&apos;est l&apos;équipe qui te répond.</p>
       {state === "sent" ? (
         <p role="status" className="mt-6 flex items-center gap-2 rounded-[16px] border border-success/40 px-4 py-4 font-body text-[15px] text-success">
@@ -46,7 +49,7 @@ export function AskTeam({ question, compact = false }: { question: string; compa
             onChange={(e) => setText(e.target.value.slice(0, 2000))}
             rows={5}
             aria-label="Ton problème"
-            placeholder="Ex : je suis sur Vercel, il me demande un nom d'équipe"
+            placeholder={unfinished ? "Écris ici ce que tu vois à l'écran" : "Ex : je suis sur Vercel, il me demande un nom d'équipe"}
             className="w-full resize-none rounded-[16px] border border-ink/15 bg-ink/[0.04] px-4 py-3 font-body text-[16px] leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-accent/60"
           />
           {state === "error" && <p role="alert" className="font-body text-[14px] text-red-400">Ça n&apos;est pas parti, réessaie dans un instant.</p>}

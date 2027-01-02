@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Cable, ChevronsUpDown, Clapperboard, Globe, LibraryBig, Plus, Hammer, Users, LineChart, Megaphone, Rocket, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { LifeBuoy, Lock, Menu, X, Cable, ChevronsUpDown, Clapperboard, Globe, LibraryBig, Plus, Hammer, Users, LineChart, Megaphone, Rocket, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
 import { CinemaTour, openCinemaTour } from "@/components/espace/cinema-tour";
-import { ContactBubble } from "@/components/contact/contact-bubble";
+import { CONTACT_EVENT, ContactBubble } from "@/components/contact/contact-bubble";
 import { DayCheck, type DayInfo } from "@/components/espace/day-check";
 import { TeamMessage, type TeamMessageData } from "@/components/espace/team-message";
-import { HelpBar, Shortcuts } from "@/components/espace/shortcuts";
+import { HasCoach, HelpBar, Shortcuts } from "@/components/espace/shortcuts";
 
 type Tab = { href: string; label: string; hint: string; icon: LucideIcon };
 
@@ -43,6 +43,7 @@ export function EspaceShell({
   day,
   message,
   hasCoach = false,
+  locked = [],
   children,
 }: {
   firstName: string | null;
@@ -57,13 +58,16 @@ export function EspaceShell({
   message?: TeamMessageData | null;
   /** Whether the plan includes the coach: decides where « Un problème ? » leads. */
   hasCoach?: boolean;
+  /** Tabs the plan doesn't open: shown with a lock. */
+  locked?: string[];
   children: React.ReactNode;
 }) {
   const currentPath = usePathname();
   const pathname = activePath ?? currentPath;
 
   return (
-    <div className="lg:flex">
+    <HasCoach.Provider value={hasCoach}>
+    <div className="member-area lg:flex">
       {/* Desktop: big tabs on the left, Stripe-style. */}
       <aside className="sticky top-9 hidden h-[calc(100vh-2.25rem)] w-[288px] shrink-0 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin] border-r border-ink/8 bg-canvas-raised/40 px-4 py-6 backdrop-blur-xl lg:flex">
         <Link href="/espace" className="px-2">
@@ -112,7 +116,7 @@ export function EspaceShell({
                   <tab.icon className="size-[18px]" strokeWidth={1.75} />
                 </span>
                 <span className="relative min-w-0">
-                  <span className="block font-display text-[15px] font-medium">{tab.label}</span>
+                  <span className="flex items-center gap-1.5 font-display text-[15px] font-medium">{tab.label} {locked.includes(tab.href) && <Lock className="size-3.5 text-ink-faint" aria-label="pas dans ta formule" />}</span>
                   <span className="block truncate font-body text-[12px] text-ink-faint">{tab.hint}</span>
                 </span>
               </Link>
@@ -139,23 +143,11 @@ export function EspaceShell({
 
       <main className="min-w-0 flex-1 pb-28 lg:pb-16">
         {/* Mobile header: logo only, the tabs live in the bottom bar. */}
-        <header className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-5 lg:hidden">
+        <header className="flex items-center justify-between px-4 py-2.5 sm:px-5 sm:py-5 lg:hidden">
           <Link href="/espace">
             <Logo />
           </Link>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={openCinemaTour}
-              className="flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 font-body text-[12px] text-accent"
-            >
-              <Clapperboard className="size-3.5" /> <span className="max-sm:sr-only">Tuto</span>
-            </button>
-            {project && (
-              <Link href="/espace/projets" aria-label={project.second ? "Changer de projet" : "Ajouter un projet"} className="flex size-9 items-center justify-center rounded-full border border-ink/15 text-ink">
-                {project.second ? <ChevronsUpDown className="size-4" /> : <Plus className="size-4" />}
-              </Link>
-            )}
             {isAdmin && (
               <Link href="/admin" className="rounded-full border border-ink/15 px-3 py-1.5 font-body text-[12px] text-ink-muted">
                 Admin
@@ -176,25 +168,115 @@ export function EspaceShell({
       {/* On a phone the bubble would sit on the coach's send button. */}
       {!activePath && !currentPath.startsWith("/espace/coach") && <ContactBubble context="member" signedIn hasCoach={hasCoach} />}
 
-      {/* Mobile: app-style bottom tab bar. */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto [scrollbar-width:none] border-t border-ink/10 bg-canvas/90 px-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur-xl lg:hidden">
-        {TABS.map((tab) => {
+      <MobileBar pathname={pathname} locked={locked} hasCoach={hasCoach} project={project} />
+    </div>
+    </HasCoach.Provider>
+  );
+}
+
+/** Phones: four places big enough to touch and read, the rest one tap away. */
+function MobileBar({ pathname, locked, hasCoach, project }: { pathname: string; locked: string[]; hasCoach: boolean; project?: { name: string | null; second: boolean } }) {
+  const [open, setOpen] = useState(false);
+  const main = ["/espace", "/espace/site", "/espace/bibliotheque", "/espace/coach"].map((href) => TABS.find((t) => t.href === href)!);
+  const rest = TABS.filter((t) => !main.includes(t));
+  const inRest = rest.some((t) => isActive(pathname, t.href));
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = before;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const item = "flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px]";
+  const label = "max-w-full truncate font-body text-[12px] font-medium leading-tight";
+  const row = "flex min-h-[60px] w-full items-center gap-3.5 rounded-[16px] border border-ink/10 px-4 py-2.5 text-left";
+  const extras: { label: string; icon: LucideIcon; href?: string; onClick?: () => void }[] = [
+    { label: project?.second ? "Changer de projet" : "Mes projets", icon: ChevronsUpDown, href: "/espace/projets" },
+    { label: "Relier mon IA", icon: Cable, href: "/espace/connecteur" },
+    { label: "Revoir le tuto", icon: Clapperboard, onClick: openCinemaTour },
+    ...(hasCoach ? [{ label: "Écrire à l'équipe", icon: LifeBuoy, onClick: () => window.dispatchEvent(new Event(CONTACT_EVENT)) }] : []),
+  ];
+
+  return (
+    <div className="lg:hidden">
+      {open && (
+        <div className="fixed inset-0 z-[60]">
+          <button type="button" aria-label="Fermer le menu" onClick={() => setOpen(false)} className="absolute inset-0 h-full w-full bg-black/70" />
+          <div role="dialog" aria-modal="true" aria-label="Le reste de ton espace" className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[26px] border-t border-ink/12 bg-canvas-raised px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-5">
+            <div className="flex items-center justify-between">
+              <p className="font-display text-[20px] font-semibold text-ink">Tout ton espace</p>
+              <button type="button" autoFocus onClick={() => setOpen(false)} aria-label="Fermer" className="flex size-11 items-center justify-center rounded-full border border-ink/15 text-ink"><X className="size-5" /></button>
+            </div>
+            <ul className="mt-4 flex flex-col gap-2">
+              {rest.map((tab) => (
+                <li key={tab.href}>
+                  <Link href={tab.href} onClick={() => setOpen(false)} className={cn(row, isActive(pathname, tab.href) && "border-accent/50 bg-accent/[0.08]")}>
+                    <tab.icon className="size-6 shrink-0 text-accent-light" strokeWidth={1.75} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-[16px] font-medium text-ink">{tab.label}</span>
+                      <span className="block font-body text-[13.5px] leading-snug text-ink-muted">{locked.includes(tab.href) ? "Pas dans ta formule" : tab.hint}</span>
+                    </span>
+                    {locked.includes(tab.href) && <Lock className="size-4 shrink-0 text-ink-faint" />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {extras.map((e) => {
+                const inside = (
+                  <>
+                    <e.icon className="size-5 shrink-0 text-accent-light" /> <span className="font-body text-[14.5px] leading-snug text-ink">{e.label}</span>
+                  </>
+                );
+                return e.href ? (
+                  <Link key={e.label} href={e.href} onClick={() => setOpen(false)} className={cn(row, "gap-2.5 px-3.5")}>{inside}</Link>
+                ) : (
+                  <button
+                    key={e.label}
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      e.onClick?.();
+                    }}
+                    className={cn(row, "gap-2.5 px-3.5")}
+                  >
+                    {inside}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+      <nav aria-label="Ton espace" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ink/10 bg-canvas/95 px-1.5 pb-[max(env(safe-area-inset-bottom),0.375rem)] pt-1.5 backdrop-blur-xl">
+        {main.map((tab) => {
           const active = isActive(pathname, tab.href);
+          // Without the coach in the plan, the same page is where they write to us.
+          const help = tab.href === "/espace/coach" && !hasCoach;
+          const Icon = help ? LifeBuoy : tab.icon;
           return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={cn("flex min-w-[50px] flex-1 flex-col items-center gap-1 rounded-[12px] py-1.5", active ? "text-accent" : "text-ink-faint")}
-            >
-              <tab.icon className="size-5" strokeWidth={1.75} />
-              <span className="whitespace-nowrap font-body text-[10px] leading-tight tracking-tight">{tab.label.replace(" de SaaS", "").replace("Bibliothèque", "Biblio")}</span>
+            <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} className={cn(item, active ? "bg-accent/12 text-accent-light" : "text-ink-muted")}>
+              <Icon className="size-6" strokeWidth={1.75} />
+              <span className={label}>{help ? "Aide" : SHORT[tab.href] ?? tab.label}</span>
             </Link>
           );
         })}
+        <button type="button" aria-expanded={open} onClick={() => setOpen(true)} className={cn(item, inRest ? "bg-accent/12 text-accent-light" : "text-ink-muted")}>
+          <Menu className="size-6" strokeWidth={1.75} />
+          <span className={label}>Plus</span>
+        </button>
       </nav>
     </div>
   );
 }
+
+const SHORT: Record<string, string> = { "/espace": "Créer", "/espace/bibliotheque": "Idées" };
 
 /** Which SaaS is open, and the way to the other one. */
 function ProjectButton({ project, className }: { project: { name: string | null; second: boolean }; className?: string }) {

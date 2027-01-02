@@ -17,7 +17,8 @@ const VISITORS: Shortcut = { ask: "Des visites mais pas de ventes ?", go: "Visit
 const MARKETING: Shortcut = { ask: "Comment trouver tes premiers clients ?", go: "Marketing", href: "/espace/marketing" };
 const SITE: Shortcut = { ask: "Ton site est prêt à recevoir des gens ?", go: "Mon site", href: "/espace/site" };
 const CONNECTOR: Shortcut = { ask: "Ton Claude ne connaît pas ton projet ?", go: "Relier mon IA", href: "/espace/connecteur" };
-const coach = (ask: string, question: string): Shortcut => ({ ask, go: "Demander au coach", href: coachHref(question) });
+const COACH = "Demander au coach";
+const coach = (ask: string, question: string): Shortcut => ({ ask, go: COACH, href: coachHref(question) });
 
 const BUG = "J'ai une erreur sur mon SaaS. Voici ce qui s'affiche : ";
 
@@ -37,8 +38,10 @@ const PLACES: [path: string, shortcuts: Shortcut[]][] = [
   ["/espace", [coach("Une erreur sur ton SaaS ?", BUG), AUTOPILOT, CONNECTOR, SITE, COMPETITORS, VIDEOS]],
 ];
 
-export function shortcutsFor(path: string): Shortcut[] {
+export function shortcutsFor(path: string, hasCoach = true): Shortcut[] {
   // The coach has its own ideas on screen, and the message box sits at the bottom.
   if (path.startsWith("/espace/coach")) return [];
-  return PLACES.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? [];
+  const items = PLACES.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? [];
+  // Without the coach, only real problems go to the team; what the AI would write isn't promised.
+  return hasCoach ? items : items.flatMap((s) => (s.go !== COACH ? [s] : s.ask.includes("rreur") ? [{ ...s, go: "Nous écrire" }] : []));
 }

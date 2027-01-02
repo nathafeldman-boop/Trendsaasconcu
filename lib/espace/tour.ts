@@ -93,7 +93,7 @@ export const FULL_TOUR: TourStep[] = [
     target: '[data-tour="recs"]',
     chapter: "Création",
     title: "Que faire maintenant.",
-    body: "Ces cartes changent avec ton avancement : toujours la prochaine action la plus utile, avec ses étapes et ses prompts.",
+    body: "Une seule chose à la fois. Cette carte te dit toujours quoi faire, et comment. Perdu ? Reviens ici.",
   },
   {
     id: "guides",

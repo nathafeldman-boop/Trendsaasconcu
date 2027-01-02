@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createStripeClient } from "@/lib/stripe/client";
-import { planFor } from "@/lib/stripe/plans";
+import { isUpgrade, planFor } from "@/lib/stripe/plans";
 import { paymentMethodConfiguration } from "@/lib/stripe/payment-methods";
 import { resolvePrice } from "@/lib/stripe/prices";
 import { ensureStripeCustomer } from "@/lib/stripe/customer";
@@ -30,11 +30,12 @@ export async function GET(request: Request) {
   try {
     const { data: profile } = await admin
       .from("profiles")
-      .select("email, first_name, stripe_customer_id, has_access")
+      .select("email, first_name, stripe_customer_id, has_access, plan")
       .eq("id", offer.userId)
       .maybeSingle();
     if (!profile) return to("/tarifs");
-    if (profile.has_access) return to(`/api/checkout/offre/fin?t=${encodeURIComponent(token!)}`);
+    // A member may use the link for a bigger plan, never to pay twice for the same one.
+    if (profile.has_access && !isUpgrade(profile.plan, planId as (typeof EMAIL_OFFER_PLANS)[number])) return to(`/api/checkout/offre/fin?t=${encodeURIComponent(token!)}`);
 
     const id = planId as (typeof EMAIL_OFFER_PLANS)[number];
     // Always off the welcome price, even once its countdown is over: -20 % on

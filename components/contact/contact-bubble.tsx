@@ -46,6 +46,9 @@ function hiddenStored() {
   }
 }
 
+/** Opens the bubble from elsewhere: on phones the member area has no floating button, it covered the page. */
+export const CONTACT_EVENT = "sf:contact";
+
 export function ContactBubble({ context, signedIn = false, hasCoach = false }: { context: ContactContext; signedIn?: boolean; hasCoach?: boolean }) {
   const pathname = usePathname();
   const [hidden, setHidden] = useState(true);
@@ -59,6 +62,15 @@ export function ContactBubble({ context, signedIn = false, hasCoach = false }: {
   useEffect(() => {
     const id = window.setTimeout(() => setHidden(hiddenStored()), 0);
     return () => window.clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
+    const show = () => {
+      setHidden(false);
+      setOpen(true);
+    };
+    window.addEventListener(CONTACT_EVENT, show);
+    return () => window.removeEventListener(CONTACT_EVENT, show);
   }, []);
 
   if (hidden) return null;
@@ -193,7 +205,7 @@ export function ContactBubble({ context, signedIn = false, hasCoach = false }: {
         )}
       </AnimatePresence>
 
-      <div className="group relative">
+      <div className={context === "member" ? "group relative max-lg:hidden" : "group relative"}>
         {!open && (
           <button
             type="button"

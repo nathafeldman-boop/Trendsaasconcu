@@ -18,6 +18,8 @@ export const metadata: Metadata = {
 // Always re-check the session server-side — never cache an auth decision.
 export const dynamic = "force-dynamic";
 
+const TAB_FEATURES: [href: string, feature: Feature][] = [["/espace/lancement", "launch"], ["/espace/coach", "coach"], ["/espace/revenus", "revenue"], ["/espace/visiteurs", "stats"], ["/espace/marketing", "marketing"]];
+
 /** The open project's name, and what « Le point du jour » needs. */
 async function loadExtras(userId: string, profile: { first_name: string | null; plan: string | null; is_admin: boolean | null } | null) {
   const admin = createAdminClient();
@@ -25,12 +27,13 @@ async function loadExtras(userId: string, profile: { first_name: string | null; 
   const [builder, second, site, stripe, days, message] = await Promise.all([
     admin.from("builder_progress").select("idea_text, guide_plan, guide_choices, mvp_launched").eq("user_id", userId).maybeSingle(),
     admin.from("second_projects").select("user_id").eq("user_id", userId).maybeSingle(),
-    admin.from("member_sites").select("user_id").eq("user_id", userId).maybeSingle(),
+    admin.from("member_sites").select("report").eq("user_id", userId).maybeSingle(),
     admin.from("stripe_connections").select("user_id").eq("user_id", userId).maybeSingle(),
     admin.from("daily_checkins").select("day, goal, revenue, views, habits").eq("user_id", userId).order("day", { ascending: false }).limit(10),
     admin.from("member_messages").select("id, title, body, steps").eq("user_id", userId).is("read_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const b = builder.data;
+  const online = Boolean((site.data?.report as { reachable?: boolean } | null)?.reachable);
   const can = (feature: Feature) => Boolean(profile?.is_admin) || hasFeature(profile?.plan, feature);
   const price = Number((b?.guide_choices as { price?: unknown } | null)?.price ?? (b?.guide_plan as { plan?: { price?: unknown } } | null)?.plan?.price);
   return {
@@ -39,9 +42,10 @@ async function loadExtras(userId: string, profile: { first_name: string | null; 
     day: {
       userId,
       firstName: profile?.first_name ?? null,
-      launched: Boolean(b?.mvp_launched),
+      // No daily numbers to ask before a site of theirs opens.
+      launched: Boolean(b?.mvp_launched) && online,
       price: Number.isFinite(price) && price > 0 ? price : 19,
-      hasSite: Boolean(site.data),
+      hasSite: online,
       needsStripe: !stripe.data && can("revenue"),
       hasCoach: can("coach"),
       hasStats: can("stats"),
@@ -80,6 +84,7 @@ export default async function EspaceLayout({ children }: { children: React.React
       day={extras?.message ? undefined : extras?.day}
       message={extras?.message ?? null}
       hasCoach={Boolean(profile?.is_admin) || hasFeature(profile?.plan, "coach")}
+      locked={TAB_FEATURES.filter(([, feature]) => !profile?.is_admin && !hasFeature(profile?.plan, feature)).map(([href]) => href)}
       firstName={profile?.first_name ?? null}
       // A customer is created when the payment page opens: only members who paid have a subscription to manage.
       hasStripeSubscription={!!profile?.stripe_customer_id && hasAccess}
