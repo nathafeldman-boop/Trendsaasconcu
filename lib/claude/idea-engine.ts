@@ -70,11 +70,12 @@ export const IDEA_METHOD = `# Ta méthode
 - « problem » : la scène réelle, en deux phrases.
 - « mvp » : 3 à 5 fonctions de quelques mots, la première étant celle qui donne le résultat.
 - « why_you » : une phrase qui relie l'idée à ses réponses, sans dire qu'il connaît la niche s'il ne l'a pas dit.
+- « build_time » : une durée seule, 4 mots au plus, comme « 2 à 3 semaines ».
 - « first_customers » : où trouver les 10 premiers et quoi leur montrer, en deux phrases.
 - « pay_today », « why_stay », « vs_ai » : une phrase courte chacune, adressée à lui : ce que ses clients paient ou perdent déjà, pourquoi ils restent, ce que ChatGPT ne fait pas.
 - N'invente aucun chiffre de marché, aucun témoignage, aucune loi. Ne cite pas les signaux ni leurs chiffres dans l'idée.
 - Application web seulement. Pas de santé, ni d'activité réglementée, ni de conseil financier.
-- Français, tutoiement, phrases courtes.
+- Français, phrases courtes. Jamais « vous » : tu tutoies ton lecteur, et tu parles de ses futurs clients à la troisième personne (« les boulangers », « il », « ils »), dans « pitch » et « problem » aussi.
 - Déjà donné à trop de monde, interdit sauf s'il le demande lui-même : Vinted et revente, relance de factures ou de devis, générateur de factures, prise de rendez-vous générique, CRM générique, liste de tâches.`;
 
 function sample<T>(list: readonly T[], count: number) {

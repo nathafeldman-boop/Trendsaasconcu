@@ -9,9 +9,9 @@ import { EngineSchema, IDEA_METHOD, ideaSignals, keptIdeas } from "@/lib/claude/
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Three detailed ideas can take a while.
-export const maxDuration = 60;
+export const maxDuration = 120;
 
-const SYSTEM = `Tu es l'expert idées de SaaSFounder. Trouve à un débutant 3 idées de SaaS qu'il peut construire avec une IA et vendre par abonnement. Écris 7 candidats très différents, puis les 3 meilleurs en entier : 3 publics et 3 problèmes différents. Respecte strictement son profil : temps disponible, ce qu'il refuse de faire (pas d'appels, pas de vidéo face caméra…), cible préférée, échéance, budget. S'il a déjà une idée dans son projet, ne la recopie pas.
+const SYSTEM = `Tu es l'expert idées de SaaSFounder. Trouve à un débutant 3 idées de SaaS qu'il peut construire avec une IA et vendre par abonnement. Écris 6 candidats très différents, puis les 3 meilleurs en entier : 3 publics et 3 problèmes différents. Respecte strictement son profil : temps disponible, ce qu'il refuse de faire (pas d'appels, pas de vidéo face caméra…), cible préférée, échéance, budget. S'il a déjà une idée dans son projet, ne la recopie pas.
 
 ${IDEA_METHOD}`;
 
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   try {
     const response = await generateParsed({
       max_tokens: 10000,
-      output_config: { effort: "medium", format: betaZodOutputFormat(EngineSchema) },
+      output_config: { effort: "low", format: betaZodOutputFormat(EngineSchema) },
       system: SYSTEM,
       messages: [
         {
