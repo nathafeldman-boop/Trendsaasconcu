@@ -11,6 +11,7 @@ import {
   DATA,
   GUIDE_STEPS,
   guideKey,
+  BEST_HOST,
   HOSTING,
   LOGINS,
   PAYWALLS,
@@ -358,11 +359,12 @@ function StepBody({ id, plan, choices, idea, tool, choose, onCopied }: BodyProps
         </>
       )}
       {id === "deploy" && (
-        <Choice title="Où mettre ton site en ligne ?" options={HOSTING} value={choices.host} best="vercel" why="Rien à administrer : tu modifies, c'est en ligne. On l'utilise aussi." onPick={(host) => choose({ host: host as GuideChoices["host"] })} />
+        <Choice title="Où mettre ton site en ligne ?" options={HOSTING} value={choices.host} best={BEST_HOST} why={BEST_HOST === "saasfounder" ? "Aucun compte à créer : tu déposes ton site dans ton espace, et il a son adresse." : "Rien à administrer : tu modifies, c'est en ligne. On l'utilise aussi."} onPick={(host) => choose({ host: host as GuideChoices["host"] })} />
       )}
 
       {(keys.length > 0 || links.length > 0) && <Keys keys={keys} links={links} />}
       <PromptCard label={GUIDE_STEPS.find((s) => s.id === id)!.title} text={text} toolName={toolInfo?.name ?? "ton outil"} url={TOOL_CHAT[tool] ?? toolInfo?.url ?? "https://claude.ai"} message={id === "share"} onCopied={onCopied} />
+      {id === "deploy" && choices.host === "saasfounder" && <Button href="/espace/site" className="w-full">Mettre mon site en ligne</Button>}
       {CHECKLIST_HELP[id] && (
         <details className="group">
           <summary className="cursor-pointer list-none font-body text-[13.5px] font-medium text-ink-muted hover:text-ink">

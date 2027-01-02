@@ -1,4 +1,5 @@
 import type { GuidePlan } from "@/lib/espace/guide-plan";
+import { EXPORT_PROMPT, HOSTING_DOMAIN } from "@/lib/hosting/files";
 import { parseIdea } from "@/lib/launch/repo-files";
 
 // The step-by-step guide: front-end first, then back-end, one prompt per
@@ -15,7 +16,7 @@ export type GuideChoices = {
   trial: number;
   price: number;
   data: "supabase" | "vps";
-  host: "vercel" | "hostinger";
+  host: "saasfounder" | "vercel" | "hostinger";
 };
 
 /** What builder_progress.guide_choices stores: only what the member changed. */
@@ -40,7 +41,10 @@ export const DATA: GuideOption[] = [
   { id: "supabase", label: "Supabase", desc: "Base de données et comptes prêts en quelques minutes." },
   { id: "vps", label: "Ton propre serveur", desc: "Tu gères tout, sauvegardes comprises. Pour les habitués." },
 ];
+/** Ours first, once the hosting is open. */
+export const BEST_HOST: GuideChoices["host"] = HOSTING_DOMAIN ? "saasfounder" : "vercel";
 export const HOSTING: GuideOption[] = [
+  ...(HOSTING_DOMAIN ? [{ id: "saasfounder", label: "SaaSFounder", desc: "Compris dans ta formule. Tu déposes ton site ici, il est en ligne." }] : []),
   { id: "vercel", label: "Vercel", desc: "Relié à GitHub : chaque modification se met en ligne seule." },
   { id: "hostinger", label: "Hostinger", desc: "Domaine et serveur au même endroit. Plus de réglages." },
 ];
@@ -146,7 +150,7 @@ export function resolveChoices(plan: GuidePlan, stored: StoredChoices | null, ke
     trial: TRIAL_DAYS.includes(Number(s.trial)) ? Number(s.trial) : plan.trial_days,
     price: price > 0 && price < 10000 ? price : plan.price,
     data: pick(s.data, DATA, "supabase"),
-    host: pick(s.host, HOSTING, "vercel"),
+    host: pick(s.host, HOSTING, BEST_HOST),
   };
 }
 
@@ -167,6 +171,7 @@ export function stepKeys(id: StepId, c: GuideChoices): KeyInfo[] {
       { name: "SUPABASE_SECRET_KEY", secret: true, what: "Secret key", url: `${SUPABASE}/settings/api-keys` },
     ];
   }
+  if (id === "deploy" && c.host === "saasfounder") return [];
   if (id === "deploy") return [{ name: "NEXT_PUBLIC_SITE_URL", secret: false, what: "L'adresse de ton site en ligne", url: c.host === "vercel" ? "https://vercel.com/dashboard" : "https://hpanel.hostinger.com" }];
   if (id === "payment")
     return [
@@ -196,6 +201,7 @@ export function stepLinks(id: StepId, c: GuideChoices): { label: string; url: st
           ]
         : []),
     ];
+  if (id === "deploy" && c.host === "saasfounder") return [{ label: "Mettre mon site en ligne", url: "https://www.saasfounder.eu/espace/site" }];
   if (id === "deploy")
     return c.host === "vercel"
       ? [
@@ -207,6 +213,7 @@ export function stepLinks(id: StepId, c: GuideChoices): { label: string; url: st
           { label: "Créer le dépôt GitHub", url: "https://github.com/new" },
           { label: "Ouvrir Hostinger", url: "https://hpanel.hostinger.com" },
         ];
+  if ((id === "payment" || id === "emails") && c.host === "saasfounder") return [{ label: "Coller les clés dans Supabase", url: `${SUPABASE}/functions/secrets` }];
   if (id === "payment" || id === "emails") return c.host === "vercel" ? [{ label: "Coller les clés dans Vercel", url: VERCEL_ENV }] : [{ label: "Ouvrir Hostinger", url: "https://hpanel.hostinger.com" }];
   return [];
 }
@@ -266,7 +273,7 @@ function backRules(c: GuideChoices, keys: KeyInfo[], links: { label: string; url
       ? "l'onglet Secrets de Replit"
       : tool === "lovable"
         ? "les secrets du projet Lovable"
-        : `le fichier .env.local pour mon ordinateur, et ${c.host === "vercel" ? `Vercel pour le site en ligne : ${VERCEL_ENV}` : "le fichier .env du serveur Hostinger pour le site en ligne"}`;
+        : `le fichier .env.local pour mon ordinateur, et ${c.host === "saasfounder" ? `les secrets Supabase pour le site en ligne : ${SUPABASE}/functions/secrets` : c.host === "vercel" ? `Vercel pour le site en ligne : ${VERCEL_ENV}` : "le fichier .env du serveur Hostinger pour le site en ligne"}`;
   return `# Guide-moi avec des liens cliquables
 Quand j'ai quelque chose à faire hors du code, donne-moi le lien direct vers la bonne page (jamais « va dans les réglages »), le bouton exact à toucher et ce que je dois voir ensuite. Une seule action à la fois.
 ${links.length ? `\nLes pages utiles :\n${links.map((l) => `- ${l.label} : ${l.url}`).join("\n")}\n` : ""}${
@@ -444,6 +451,12 @@ Remplace les données d'exemple par les vraies, enregistre les réponses de l'on
         END
       );
     case "deploy":
+      if (c.host === "saasfounder")
+        return join(
+          intro(ctx).trim(),
+          `# À faire : préparer le site pour la mise en ligne\n${EXPORT_PROMPT}\n\nAjoute aussi le titre, la description et l'image de partage de chaque page.`,
+          "Ne me demande jamais d'écrire une clé secrète dans cette conversation, et ne la mets jamais dans le code."
+        );
       return join(
         intro(ctx).trim(),
         `# À faire : mettre le site en ligne

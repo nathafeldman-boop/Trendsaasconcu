@@ -5,6 +5,9 @@ import { createStripeClient } from "@/lib/stripe/client";
 import { computeChurn, ourSubscriptions, splitMrr } from "@/lib/stripe/churn";
 import { PROJECT_KIND } from "@/lib/projects/offers";
 import { ChurnCard } from "@/components/admin/churn-card";
+import { HostedSites, type HostedRow } from "@/components/admin/hosted-sites";
+import { hostedUrl, hostingReady } from "@/lib/hosting/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminPanel, type DailyFunnel } from "@/components/admin/admin-panel";
 import { AnalyticsDashboard, type Analytics, type FeedEvent } from "@/components/admin/analytics-dashboard";
 
@@ -12,6 +15,17 @@ export const metadata: Metadata = {
   title: "Admin — SaaSFounder",
   robots: { index: false, follow: false },
 };
+
+async function getHostedSites(): Promise<HostedRow[]> {
+  const admin = createAdminClient();
+  if (!admin || !hostingReady()) return [];
+  const { data } = await admin.from("hosted_sites").select("id, user_id, slug, published_at, suspended_at").not("published_at", "is", null).order("published_at", { ascending: false }).limit(200);
+  if (!data?.length) return [];
+  const ids = [...new Set(data.map((s) => s.user_id as string))];
+  const { data: people } = await admin.from("profiles").select("id, email").in("id", ids);
+  const emails = new Map((people ?? []).map((p) => [p.id as string, p.email as string | null]));
+  return data.map((s) => ({ id: s.id, url: hostedUrl(s.slug), email: emails.get(s.user_id) ?? "", publishedAt: s.published_at, suspended: Boolean(s.suspended_at) }));
+}
 
 function dayRange(daysAgo: number) {
   const start = new Date();
@@ -97,7 +111,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const onlineSince = new Date();
   onlineSince.setMinutes(onlineSince.getMinutes() - 5);
 
-  const [todayCount, yesterdayCount, dayBeforeCount, online, codes, users, platformRevenue, analytics, recent, daily] =
+  const [todayCount, yesterdayCount, dayBeforeCount, online, codes, users, platformRevenue, analytics, recent, daily, hosted] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -136,6 +150,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         .order("created_at", { ascending: false })
         .limit(40),
       supabase.rpc("admin_daily_funnel", { p_days: 14 }),
+      getHostedSites(),
     ]);
 
   if (analytics.error) console.error("admin_analytics failed:", analytics.error.message);
@@ -178,6 +193,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
       </section>
       {"churn" in platformRevenue && platformRevenue.churn && <ChurnCard churn={platformRevenue.churn} />}
+      {hosted.length > 0 && <div className="mt-6"><HostedSites rows={hosted} /></div>}
       <div className="mt-8">
         <AnalyticsDashboard period={period} data={(analytics.data as Analytics | null) ?? null} feed={feed} />
       </div>

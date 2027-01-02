@@ -12,6 +12,8 @@ import { buildProjectContext } from "@/lib/claude/project-context";
 import { CHECKLIST_HELP, CHECKLIST_ITEMS } from "@/lib/espace/content";
 import { GUIDE_STEPS, guideKey, resolveChoices, stepPrompt, type StoredChoices } from "@/lib/espace/guide";
 import { StoredPlanSchema } from "@/lib/espace/guide-plan";
+import { LEAK_MESSAGE, leakedKey, validPath } from "@/lib/hosting/files";
+import { HostingProblem, hostingReady, publishTexts } from "@/lib/hosting/server";
 import { LIBRARY } from "@/lib/library/saas";
 import { StoredCompetitorsSchema } from "@/lib/library/types";
 import { VIDEO_FORMATS, type VideoNiche } from "@/lib/library/video-formats";
@@ -120,6 +122,33 @@ export function buildMcpServer(admin: Admin, member: McpMember) {
         return `C'est noté. ${next ? `Prochaine étape : ${next.title} (${next.id}).` : "Toutes les étapes sont faites, bravo ! Il reste à déclarer son MVP lancé sur https://www.saasfounder.eu/espace#lancement"}`;
       })
   );
+
+  if (hostingReady()) {
+    server.registerTool(
+      "mettre_en_ligne",
+      {
+        title: "Mettre le site en ligne",
+        description:
+          "Publie le site de la personne sur l'hébergement SaaSFounder et donne son adresse. Uniquement des fichiers qui marchent dans le navigateur (HTML, CSS, JS, SVG), avec index.html : pas de serveur Node, aucune clé secrète. Chaque appel remplace tout le site : envoie tous les fichiers. Demande son accord à la personne avant de publier.",
+        inputSchema: { fichiers: z.array(z.object({ chemin: z.string().max(300).describe("Par exemple index.html ou css/style.css"), contenu: z.string().max(150_000) })).min(1).max(40) },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+      },
+      ({ fichiers }) =>
+        tool("mettre_en_ligne", async () => {
+          const files = fichiers.map((f) => ({ path: f.chemin.replace(/^\.?\/+/, ""), text: f.contenu }));
+          const wrong = files.find((f) => !validPath(f.path));
+          if (wrong) return `Ce fichier ne peut pas être publié : ${wrong.path}. Il faut des fichiers de site (html, css, js, svg, json…).`;
+          if (files.some((f) => leakedKey(f.text))) return LEAK_MESSAGE;
+          try {
+            const { hosted } = await publishTexts(admin, member.id, files, "ia");
+            return `C'est en ligne : ${hosted.url}\nDemande à la personne de l'ouvrir sur son téléphone. Son nom et la suite : https://www.saasfounder.eu/espace/site`;
+          } catch (error) {
+            if (error instanceof HostingProblem) return error.message;
+            throw error;
+          }
+        })
+    );
+  }
 
   server.registerTool(
     "mon_site",

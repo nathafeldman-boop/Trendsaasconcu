@@ -189,6 +189,8 @@ export function eventLabel(name: string, props: Props, path?: string | null) {
       return "Connecte son Stripe";
     case "member_site_saved":
       return `Met le lien de son site (${text(p.host)})${p.reachable === false ? ", qui ne répond pas" : ""}`;
+    case "site_published":
+      return `${p.first ? "Met son site en ligne chez nous" : "Met à jour son site hébergé"} (${text(p.host)})`;
     case "day_goal_set":
       return `Se fixe un objectif du jour : ${text(p.goal)} €`;
     case "day_logged":
@@ -331,6 +333,7 @@ export const ACTION_NAMES: Record<string, string> = {
   checklist_toggled: "Coche la checklist",
   mvp_launched: "Lance son MVP",
   member_site_saved: "Met le lien de son site",
+  site_published: "Met son site en ligne chez nous",
   site_advice: "Demande l'avis de l'IA sur son site",
   site_preview_size: "Change la taille de l'aperçu de son site",
   domain_guide_opened: "Ouvre le guide du nom de domaine",

@@ -6,8 +6,10 @@ import { AlertTriangle, Check, ExternalLink, Globe, Loader2, Lock, Monitor, Refr
 import { Button } from "@/components/ui/button";
 import { PromptBlock, TabHeader } from "@/components/espace/kit";
 import { AskCoach, GoTo } from "@/components/espace/shortcuts";
+import { HostingCard } from "@/components/espace/hosting-card";
 import { DomainGuide } from "@/components/espace/domain-guide";
 import type { Advice } from "@/lib/audience/types";
+import type { HostedSite } from "@/lib/hosting/types";
 import type { Check as SiteCheck, SiteState } from "@/lib/site/types";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/analytics/track";
@@ -17,7 +19,8 @@ const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\
 const when = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 /** The member's site inside their space: live preview, what is missing, what changed, and the domain. */
-export function SiteTab({ initial, coach }: { initial: SiteState | null; coach: boolean }) {
+export function SiteTab({ initial, coach, hosting = false, initialHosted = null }: { initial: SiteState | null; coach: boolean; /** Our hosting is open. */ hosting?: boolean; initialHosted?: HostedSite | null }) {
+  const [hosted, setHosted] = useState(initialHosted);
   const [site, setSite] = useState(initial);
   const [editing, setEditing] = useState(!initial);
   const [busy, setBusy] = useState(false);
@@ -55,7 +58,7 @@ export function SiteTab({ initial, coach }: { initial: SiteState | null; coach: 
     <div className="mx-auto flex max-w-[1100px] flex-col gap-7 px-4 pb-8 pt-2 sm:px-8 sm:py-8 lg:px-12 lg:py-12">
       <TabHeader
         eyebrow="Mon site"
-        title={site ? "Ton site, en direct." : "Mets le lien de ton site."}
+        title={site ? "Ton site, en direct." : hosting ? "Mets ton site en ligne." : "Mets le lien de ton site."}
         sub={site ? "Ce que voient tes visiteurs, ce qui manque et ce qui a changé depuis la dernière fois." : "On l'affiche ici, on vérifie tout ce qui peut faire partir un visiteur, et on te dit quoi corriger."}
       >
         {site && !editing && (
@@ -65,7 +68,20 @@ export function SiteTab({ initial, coach }: { initial: SiteState | null; coach: 
         )}
       </TabHeader>
 
-      {editing && <LinkForm current={site?.url ?? ""} busy={busy} onSave={send} onCancel={site ? () => setEditing(false) : undefined} />}
+      {hosting && (
+        <HostingCard
+          hosted={hosted}
+          onPublished={(next, read) => {
+            setHosted(next);
+            if (read) {
+              setSite(read);
+              setEditing(false);
+            }
+          }}
+        />
+      )}
+      {editing && hosting && !hosted?.publishedAt && <p className="-mb-3 font-body text-[15px] text-ink-muted">Ton site est déjà en ligne ailleurs ? Mets juste son lien.</p>}
+      {editing && (site || !hosted?.publishedAt) && <LinkForm current={site?.url ?? ""} busy={busy} onSave={send} onCancel={site ? () => setEditing(false) : undefined} />}
       {message && <p className="font-body text-[14px] text-red-400">{message}</p>}
 
       {site && !editing && (
